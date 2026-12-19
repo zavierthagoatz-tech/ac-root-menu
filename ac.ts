@@ -2834,19 +2834,34 @@ function getBoolFeatureMethod(device: any): any {
         Object.method("Destroy", 1).invoke(object);
     }
 
+    // An il2cpp reference to a missing object is an Object wrapper whose handle is 0:
+    // truthy and not == null, so `if (!comp)` / `comp != null` let it through and the next
+    // .method(...) call ran on a null target. Hand back a real JS null instead.
+    function szNotNull(v: any): any {
+        if (v === null || v === undefined) return null;
+        try { if (typeof v.isNull === "function" && v.isNull()) return null; } catch (_) {}
+        return v;
+    }
+    function szMakeTrigger(go: any): void {
+        try { const c = getComponent(go, BoxCollider); if (c) c.method("set_isTrigger").invoke(true); } catch (_) {}
+    }
+    function szMakeKinematic(go: any): void {
+        try { const rb = addComponent(go, Rigidbody); if (rb) rb.method("set_isKinematic").invoke(true); } catch (_) {}
+    }
+
     function getComponent(obj: any, type: any) {
         if (!obj || !type) return null;
-        try { return obj.method("GetComponent", 1).inflate(type).invoke(); } catch (_) { return null; }
+        try { return szNotNull(obj.method("GetComponent", 1).inflate(type).invoke()); } catch (_) { return null; }
     }
 
     function getComponentInParent(obj: any, type: any) {
         if (!obj || !type) return null;
-        try { return obj.method("GetComponentInParent", 0).inflate(type).invoke(); } catch (_) { return null; }
+        try { return szNotNull(obj.method("GetComponentInParent", 0).inflate(type).invoke()); } catch (_) { return null; }
     }
 
     function addComponent(obj: any, type: any) {
         if (!obj || !type) return null;
-        try { return obj.method("AddComponent", 1).inflate(type).invoke(); } catch (_) { return null; }
+        try { return szNotNull(obj.method("AddComponent", 1).inflate(type).invoke()); } catch (_) { return null; }
     }
    
     function getRightFingers(rig: any) {
@@ -3752,7 +3767,7 @@ function stopGhostFollowing() {
 			);
 			searchBtn.method("set_name").invoke(Il2Cpp.string("@Search"));
 			addComponent(searchBtn, GorillaReportButton);
-			getComponent(searchBtn, BoxCollider).method("set_isTrigger").invoke(true);
+			szMakeTrigger(searchBtn);
 			renderMenuText(canvasObject, "Search", textColor, [0.11, 0.26, 0.225], [1, 0.1]);
 		}
 
@@ -3767,7 +3782,7 @@ function stopGhostFollowing() {
 		disconnectButton.method("set_name").invoke(Il2Cpp.string("@Disconnect"));
 
 		addComponent(disconnectButton, GorillaReportButton);
-		getComponent(disconnectButton, BoxCollider).method("set_isTrigger").invoke(true);
+		szMakeTrigger(disconnectButton);
 
 		renderMenuText(
 			canvasObject,
@@ -3788,7 +3803,7 @@ function stopGhostFollowing() {
 		returnButton.method("set_name").invoke(Il2Cpp.string("@GlobalReturn"));
 
 		addComponent(returnButton, GorillaReportButton);
-		getComponent(returnButton, BoxCollider).method("set_isTrigger").invoke(true);
+		szMakeTrigger(returnButton);
 
 		renderMenuText(
 			canvasObject,
@@ -3810,7 +3825,7 @@ function stopGhostFollowing() {
 			pageButton.method("set_name").invoke(Il2Cpp.string("@PreviousPage"));
 
 			addComponent(pageButton, GorillaReportButton);
-			getComponent(pageButton, BoxCollider).method("set_isTrigger").invoke(true);
+			szMakeTrigger(pageButton);
 
 			renderMenuText(
 				canvasObject,
@@ -3833,7 +3848,7 @@ function stopGhostFollowing() {
 			pageButton.method("set_name").invoke(Il2Cpp.string("@NextPage"));
 
 			addComponent(pageButton, GorillaReportButton);
-			getComponent(pageButton, BoxCollider).method("set_isTrigger").invoke(true);
+			szMakeTrigger(pageButton);
 
 			renderMenuText(
 				canvasObject,
@@ -3859,7 +3874,7 @@ function stopGhostFollowing() {
 				const b = createObject([0.105, 0, 0.09], identityQuaternion, [0.09, 0.9, 0.08], 3, buttonColor, getTransform(menu));
 				b.method("set_name").invoke(Il2Cpp.string("@ExitSearch"));
 				addComponent(b, GorillaReportButton);
-				getComponent(b, BoxCollider).method("set_isTrigger").invoke(true);
+				szMakeTrigger(b);
 				renderMenuText(canvasObject, "Exit Search", textColor, [0.11, 0, 0.09], [1, 0.1]);
 			}
 
@@ -3868,7 +3883,7 @@ function stopGhostFollowing() {
 				const b = createObject([0.105, 0, 0.05], identityQuaternion, [0.09, 0.9, 0.08], 3, buttonColor, getTransform(menu));
 				b.method("set_name").invoke(Il2Cpp.string("@ToggleKeyboard"));
 				addComponent(b, GorillaReportButton);
-				getComponent(b, BoxCollider).method("set_isTrigger").invoke(true);
+				szMakeTrigger(b);
 				renderMenuText(canvasObject, label, textColor, [0.11, 0, 0.05], [1, 0.1]);
 			}
 
@@ -3907,7 +3922,7 @@ function stopGhostFollowing() {
 						);
 						kb.method("set_name").invoke(Il2Cpp.string("@KB_" + ch));
 						addComponent(kb, GorillaReportButton);
-						getComponent(kb, BoxCollider).method("set_isTrigger").invoke(true);
+						szMakeTrigger(kb);
 						renderMenuText(canvasObject, ch, textColor, [0.11, y, z], [1, 0.05]);
 					}
 				}
@@ -3931,7 +3946,7 @@ function stopGhostFollowing() {
 					);
 					kb.method("set_name").invoke(Il2Cpp.string("@KB_" + bottomKeys[k]));
 					addComponent(kb, GorillaReportButton);
-					getComponent(kb, BoxCollider).method("set_isTrigger").invoke(true);
+					szMakeTrigger(kb);
 					renderMenuText(canvasObject, bottomLabels[k], textColor, [0.11, y, bottomZ], [1, 0.05]);
 				}
 			} else {
@@ -3963,7 +3978,7 @@ function stopGhostFollowing() {
 					);
 					button.method("set_name").invoke(Il2Cpp.string("@" + buttonData.buttonText));
 					addComponent(button, GorillaReportButton);
-					getComponent(button, BoxCollider).method("set_isTrigger").invoke(true);
+					szMakeTrigger(button);
 					renderMenuText(
 						canvasObject,
 						buttonData.buttonText,
@@ -3995,7 +4010,7 @@ function stopGhostFollowing() {
 				);
 
 				addComponent(button, GorillaReportButton);
-				getComponent(button, BoxCollider).method("set_isTrigger").invoke(true);
+				szMakeTrigger(button);
 
 				renderMenuText(
 					canvasObject,
@@ -4031,7 +4046,7 @@ function stopGhostFollowing() {
 
             getTransform(reference).method("set_localPosition").invoke([0.01, -0.117, 0.05]);
             reference.method("set_layer").invoke(2);
-            addComponent(reference, Rigidbody).method("set_isKinematic").invoke(true);
+            szMakeKinematic(reference);
         }
         else {
             reference = createObject(zeroVector, identityQuaternion, [0.01, 0.01, 0.01], 0, bgColor, safeField(getInstance(), "rightHandTransform"))
@@ -4040,7 +4055,7 @@ function stopGhostFollowing() {
 
             getTransform(reference).method("set_localPosition").invoke([0.01, -0.117, 0.05]);
             reference.method("set_layer").invoke(2);
-            addComponent(reference, Rigidbody).method("set_isKinematic").invoke(true);
+            szMakeKinematic(reference);
         }
     }
 
