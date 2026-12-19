@@ -15204,7 +15204,7 @@ new ButtonInfo({
         fcamActive: false, fcamTf: null as any, fcamSaveP: null as any, fcamSaveR: null as any, fcamSpeed: 6,
         invActive: false, invRends: [] as any[],
         espOn: false, espLabels: new Map<string, any>(), espCanvas: null as any, espCanvasT: null as any, espAt: 0, espMax: 200,
-        wav: { files: [] as string[], index: 0, cache: new Map<string, any>(), restoreAt: 0, loop: false, status: "", monitor: true, monitorSrc: null as any },
+        wav: { files: [] as string[], index: 0, cache: new Map<string, any>(), restoreAt: 0, loop: false, status: "", monitor: true, monitorSrc: null as any, pending: [] as any[], want: null as any },
         rpc: { guard: false, installed: false, armed: 0, blocked: 0 },
         chat: { m: null as any, inst: null as any, argc: 0, strAt: -1, sending: false, lastText: "", lastAt: 0 },
         botJoin: { armed: false, key: "", at: 0 },
@@ -16525,25 +16525,66 @@ new ButtonInfo({
         try { cam.method("set_position").invoke(szV3(np[0], np[1], np[2])); } catch (_) {}
     }
 
-    // ── wav soundboard: .wav files -> AudioClip -> Photon Voice recorder ────
-    function szWavDir(): string { return "/sdcard/Android/data/woosterGames.animalCompany/files/sounds"; }
+    // ── soundboard: wav + mp3 from Download / Music / Documents / app files ──
+    function szWavDirs(): string[] {
+        return [
+            "/storage/emulated/0/Download",
+            "/sdcard/Download",
+            "/storage/emulated/0/Downloads",
+            "/sdcard/Downloads",
+            "/storage/emulated/0/Download/sounds",
+            "/storage/emulated/0/Download/Sounds",
+            "/storage/emulated/0/Download/Soundboard",
+            "/storage/emulated/0/Music",
+            "/sdcard/Music",
+            "/storage/emulated/0/Documents",
+            "/storage/emulated/0/Documents/Sounds",
+            "/storage/emulated/0/Android/data/woosterGames.animalCompany/files",
+            "/storage/emulated/0/Android/data/woosterGames.animalCompany/files/sounds",
+            "/sdcard/Android/data/woosterGames.animalCompany/files",
+            "/sdcard/Android/data/woosterGames.animalCompany/files/sounds",
+        ];
+    }
+    function szWavDir(): string { return "/storage/emulated/0/Download"; }
+    function szWavExtOk(p: string): boolean {
+        const s = String(p || "").toLowerCase();
+        return s.endsWith(".wav") || s.endsWith(".mp3");
+    }
     function szWavRefresh(): string {
         try {
-            const dir = szWavDir();
             const Directory = Il2Cpp.corlib.class("System.IO.Directory");
-            const exists = Directory.method("Exists", 1).invoke(Il2Cpp.string(dir));
-            if (!exists) {
-                try { Directory.method("CreateDirectory", 1).invoke(Il2Cpp.string(dir)); } catch (_) {}
-                SZ.wav.files = []; SZ.wav.status = "created " + dir; return SZ.wav.status;
-            }
-            const arr = Directory.method("GetFiles", 2).invoke(Il2Cpp.string(dir), Il2Cpp.string("*.wav"));
+            const seen: any = {};
             const out: string[] = [];
-            const n = arr ? arr.length : 0;
-            for (let i = 0; i < n; i++) { try { const s = arr.get(i); const full = String(s && s.content !== undefined ? s.content : s || ""); if (full) out.push(full); } catch (_) {} }
-            out.sort();
+            let scanned = 0;
+            const dirs = szWavDirs();
+            for (let di = 0; di < dirs.length; di++) {
+                const dir = dirs[di];
+                try {
+                    if (!Directory.method("Exists", 1).invoke(Il2Cpp.string(dir))) continue;
+                    scanned++;
+                    const arr = Directory.method("GetFiles", 1).invoke(Il2Cpp.string(dir));
+                    const n = arr ? arr.length : 0;
+                    for (let i = 0; i < n; i++) {
+                        try {
+                            const s = arr.get(i);
+                            const full = String(s && s.content !== undefined ? s.content : s || "");
+                            if (!full || !szWavExtOk(full)) continue;
+                            const key = full.toLowerCase();
+                            if (seen[key]) continue;
+                            seen[key] = true; out.push(full);
+                        } catch (_) {}
+                    }
+                } catch (_) {}
+            }
+            // keep the old dedicated sounds folder around for convenience, never required
+            try {
+                const legacy = "/sdcard/Android/data/woosterGames.animalCompany/files/sounds";
+                if (!Directory.method("Exists", 1).invoke(Il2Cpp.string(legacy))) { try { Directory.method("CreateDirectory", 1).invoke(Il2Cpp.string(legacy)); } catch (_) {} }
+            } catch (_) {}
+            out.sort((a: any, b: any) => String(String(a).split("/").pop()).localeCompare(String(String(b).split("/").pop())));
             SZ.wav.files = out;
             if (SZ.wav.index >= out.length) SZ.wav.index = 0;
-            SZ.wav.status = out.length + " .wav file(s) in " + dir;
+            SZ.wav.status = out.length + " sound(s) - " + out.filter((f: any) => /\.wav$/i.test(f)).length + " wav, " + out.filter((f: any) => /\.mp3$/i.test(f)).length + " mp3 (scanned " + scanned + " folder(s): Download, Music, Documents, app files)";
             return SZ.wav.status;
         } catch (e) { SZ.wav.status = "scan failed: " + e; return SZ.wav.status; }
     }
@@ -16619,9 +16660,52 @@ new ButtonInfo({
             return { rate: fmt.rate, channels: ch, data: out };
         } catch (e) { SZ.wav.status = "decode failed: " + e; return null; }
     }
+    function szMp3Ensure(path: string): any {
+        for (let i = 0; i < SZ.wav.pending.length; i++) if (SZ.wav.pending[i].path === path) return null;
+        try {
+            const img = Il2Cpp.domain.tryAssembly("UnityEngine.UnityWebRequestAudioModule")?.image;
+            if (!img) { SZ.wav.status = "mp3: no UnityWebRequestAudioModule in this build"; return null; }
+            const dha = img.tryClass("UnityEngine.Networking.DownloadHandlerAudioClip");
+            const uwm = img.tryClass("UnityEngine.Networking.UnityWebRequestMultimedia");
+            if (!dha || !uwm) { SZ.wav.status = "mp3: DownloadHandlerAudioClip stripped"; return null; }
+            const url = "file://" + String(path).replace(/ /g, "%20");
+            const req = uwm.method("GetAudioClip", 2).invoke(Il2Cpp.string(url), 13);   // AudioType.MPEG = 13
+            if (!req || req.isNull?.()) { SZ.wav.status = "mp3 request failed"; return null; }
+            SZ.wav.pending.push({ path, req, at: Date.now() });
+            SZ.wav.status = "loading mp3 " + String(path).split("/").pop();
+        } catch (e) { SZ.wav.status = "mp3 error: " + e; }
+        return null;
+    }
+    function szMp3Poll(): void {
+        if (!SZ.wav.pending.length) return;
+        for (let i = SZ.wav.pending.length - 1; i >= 0; i--) {
+            const p = SZ.wav.pending[i];
+            try {
+                const done = p.req.method("get_isDone", 0).invoke();
+                if (!done) { if (Date.now() - p.at > 15000) { SZ.wav.pending.splice(i, 1); SZ.wav.status = "mp3 timeout"; } continue; }
+                let err = "";
+                try { const e = p.req.method("get_error", 0).invoke(); err = e ? String(e.content !== undefined ? e.content : e) : ""; } catch (_) {}
+                if (err) { SZ.wav.pending.splice(i, 1); SZ.wav.status = "mp3 failed: " + err; continue; }
+                let clip = null;
+                try {
+                    const img = Il2Cpp.domain.tryAssembly("UnityEngine.UnityWebRequestAudioModule")?.image;
+                    const dha = img ? img.tryClass("UnityEngine.Networking.DownloadHandlerAudioClip") : null;
+                    if (dha) clip = dha.method("GetContent", 1).invoke(p.req);
+                } catch (_) {}
+                if (!clip || clip.isNull?.()) { try { const dh = p.req.method("get_downloadHandler", 0).invoke(); clip = dh.method("GetContent", 0).invoke(); } catch (_) {} }
+                SZ.wav.pending.splice(i, 1);
+                if (clip && !clip.isNull?.()) {
+                    SZ.wav.cache.set(p.path, clip);
+                    SZ.wav.status = "loaded mp3 " + String(p.path).split("/").pop();
+                    if (SZ.wav.want && SZ.wav.want.path === p.path) { const w = SZ.wav.want; SZ.wav.want = null; szWavStart(p.path, clip, !!w.localOnly); }
+                } else SZ.wav.status = "mp3 done but no clip";
+            } catch (e) { SZ.wav.pending.splice(i, 1); SZ.wav.status = "mp3 poll: " + e; }
+        }
+    }
     function szWavClip(path: string): any {
         const hit = SZ.wav.cache.get(path);
         if (hit && !hit.isNull?.()) return hit;
+        if (/\.mp3$/i.test(String(path))) return szMp3Ensure(path);
         const raw = szReadFileBytes(path);
         if (!raw) return null;
         const wav = szDecodeWav(raw.ptr, raw.len);
@@ -16676,12 +16760,7 @@ new ButtonInfo({
             if (SZ.wav.monitorSrc && !SZ.wav.monitorSrc.isNull?.()) { try { SZ.wav.monitorSrc.method("Stop").invoke(); } catch (_) {} }
         } catch (_) {}
     }
-    function szWavPlay(path: string | null = null, localOnly: boolean = false): string {
-        const f = path || SZ.wav.files[SZ.wav.index];
-        if (!f) { szWavRefresh(); if (!SZ.wav.files.length) { SZ.wav.status = "no .wav files - drop them in " + szWavDir(); return SZ.wav.status; } }
-        const file = path || SZ.wav.files[SZ.wav.index];
-        const clip = szWavClip(file);
-        if (!clip) return SZ.wav.status;
+    function szWavStart(file: string, clip: any, localOnly: boolean = false): string {
         let len = 3;
         try { len = clip.method("get_length").invoke() as number; } catch (_) {}
         szWavMonitor(SZ.wav.monitorSrc, clip, SZ.wav.loop);
@@ -16703,6 +16782,17 @@ new ButtonInfo({
             SZ.wav.status = "playing to the room: " + String(file).split("/").pop() + (SZ.wav.loop ? " (loop)" : "");
         } catch (e) { SZ.wav.status = "voice push failed: " + e; }
         return SZ.wav.status;
+    }
+    function szWavPlay(path: string | null = null, localOnly: boolean = false): string {
+        const f = path || SZ.wav.files[SZ.wav.index];
+        if (!f) { szWavRefresh(); if (!SZ.wav.files.length) { SZ.wav.status = "no sounds found - drop .wav / .mp3 in Download then Rescan"; return SZ.wav.status; } }
+        const file = path || SZ.wav.files[SZ.wav.index];
+        const clip = szWavClip(file);
+        if (!clip) {
+            if (/\.mp3$/i.test(file)) { SZ.wav.want = { path: file, localOnly: localOnly }; return SZ.wav.status; }
+            return SZ.wav.status;
+        }
+        return szWavStart(file, clip, localOnly);
     }
 
     // ── RPC guard (all RPC_* on NetPlayer) + lag / crash guns ──────────────
@@ -16836,8 +16926,8 @@ new ButtonInfo({
         const out: any[] = [];
         const edge = (fn: any) => { let prev = false; return () => { const d = rightGrab; if (d && !prev) fn(); prev = d; }; };
         out.push(new ButtonInfo({ buttonText: "Exit WAV Soundboard", method: () => { currentCategory = 0; currentPage = 0; }, isTogglable: false, toolTip: "Back to main." }));
-        out.push(new ButtonInfo({ buttonText: "WAV: Rescan Folder", isTogglable: false, method: () => { sendNotification(szWavRefresh(), false); }, toolTip: "Scan the sounds folder for .wav files" }));
-        out.push(new ButtonInfo({ buttonText: "WAV: Play Selected (grip)", isTogglable: true, method: edge(() => { sendNotification(szWavPlay(), false); }), toolTip: "Hold grip: push the selected .wav to the room (server sided via Photon Voice)" }));
+        out.push(new ButtonInfo({ buttonText: "Sounds: Rescan (Download etc)", isTogglable: false, method: () => { sendNotification(szWavRefresh(), false); }, toolTip: "Scans Download, Music, Documents and app files for .wav and .mp3" }));
+        out.push(new ButtonInfo({ buttonText: "Sounds: Play Selected (grip)", isTogglable: true, method: edge(() => { sendNotification(szWavPlay(), false); }), toolTip: "Hold grip: push the selected wav/mp3 to the room (server sided via Photon Voice)" }));
         out.push(new ButtonInfo({ buttonText: "WAV: Next", isTogglable: false, method: () => { if (!SZ.wav.files.length) szWavRefresh(); if (SZ.wav.files.length) { SZ.wav.index = (SZ.wav.index + 1) % SZ.wav.files.length; sendNotification("wav: " + String(SZ.wav.files[SZ.wav.index]).split("/").pop(), false); } }, toolTip: "Next .wav" }));
         out.push(new ButtonInfo({ buttonText: "WAV: Prev", isTogglable: false, method: () => { if (!SZ.wav.files.length) szWavRefresh(); if (SZ.wav.files.length) { SZ.wav.index = (SZ.wav.index - 1 + SZ.wav.files.length) % SZ.wav.files.length; sendNotification("wav: " + String(SZ.wav.files[SZ.wav.index]).split("/").pop(), false); } }, toolTip: "Previous .wav" }));
         out.push(new ButtonInfo({ buttonText: "WAV: Stop + Restore Mic", isTogglable: false, method: () => { SZ.wav.restoreAt = 0; szWavRestore(); sendNotification("stopped, mic restored", false); }, toolTip: "Stop the clip and give your mic back" }));
@@ -16986,6 +17076,7 @@ new ButtonInfo({
                 }
             }
         } catch (_) {}
+        try { szMp3Poll(); } catch (_) {}
         try { szDrainQueue(); } catch (_) {}
         try { szFlushLooks(); } catch (_) {}
         try { szBotsTick(); } catch (_) {}

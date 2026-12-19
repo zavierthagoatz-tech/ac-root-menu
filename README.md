@@ -96,12 +96,15 @@ More, All, Info + Settings and Plugins.
   item / player tracers, local button sounds and notifications.
 - **Looks** — random or fixed hue / saturation / scale applied to every
   spawn (items, prefabs, mobs, bots, spreads), apply-to-room and reset.
-- **Soundboard** — files from
-  `/sdcard/Android/data/woosterGames.animalCompany/files/sounds`, lists
-  `*.wav`, decodes RIFF/WAVE (PCM 8/16/24/32, float32, extensible, any
-  channel count) to an `AudioClip` via `AudioClip.Create` + `SetData`, and
-  pushes it through the local Photon Voice recorder so the room hears it.
-  Loop, local monitor, and automatic mic restore are included.
+- **Soundboard** — no dedicated folder needed: it scans **Download**
+  (`/storage/emulated/0/Download`), Music, Documents and the app's files
+  folder (plus the old `.../files/sounds` fallback) for `*.wav` and `*.mp3`.
+  WAVs are decoded here (PCM 8/16/24/32, float32, extensible, any channels);
+  MP3s go through `UnityWebRequestMultimedia.GetAudioClip(file://…, MPEG)`
+  with `DownloadHandlerAudioClip.GetContent` (async, polled each frame) when
+  that module exists in the build. Clips play through the local Photon Voice
+  recorder so the room hears them, with loop, local monitor, a "Test Voice
+  Tone" button, and automatic mic restore.
 - **More (from ac.ts)** — raid / truss / nuke / orbital / egg-from-above /
   crazy sphere buttons, hand spam list (22 items), Iron Man (hollow purple),
   long arms, speed boost, weird rotation, noclip v2, stinky / kill guns,
