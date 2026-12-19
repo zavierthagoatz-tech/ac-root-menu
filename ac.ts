@@ -17252,6 +17252,8 @@ new ButtonInfo({
         const cp = szArr(head.method("get_position").invoke());
         szEspRoot();
         const names = szBtn("ESP Names"), dist = szBtn("ESP Distance"), box = szBtn("ESP Box Brackets"), onlyWL = szBtn("ESP Whitelist Only");
+        // nothing to draw: drop every label rather than leaving stale ones on screen
+        if (!names && !dist) { for (const k of Array.from(SZ.espLabels.keys())) szEspDrop(k); return; }
         const seen: any = {};
         try {
             const ps = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
@@ -17263,19 +17265,20 @@ new ButtonInfo({
                     try { if (playerIsLocal(p) && !szIsBot(p)) continue; } catch (_) {}
                     const key = String(p.handle);
                     seen[key] = true;
-                    const e = szEspLabel(key); if (!e) continue;
-                    if (onlyWL && !whitelistHasPlayer(p)) { try { e.go.method("SetActive").invoke(false); } catch (_) {} continue; }
+                    // a filtered-out player must lose its label too, not keep the last text
+                    if (onlyWL && !whitelistHasPlayer(p)) { szEspDrop(key); continue; }
                     const wp = szArr(getTransform(p).method("get_position").invoke());
                     const d = Math.hypot(wp[0] - cp[0], wp[1] - cp[1], wp[2] - cp[2]);
-                    if (d > SZ.espMax) { try { e.go.method("SetActive").invoke(false); } catch (_) {} continue; }
+                    if (d > SZ.espMax) { szEspDrop(key); continue; }
+                    const e = szEspLabel(key); if (!e) continue;
                     const nm = getPlayerName(p);
                     let line = box ? "[" : "";
                     if (names) line += nm;
                     if (dist) line += (names ? "  " : "") + Math.round(d) + "m";
                     if (box) line += "]";
                     if (e.txt && e.tag !== line) { try { e.txt.method("set_text").invoke(Il2Cpp.string(line)); } catch (_) {} e.tag = line; }
-                    const wy0 = wp[1] + 1.55;
-                    let wy = wy0;
+                    // sit just above their head, scaled for their size
+                    let wy = wp[1] + 1.55;
                     try {
                         const hp = p.field("head").value;
                         if (hp && !hp.isNull?.()) wy = szArr(hp.method("get_position").invoke())[1] + 0.3;
@@ -17346,7 +17349,7 @@ new ButtonInfo({
             try { SZ.flySaved.constraints = rb.method("get_constraints").invoke(); } catch (_) {}
             try { rb.method("set_useGravity").invoke(false); } catch (_) {}
             try { rb.method("set_constraints").invoke(0); } catch (_) {}
-            try { rb.method("set_velocity").invoke(szV3(0, 0, 0)); } catch (_) {}
+            szSetVel(rb, szV3(0, 0, 0));
         }
         SZ.flying = true;
     }
@@ -17354,12 +17357,18 @@ new ButtonInfo({
         if (!SZ.flying) return;
         SZ.flying = false;
         const s = SZ.flySaved;
-        const rb = getRigidbody() || (s && s.rb);
-        if (rb && !rb.isNull?.()) {
-            try { rb.method("set_velocity").invoke(szV3(0, 0, 0)); } catch (_) {}
+        // restore the saved rigidbody even if the current one differs, so gravity is
+        // never left switched off (which used to make the player float forever)
+        const rbs: any[] = [];
+        try { const cur = getRigidbody(); if (cur && !cur.isNull?.()) rbs.push(cur); } catch (_) {}
+        try { if (s && s.rb && !s.rb.isNull?.()) rbs.push(s.rb); } catch (_) {}
+        for (const rb of rbs) {
+            szSetVel(rb, szV3(0, 0, 0));
             if (s) {
                 try { rb.method("set_useGravity").invoke(!!s.gravity); } catch (_) {}
                 try { rb.method("set_constraints").invoke(s.constraints); } catch (_) {}
+            } else {
+                try { rb.method("set_useGravity").invoke(true); } catch (_) {}
             }
         }
         SZ.flySaved = null;
@@ -17368,7 +17377,8 @@ new ButtonInfo({
         const holdBtn = szBtn("Fly (hover, no fall)");
         const stickBtn = szBtn("Joystick Fly");
         const noHover = szBtn("No Hover (drop on release)");
-        const want = stickBtn || (holdBtn && rightPrimary) || (holdBtn && !noHover && SZ.flying);
+        // hover keeps you up while the fly toggle is on; "no hover" requires the hold
+        const want = stickBtn || (holdBtn && rightPrimary) || (holdBtn && !noHover);
         if (SZ.flying && rightSecondary) { szFlyStop(); return; }
         if (want) {
             if (!SZ.flying) szFlyStart();
@@ -17385,7 +17395,7 @@ new ButtonInfo({
             const rb = getRigidbody();
             if (rb && !rb.isNull?.()) {
                 try { rb.method("set_useGravity").invoke(false); } catch (_) {}
-                try { rb.method("set_velocity").invoke(szV3(vx, vy, vz)); } catch (_) {}
+                szSetVel(rb, szV3(vx, vy, vz));
             } else {
                 try {
                     const tf = getTransform(getInstance());
@@ -17442,7 +17452,11 @@ new ButtonInfo({
         const lx = Math.abs(leftStickX) > 0.15 ? leftStickX : 0, ly = Math.abs(leftStickY) > 0.15 ? leftStickY : 0;
         const up = (rightTrigger ? 1 : 0) - (leftTrigger ? 1 : 0);
         const sp = SZ.fcamSpeed * deltaTime;
-        const np = [p[0] + (f[0] * ly + r[0] * lx) * sp, p[1] + (f[1] * ly + up) * sp, p[2] + (f[2] * ly + r[2] * sp)];
+        const np = [
+            p[0] + (f[0] * ly + r[0] * lx) * sp,
+            p[1] + (f[1] * ly + up) * sp,
+            p[2] + (f[2] * ly + r[2] * lx) * sp
+        ];
         try { cam.method("set_position").invoke(szV3(np[0], np[1], np[2])); } catch (_) {}
     }
 
@@ -20154,8 +20168,8 @@ function flingPlayer(player: { method: (arg0: string) => { (): any; new(): any; 
 
         const upward = Vector3.method("op_Addition", 2).invoke(outward, upBoost);
 
-        rb.method("set_velocity").invoke(upward);
-        rb.method("AddForce", 2).invoke(upward, 1);
+        szSetVel(rb, upward);
+        try { rb.method("AddForce", 2).invoke(upward, 1); } catch (_) {}
 
         console.log(`[Fling] Flung player near machine!`);
     } catch (e) {
