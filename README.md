@@ -2,8 +2,14 @@
 
 `fridaimgui-1.ts` is the single Frida script: the imgui menu framework
 (Crimson theme, tabs, wrist/floating anchoring, plugins) plus the Animal
-Company mod suite from `ac.ts`, rewritten on top of it. `ac.ts` is left
-untouched as the reference for game class and method names.
+Company mod suite from `ac.ts`, rewritten on top of it. `ac.ts` is left as
+the reference for game class and method names — and now carries the same
+overhaul in its own N5O menu: new Spawning, Bots, ESP, WAV Soundboard,
+Fly & Cam and RPC Extra categories (buttons in the main menu), the fixed
+spawn engine with random/fixed hue/sat/scale on every spawn, the chat
+command hook (`.spawn`, `.bot`, `.scale`, `.rand`, `.esp`, `.sound`, ...),
+the invisible-rig fix and the full RPC guard / lag gun / crash gun.
+`get_IsMine` → `getIsMine` is fixed throughout `ac.ts`.
 
 ## Tabs
 

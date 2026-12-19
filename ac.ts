@@ -1738,43 +1738,22 @@ function getItemSpawnSourceDefault(): any {
 
 function spawnItemAsync(itemID: string, pos: any, rot: any = null): void {
     try {
-        const spawnPos = pos || Vector3.field("zeroVector").value;
-        const spawnRot = rot || identityQuaternion;
-        const source = getItemSpawnSourceDefault();
-
-        PrefabGen
-            .method("SpawnItemAsync", 5)
-            .overload(
-                "System.String",
-                "UnityEngine.Vector3",
-                "UnityEngine.Quaternion",
-                "Fusion.NetworkObjectSpawnDelegate",
-                "AnimalCompany.ItemSpawnSource"
-            )
-            .invoke(
-                Il2Cpp.string(itemID),
-                spawnPos,
-                spawnRot,
-                NULL,
-                source
-            );
-
+        szSpawnItemNow(itemID, pos || zeroVector, rot || identityQuaternion, szRollLook());
     } catch (e) {
         console.error("[Spawn Failed]", e);
     }
 }
 
 function spawnItem(itemID: string, pos: any = null, hue: number | null = null, sat: number | null = null, scale: number | null = null) {
-    spawnItemAsync(itemID, pos);
+    return szSpawnItemNow(itemID, pos || zeroVector, identityQuaternion, { hue, sat, scale });
 }
 
-function spawnPrefab(prefabName: string, pos: any = null) {
-    return spawnItemAsync(prefabName, pos);
+function spawnPrefab(prefabName: string, pos: any = null, rot: any = null) {
+    return szNetSpawn(prefabName, pos || zeroVector, rot || identityQuaternion, szRollLook());
 }
 
-function spawnMob(mobNameOrId: string | number, pos: any = null) {
-    const name = typeof mobNameOrId === "number" ? (acMobNameById[mobNameOrId] || "Angler") : mobNameOrId;
-    return spawnItemAsync("mob_prefab/" + name, pos);
+function spawnMob(mobNameOrId: string | number, pos: any = null, rot: any = null) {
+    return szSpawnMobNow(mobNameOrId, pos || zeroVector, rot || identityQuaternion, szRollLook());
 }
 
 function installAntiRpcBlockHooks() {
@@ -2445,7 +2424,7 @@ function getVec2FeatureMethod(device: any): any {
     }
 
     function playerIsLocal(player: any) {
-        return player.method("get_IsMine").invoke();
+        return player.method("getIsMine").invoke();
     }
 
     let lastSpawnTimesLeft: Map<string, number> = new Map();
@@ -4831,6 +4810,42 @@ function recenterMenu() {
                 toolTip: "Opens the VFX testing category."
             }),
             new ButtonInfo({
+                buttonText: "Spawning",
+                method: () => { currentCategory = 28; currentPage = 0 },
+                isTogglable: false,
+                toolTip: "Spawn queue, spreads, prefabs, mobs and random looks."
+            }),
+            new ButtonInfo({
+                buttonText: "Bots",
+                method: () => { currentCategory = 29; currentPage = 0 },
+                isTogglable: false,
+                toolTip: "Fake networked players + chat commands."
+            }),
+            new ButtonInfo({
+                buttonText: "ESP",
+                method: () => { currentCategory = 30; currentPage = 0 },
+                isTogglable: false,
+                toolTip: "ESP + name tags through walls."
+            }),
+            new ButtonInfo({
+                buttonText: "WAV Soundboard",
+                method: () => { currentCategory = 31; currentPage = 0 },
+                isTogglable: false,
+                toolTip: "Server sided .wav soundboard."
+            }),
+            new ButtonInfo({
+                buttonText: "Fly & Cam",
+                method: () => { currentCategory = 32; currentPage = 0 },
+                isTogglable: false,
+                toolTip: "Fly (no fall), free cam, invisible rig."
+            }),
+            new ButtonInfo({
+                buttonText: "RPC Extra",
+                method: () => { currentCategory = 33; currentPage = 0 },
+                isTogglable: false,
+                toolTip: "Full RPC guard, lag gun, crash gun."
+            }),
+            new ButtonInfo({
                 buttonText: "Credits",
                 method: () => { currentCategory = 18; currentPage = 0 },
                 isTogglable: false,
@@ -6779,7 +6794,7 @@ new ButtonInfo({
 
                     for (let i = 0; i < rigs.length; i++) {
                         const rig = rigs.get(i);
-                        if (rig.method("get_IsMine").invoke()) continue;
+                        if (rig.method("getIsMine").invoke()) continue;
                         rig.method("RPC_TagAsStinky").invoke();
                     }
                 },
@@ -6932,7 +6947,7 @@ new ButtonInfo({
                         const NetPlayerClass = AssemblyCSharp.class("AnimalCompany.NetPlayer");
                         Il2Cpp.gc.choose(NetPlayerClass).forEach((plr: any) => {
                             try {
-                                if (!plr.method("get_IsMine").invoke()) {
+                                if (!plr.method("getIsMine").invoke()) {
                                     Destroy(plr.method("get_gameObject").invoke());
                                 }
                                 cloneFrozenTransforms = [];
@@ -7019,47 +7034,13 @@ new ButtonInfo({
             new ButtonInfo({
                 buttonText: "Invisible",
                 method: () => {
-                    if (rightPrimary && !previousInvisKey) {// && !previousInvisKey) {
-                        //LocalRig.method("set_enabled").invoke(!LocalRig.method("get_enabled").invoke());
-                        const player = PCClass.method("get_instance").invoke();
-                        const RIGTESTBETA = player.method("get_playerView").invoke()
-                        if(!RIGTESTBETA) return null;
-
-                        const bodyRootTF = RIGTESTBETA.field("_cameraTransform").value;
-                        if (!bodyRootTF) return null;
-
-                        bodyRootTF.method("set_position").invoke([0, -99999, 0])
-
-                    }
-                    else if (!rightPrimary && previousInvisKey) {
-                        const player = PCClass.method("get_instance").invoke();
-                        const RIGTESTBETA = player.method("get_playerView").invoke()
-                        if(!RIGTESTBETA) return null;
-
-                        const bodyRootTF = RIGTESTBETA.field("_cameraTransform").value;
-                        if (!bodyRootTF) return null;
-
-                        { const _hc_br = safeField(getInstance(), "headCollider"); if (_hc_br && !_hc_br.isNull?.()) { const _hc_br_t = getTransform(_hc_br); if (_hc_br_t && !_hc_br_t.isNull?.()) bodyRootTF.method("set_position").invoke(_hc_br_t.method("get_position").invoke()); } }
-                    }
-                    //if (!LocalRig.method("get_enabled").invoke()) {
-                    //    getTransform(LocalRig).method("set_position").invoke([0, -99999, 0]);
-                    //}
-                    //const player = NetPlayer.method("get_localPlayer").invoke();
-                    //if (!player) return;
-                    //if (rightSecondary && !previousInvisKey) {
-                    //    //LocalRig.method("set_enabled").invoke(!LocalRig.method("get_enabled").invoke());
-                    //    //weird inverted giant head lol
-                    //    player.method("set_playerHeadSize").invoke(-50);
-                    //    //set_propBodyID is ss and number 8 is item_crate which is invis
-                    //    
-                    //}
-                    //if () {//(!LocalRig.method("get_enabled").invoke()) {
-                    //    //getTransform(LocalRig).method("set_position").invoke([0, -99999, 0]);
-                    //}
+                    // rig renderers off - the rig and the camera are never moved
+                    if (rightPrimary && !previousInvisKey) { szInvisOn(); }
+                    else if (!rightPrimary && previousInvisKey) { szInvisOff(); }
                     previousInvisKey = rightPrimary;
-
                 },
-                toolTip: "Turns you invisible when holding right joystick." //pressing B."
+                disableMethod: () => { szInvisOff(); },
+                toolTip: "Hides your rig (renderers off) while holding right primary."
             }),
             new ButtonInfo({
                 buttonText: "Ragdoll",
@@ -9816,7 +9797,7 @@ new ButtonInfo({
                         if (players) {
                             for (let i = 0; i < players.length; i++) {
                                 const netPlayer = players.get(i);
-                                if (netPlayer.method("get_IsMine").invoke()) continue;
+                                if (netPlayer.method("getIsMine").invoke()) continue;
                                 //myNP = netPlayer; // cache it
                                 netPlayer.method("RPC_SetColorHSV").invoke(5, hue, 1.0, 1.0)
                                 //break; // stop once we found it
@@ -9835,7 +9816,7 @@ new ButtonInfo({
                         if (players) {
                             for (let i = 0; i < players.length; i++) {
                                 const netPlayer = players.get(i);
-                                if (netPlayer.method("get_IsMine").invoke()) continue;
+                                if (netPlayer.method("getIsMine").invoke()) continue;
                                 //myNP = netPlayer; // cache it
                                 netPlayer.method("RPC_SetColorHSV").invoke(NaN, NaN, NaN, NaN)
                                 //break; // stop once we found it
@@ -9854,7 +9835,7 @@ new ButtonInfo({
                         //if (players) {
                         //    for (let i = 0; i < players.length; i++) {
                         //        const netPlayer = players.get(i);
-                        //        if (netPlayer.method("get_IsMine").invoke()) continue;
+                        //        if (netPlayer.method("getIsMine").invoke()) continue;
                         //        //myNP = netPlayer; // cache it
                         //        netPlayer.method("RPC_SetColorHSV").invoke(NaN, NaN, NaN, NaN)
                         //        //break; // stop once we found it
@@ -10125,7 +10106,7 @@ new ButtonInfo({
                             if (players) {
                                 for (let i = 0; i < players.length; i++) {
                                     const netPlayer = players.get(i);
-                                    if (netPlayer.method("get_IsMine").invoke()) continue;
+                                    if (netPlayer.method("getIsMine").invoke()) continue;
                                     //myNP = netPlayer; // cache it
                                     kickPlayer(netPlayer);
                                     netPlayer.method("RPC_Teleport").invoke(new Vector3(-99999999, -99999999, -99999999), identityQuaternion)
@@ -10162,7 +10143,7 @@ new ButtonInfo({
 							}
 
 							if (playerIsLocal(target)) return;
-                            if (target.method("get_IsMine").invoke()) return;
+                            if (target.method("getIsMine").invoke()) return;
                             kickPlayer(target);
                             target.method("RPC_Teleport").invoke(new Vector3(-99999999, -99999999, -99999999), identityQuaternion)
 						}
@@ -10192,7 +10173,7 @@ new ButtonInfo({
                             if (players) {
                                 for (let i = 0; i < players.length; i++) {
                                     const netPlayer = players.get(i);
-                                    if (netPlayer.method("get_IsMine").invoke()) continue;
+                                    if (netPlayer.method("getIsMine").invoke()) continue;
                                     //myNP = netPlayer; // cache it
                                     netPlayer.method("RPC_Teleport").invoke(getTransform(gunPointer).method("get_position").invoke())
                                     //break; // stop once we found it
@@ -10732,7 +10713,7 @@ new ButtonInfo({
                     //System.Void RPC_CameraShoot(UnityEngine.Vector3 cameraPosition, UnityEngine.Quaternion cameraRotation, UnityEngine.Vector3 cameraForward);
                     //for (let i = 0; i < rigs.length; i++) {
                     //        const rig = rigs.get(i);
-                    //        //if (rig.method("get_IsMine").invoke()) continue;
+                    //        //if (rig.method("getIsMine").invoke()) continue;
                     //        rig.method("RPC_CameraShoot").invoke(head.method("get_position").invoke(), head.method("get_rotation").invoke(), head.method("get_forward").invoke());//getTransform(safeField(getInstance(), "headCollider")).method("get_position").invoke(), getTransform(safeField(getInstance(), "headCollider")).method("get_rotation").invoke(), getTransform(safeField(getInstance(), "headCollider")).method("get_forward").invoke());
                     //}
                     
@@ -10744,7 +10725,7 @@ new ButtonInfo({
 
                         for (let i = 0; i < rigs.length; i++) {
                             const rig = rigs.get(i);
-                            //if (rig.method("get_IsMine").invoke()) continue;
+                            //if (rig.method("getIsMine").invoke()) continue;
                             rig.method("RPC_CameraShoot").invoke(head.method("get_position").invoke(), head.method("get_rotation").invoke(), head.method("get_forward").invoke());//getTransform(safeField(getInstance(), "headCollider")).method("get_position").invoke(), getTransform(safeField(getInstance(), "headCollider")).method("get_rotation").invoke(), getTransform(safeField(getInstance(), "headCollider")).method("get_forward").invoke());
                         }
                     }
@@ -11572,7 +11553,7 @@ new ButtonInfo({
                     if (players) {
                         for (let i = 0; i < players.length; i++) {
                             const netPlayer = players.get(i);
-                            //if (netPlayer.method("get_IsMine").invoke()) continue;
+                            //if (netPlayer.method("getIsMine").invoke()) continue;
                             //myNP = netPlayer; // cache it
                             netPlayer.method("set_colorHue").invoke(hueVal)
                             //break; // stop once we found it
@@ -11728,7 +11709,7 @@ new ButtonInfo({
                     if (players) {
                         for (let i = 0; i < players.length; i++) {
                             const netPlayer = players.get(i);
-                            //if (netPlayer.method("get_IsMine").invoke()) continue;
+                            //if (netPlayer.method("getIsMine").invoke()) continue;
                             //myNP = netPlayer; // cache it
                             netPlayer.method("set_scaleModifier").invoke(scaleVal)
                             //break; // stop once we found i
@@ -15188,6 +15169,1170 @@ new ButtonInfo({
 ],
     ];
 
+    // ═══════════════════════════════════════════════════════════════════════
+    //  SZ SUITE — spawn engine + queue + looks, bots + commands, ESP + name
+    //  tags, free cam / fly (no fall), invisible rig, wav soundboard, full
+    //  RPC guard, lag + crash guns.  (overhaul port)
+    // ═══════════════════════════════════════════════════════════════════════
+    const SZ = {
+        queue: [] as any[],
+        lookQ: [] as any[],
+        itemCache: new Map<string, any>(),
+        ok: 0, fail: 0, lastError: "",
+        bots: [] as any[],
+        botPrefab: undefined as any,
+        botSpawnM: undefined as any,
+        botDriveAt: 0, botRigAt: 0, botScaleVal: 1,
+        flyOn: false, flyStick: false, flySpeed: 9, flying: false, flySaved: null as any,
+        fcamActive: false, fcamTf: null as any, fcamSaveP: null as any, fcamSaveR: null as any, fcamSpeed: 6,
+        invActive: false, invRends: [] as any[],
+        espOn: false, espLabels: new Map<string, any>(), espCanvas: null as any, espCanvasT: null as any, espAt: 0, espMax: 200,
+        wav: { files: [] as string[], index: 0, cache: new Map<string, any>(), restoreAt: 0, loop: false, status: "" },
+        rpc: { guard: false, installed: false, armed: 0, blocked: 0 },
+        chatHooked: false,
+        lastCmd: "",
+    };
+
+    function szArr(v: any): number[] {
+        if (!v) return [0, 0, 0];
+        if (Array.isArray(v)) return [Number(v[0]) || 0, Number(v[1]) || 0, Number(v[2]) || 0];
+        try { return [Number(v.field("x").value) || 0, Number(v.field("y").value) || 0, Number(v.field("z").value) || 0]; } catch (_) { return [0, 0, 0]; }
+    }
+    function szV3(x: number, y: number, z: number): any {
+        try { return Vector3.method("op_Addition", 2).invoke(Vector3.field("zeroVector").value, [x, y, z]); } catch (_) { return [x, y, z]; }
+    }
+    function szAdd(a: number[], b: number[]): number[] { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+    function szSub(a: number[], b: number[]): number[] { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+    function szMul(a: number[], s: number): number[] { return [a[0] * s, a[1] * s, a[2] * s]; }
+    function szDot(a: number[], b: number[]): number { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+    function szCross(a: number[], b: number[]): number[] { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+    function szLen(a: number[]): number { return Math.sqrt(szDot(a, a)); }
+    function szNorm(a: number[]): number[] { const l = szLen(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+    function szRotAxis(v: number[], axis: number[], ang: number): number[] {
+        const k = szNorm(axis), c = Math.cos(ang), s = Math.sin(ang);
+        const kv = szCross(k, v), kd = szDot(k, v) * (1 - c);
+        return [v[0] * c + kv[0] * s + k[0] * kd, v[1] * c + kv[1] * s + k[1] * kd, v[2] * c + kv[2] * s + k[2] * kd];
+    }
+    function szLookQuat(fwd: number[], up: number[] = [0, 1, 0]): any {
+        try { return Quaternion.method("LookRotation", 2).invoke(szV3(fwd[0], fwd[1], fwd[2]), szV3(up[0], up[1], up[2])); } catch (_) {
+            try { return Quaternion.method("LookRotation", 1).invoke(szV3(fwd[0], fwd[1], fwd[2])); } catch (__) { return identityQuaternion; }
+        }
+    }
+    function szHeadPos(): any {
+        try { const hc = safeField(getInstance(), "headCollider"); if (hc && !hc.isNull?.()) return getTransform(hc).method("get_position").invoke(); } catch (_) {}
+        return zeroVector;
+    }
+    function szHandTransform(): any {
+        try { const h = safeField(getInstance(), "rightHandTransform"); if (h && !h.isNull?.()) return h; } catch (_) {}
+        try { const hc = safeField(getInstance(), "headCollider"); if (hc && !hc.isNull?.()) return getTransform(hc); } catch (_) {}
+        return null;
+    }
+    function szBtn(name: string): boolean { try { const b = getIndex(name); return !!(b && b.enabled); } catch (_) { return false; } }
+    function szSetBtn(name: string, on: boolean): void { try { const b = getIndex(name); if (b) b.enabled = !!on; } catch (_) {} }
+
+    // ── look: random / fixed hue, sat, scale on every spawn ────────────────
+    function szRollLook(): any {
+        const roll = (a: number, b: number) => Math.round(a + Math.random() * (b - a));
+        let hue: any = null, sat: any = null, scale: any = null;
+        if (szBtn("Random Hue On Spawn")) hue = roll(-127, 127); else if (szBtn("Set Hue For Spawn")) hue = hueVal;
+        if (szBtn("Random Sat On Spawn")) sat = roll(0, 127); else if (szBtn("Set Sat For Spawn")) sat = satVal;
+        if (szBtn("Random Scale On Spawn")) scale = roll(20, 127); else if (szBtn("Set Scale For Spawn")) scale = scaleVal;
+        return { hue, sat, scale };
+    }
+    function szLookEmpty(l: any): boolean { return !l || (l.hue == null && l.sat == null && l.scale == null); }
+    function szGboOf(obj: any): any {
+        if (!obj) return null;
+        try { if (obj.class && String(obj.class.name) === "GrabbableObject") return obj; } catch (_) {}
+        try { const g = getComponent(obj, GBOClass); if (g && !g.isNull?.()) return g; } catch (_) {}
+        try { const g = getComponentInParent(obj, GBOClass); if (g && !g.isNull?.()) return g; } catch (_) {}
+        try { const go = obj.method("get_gameObject").invoke(); if (go && !go.isNull?.()) { const g = getComponent(go, GBOClass); if (g && !g.isNull?.()) return g; } } catch (_) {}
+        return null;
+    }
+    function szApplyLookGbo(gbo: any, look: any): boolean {
+        if (!gbo || szLookEmpty(look)) return false;
+        let hit = false;
+        if (look.scale != null) { try { gbo.method("set_scaleModifier").invoke(look.scale); hit = true; } catch (_) {} }
+        if (look.hue != null) { try { gbo.method("set_colorHue").invoke(look.hue); hit = true; } catch (_) {} }
+        if (look.sat != null) { try { gbo.method("set_colorSaturation").invoke(look.sat); hit = true; } catch (_) {} }
+        return hit;
+    }
+    function szQueueLook(obj: any, look: any, pos: any = null): void {
+        if (szLookEmpty(look) || (!obj && !pos)) return;
+        SZ.lookQ.push({ obj, look, pos, frame: frameCount });
+        if (SZ.lookQ.length > 300) SZ.lookQ.splice(0, SZ.lookQ.length - 300);
+    }
+    function szNearestGbo(pos: any): any {
+        const p = szArr(pos);
+        let best: any = null, bestD = 2.5;
+        try {
+            const arr = Object.method("FindObjectsOfType").inflate(GBOClass).invoke();
+            const n = arr ? arr.length : 0;
+            for (let i = 0; i < n && i < 1500; i++) {
+                try {
+                    const o = arr.get(i);
+                    if (!o || o.isNull?.()) continue;
+                    const q = szArr(getTransform(o).method("get_position").invoke());
+                    const d = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
+                    if (d < bestD) { bestD = d; best = o; }
+                } catch (_) {}
+            }
+        } catch (_) {}
+        return best;
+    }
+    function szFlushLooks(): void {
+        if (!SZ.lookQ.length) return;
+        const keep: any[] = [];
+        let scans = 0;
+        for (let i = 0; i < SZ.lookQ.length; i++) {
+            const j = SZ.lookQ[i];
+            try {
+                if (j.obj) {
+                    let gone = false;
+                    try { gone = j.obj.isNull?.(); } catch (_) { gone = true; }
+                    if (gone) continue;
+                    const gbo = szGboOf(j.obj);
+                    if (gbo && szApplyLookGbo(gbo, j.look)) continue;
+                    try {
+                        const tf = getTransform(j.obj);
+                        if (tf && !tf.isNull?.() && j.look.scale != null) {
+                            const k = Math.max(0.05, 1 + j.look.scale / 127);
+                            tf.method("set_localScale").invoke(szV3(k, k, k));
+                            continue;
+                        }
+                    } catch (_) {}
+                    if (frameCount - j.frame < 12) keep.push(j);
+                    continue;
+                }
+                if (j.pos && scans < 1) {
+                    scans++;
+                    const gbo = szNearestGbo(j.pos);
+                    if (gbo && szApplyLookGbo(gbo, j.look)) continue;
+                }
+                if (frameCount - j.frame < 30) keep.push(j);
+            } catch (_) {}
+        }
+        SZ.lookQ = keep;
+    }
+
+    // ── spawn engine ───────────────────────────────────────────────────────
+    function szItemVariants(id: any): string[] {
+        const raw = String(id == null ? "" : id);
+        const bare = raw.replace(/^item_prefab\//, "");
+        const out: string[] = [];
+        const push = (s: string) => { if (s && out.indexOf(s) < 0) out.push(s); };
+        push(raw); push(bare);
+        if (bare.indexOf("item_") === 0) push(bare.slice(5)); else push("item_" + bare);
+        push("item_prefab/" + bare);
+        return out;
+    }
+    function szFindItemPrefab(id: any): any {
+        const key = String(id == null ? "" : id);
+        const hit = SZ.itemCache.get(key);
+        if (hit) { try { if (!hit.isNull?.()) return hit; } catch (_) {} SZ.itemCache.delete(key); }
+        if (!PrefabGen) return null;
+        for (const n of szItemVariants(key)) {
+            try {
+                const p = PrefabGen.method("GetItemPrefab", 1).invoke(Il2Cpp.string(n));
+                if (p && !p.isNull?.()) { SZ.itemCache.set(key, p); SZ.itemCache.set(n, p); return p; }
+            } catch (_) {}
+        }
+        return null;
+    }
+    function szPrefabMethods(name: string, argc: number): any[] {
+        const out: any[] = [];
+        try { for (const m of PrefabGen.methods) { try { if (m.name === name && m.parameterCount === argc && !m.isGeneric) out.push(m); } catch (_) {} } } catch (_) {}
+        return out;
+    }
+    function szSpawnItemNow(id: any, pos: any, rot: any = null, look: any = null): any {
+        if (!PrefabGen) return null;
+        const p = pos || zeroVector;
+        const r = rot || identityQuaternion;
+        const src = getItemSpawnSourceDefault();
+        const use = look || szRollLook();
+        const prefab = szFindItemPrefab(id);
+        if (prefab) {
+            try {
+                const o = PrefabGen.method("SpawnItem", 5)
+                    .overload("AnimalCompany.GrabbableItemPrefab", "UnityEngine.Vector3", "UnityEngine.Quaternion", "Fusion.NetworkRunner.OnBeforeSpawned", "AnimalCompany.ItemSpawnSource")
+                    .invoke(prefab, p, r, NULL, src);
+                if (o && !o.isNull?.()) { SZ.ok++; szQueueLook(o, use); return o; }
+            } catch (e) { SZ.lastError = "" + e; }
+            for (const m of szPrefabMethods("SpawnItem", 5)) {
+                try {
+                    if (String(m.parameters[0].type.name).indexOf("GrabbableItemPrefab") < 0) continue;
+                    const o = m.invoke(prefab, p, r, NULL, src);
+                    if (o && !o.isNull?.()) { SZ.ok++; szQueueLook(o, use); return o; }
+                } catch (e) { SZ.lastError = "" + e; }
+            }
+            for (const m of szPrefabMethods("SpawnItem", 4)) {
+                try {
+                    const o = m.invoke(prefab, p, r, NULL);
+                    if (o && !o.isNull?.()) { SZ.ok++; szQueueLook(o, use); return o; }
+                } catch (e) { SZ.lastError = "" + e; }
+            }
+        }
+        for (const n of szItemVariants(id)) {
+            try {
+                PrefabGen.method("SpawnItemAsync", 5)
+                    .overload("System.String", "UnityEngine.Vector3", "UnityEngine.Quaternion", "Fusion.NetworkObjectSpawnDelegate", "AnimalCompany.ItemSpawnSource")
+                    .invoke(Il2Cpp.string(n), p, r, NULL, src);
+                SZ.ok++; szQueueLook(null, use, p); return true;
+            } catch (e) { SZ.lastError = "" + e; }
+            for (const m of szPrefabMethods("SpawnItemAsync", 5)) {
+                try {
+                    if (String(m.parameters[0].type.name).indexOf("String") < 0) continue;
+                    if (String(m.parameters[4].type.name).indexOf("ItemSpawnSource") < 0) continue;
+                    m.invoke(Il2Cpp.string(n), p, r, NULL, src);
+                    SZ.ok++; szQueueLook(null, use, p); return true;
+                } catch (e) { SZ.lastError = "" + e; }
+            }
+            for (const m of szPrefabMethods("SpawnItem", 4)) {
+                try {
+                    if (String(m.parameters[0].type.name).indexOf("String") < 0) continue;
+                    const o = m.invoke(Il2Cpp.string(n), p, r, NULL);
+                    if (o && !o.isNull?.()) { SZ.ok++; szQueueLook(o, use); return o; }
+                } catch (e) { SZ.lastError = "" + e; }
+            }
+        }
+        SZ.fail++;
+        return null;
+    }
+    function szNetSpawn(name: string, pos: any, rot: any = null, look: any = null): any {
+        try {
+            const o = spawnNetworkPrefab(name, pos || zeroVector, rot || identityQuaternion);
+            if (o && !o.isNull?.()) { SZ.ok++; if (!szLookEmpty(look)) szQueueLook(o, look); return o; }
+        } catch (e) { SZ.lastError = "" + e; }
+        SZ.fail++;
+        return null;
+    }
+    let szMobPatched = false;
+    function szMobBypass(): void {
+        if (szMobPatched) return;
+        szMobPatched = true;
+        try { AssemblyCSharp.class("AnimalCompany.MobSpawnValidator").method("IsMobAllowed", 1).implementation = () => true; } catch (_) {}
+    }
+    function szMobEnum(name: any): any {
+        try {
+            const raw = String(name).replace(/^mob_prefab\//, "");
+            for (const n of [raw, raw.replace(/_?Controller$/, "")]) {
+                try { const v = AssemblyCSharp.class("AnimalCompany.MobID").field(n).value; if (v !== null && v !== undefined) return v; } catch (_) {}
+            }
+        } catch (_) {}
+        return null;
+    }
+    function szMobDelegate(): any {
+        try {
+            const cls = Il2Cpp.domain.assembly("Fusion.Runtime").image.class("Fusion.NetworkObjectSpawnDelegate");
+            const ref = cls.alloc();
+            return (Il2Cpp.reference ? Il2Cpp.reference(ref) : null) || ref;
+        } catch (_) { return NULL; }
+    }
+    function szSpawnMobNow(entry: any, pos: any, rot: any = null, look: any = null): any {
+        szMobBypass();
+        const name = typeof entry === "number" ? (acMobNameById[entry] || "Angler") : String(entry || "Angler");
+        const p = pos || zeroVector, r = rot || identityQuaternion;
+        const use = look || szRollLook();
+        const ev = szMobEnum(name);
+        if (ev !== null) {
+            try { const o = PrefabGen.method("SpawnMob", 5).invoke(ev, p, r, szMobDelegate(), Il2Cpp.string("mod")); if (o && !o.isNull?.()) { SZ.ok++; szQueueLook(o, use); return o; } } catch (e) { SZ.lastError = "mob: " + e; }
+            try { const o = PrefabGen.method("SpawnMob", 4).invoke(ev, p, r, szMobDelegate()); if (o && !o.isNull?.()) { SZ.ok++; szQueueLook(o, use); return o; } } catch (e) { SZ.lastError = "mob: " + e; }
+        }
+        const o = szNetSpawn("mob_prefab/" + name, p, r, use) || szNetSpawn(name, p, r, use);
+        return o;
+    }
+    function szQueueSpawn(kind: string, id: any, pos: any, rot: any = null): void {
+        SZ.queue.push({ kind, id, pos, rot: rot || identityQuaternion, look: szRollLook(), tries: 0 });
+        if (SZ.queue.length > 600) SZ.queue.splice(0, SZ.queue.length - 600);
+    }
+    function szDrainQueue(): void {
+        if (!SZ.queue.length) return;
+        let n = 0;
+        while (SZ.queue.length && n < 4) {
+            const j = SZ.queue.shift();
+            let made: any = null;
+            try {
+                if (j.kind === "prefab") made = szNetSpawn(j.id, j.pos, j.rot, j.look);
+                else if (j.kind === "mob") made = szSpawnMobNow(j.id, j.pos, j.rot, j.look);
+                else made = szSpawnItemNow(j.id, j.pos, j.rot, j.look);
+            } catch (e) { SZ.lastError = "" + e; }
+            if (!made && (j.tries || 0) < 2) { j.tries = (j.tries || 0) + 1; SZ.queue.push(j); }
+            n++;
+        }
+    }
+
+    // ── bots: real networked NetPlayers through Fusion Spawn ───────────────
+    function szRunner(): any {
+        try { const i = PrefabGen.field("_instance").value; return i && !i.isNull?.() ? i.method("get_runner").invoke() : null; } catch (_) { return null; }
+    }
+    function szMakeZero(t: any): any {
+        if (t.class.isEnum || t.isPrimitive) return 0;
+        if (!t.class.isValueType) return NULL2;
+        const f = t.class.fields.filter((x: any) => !x.isStatic);
+        return f.length === 0 ? 0 : f.map((x: any) => szMakeZero(x.type));
+    }
+    function szBuildNull(nt: any, hv: any, v: any): any {
+        return nt.class.fields.filter((f: any) => !f.isStatic).map((f: any) => {
+            const n = String(f.name).toLowerCase();
+            if (n.indexOf("hasvalue") >= 0) return hv ? 1 : 0;
+            if (n === "value") return hv ? v : szMakeZero(f.type);
+            return szMakeZero(f.type);
+        });
+    }
+    function szNormType(t: any, v: any): any {
+        if (typeof v === "boolean") return v ? 1 : 0;
+        if (v && v instanceof Il2Cpp.ValueType) {
+            return t.class.fields.filter((f: any) => !f.isStatic).map((f: any) => szNormType(f.type, f.bind(v).value));
+        }
+        return v;
+    }
+    function szBotPrefab(): any {
+        if (SZ.botPrefab && !SZ.botPrefab.isNull?.()) return SZ.botPrefab;
+        SZ.botPrefab = undefined;
+        try {
+            const run = szRunner(); if (!run) return null;
+            const src = run.field("_config").value.field("PrefabTable").value.field("_sources").value;
+            const n = src.method("get_Count").invoke();
+            let fallback: any = null;
+            for (let i = 0; i < n; i++) {
+                try {
+                    const s = src.method("get_Item").invoke(i);
+                    const d = String(s.method("get_Description").invoke());
+                    if (d.indexOf("NetworkedPlayer") >= 0 || d.indexOf("NetPlayer") >= 0) {
+                        const o = s.method("WaitForResult").invoke();
+                        if (o && !o.isNull?.()) { SZ.botPrefab = o; return o; }
+                    }
+                    if (!fallback && d.indexOf("Player") >= 0) { const o = s.method("WaitForResult").invoke(); if (o && !o.isNull?.()) fallback = o; }
+                } catch (_) {}
+            }
+            if (fallback) SZ.botPrefab = fallback;
+        } catch (_) {}
+        return SZ.botPrefab || null;
+    }
+    function szBotSpawnMethod(run: any): any {
+        if (SZ.botSpawnM) return SZ.botSpawnM;
+        try {
+            const list = run.class.methods;
+            for (let i = 0; i < list.length; i++) {
+                const m = list[i];
+                try {
+                    if (m.name === "Spawn" && m.parameterCount === 6 && !m.isGeneric && String(m.parameters[0].type.name).indexOf("NetworkObject") >= 0) { SZ.botSpawnM = m; return m; }
+                } catch (_) {}
+            }
+        } catch (_) {}
+        return null;
+    }
+    function szBotName(b: any): void {
+        try { b.np.method("set_displayName").invoke(Il2Cpp.string(b.name)); } catch (_) {}
+        try { b.np.field("cache_displayName").value = Il2Cpp.string(b.name); } catch (_) {}
+        try { selfRPC(() => b.np.method("RPC_SetPlayerName").invoke(Il2Cpp.string(b.name))); } catch (_) {}
+    }
+    function szBotSpawn(pos: any, rot: any = null, name: string = ""): any {
+        try {
+            const run = szRunner(); if (!run) { sendNotification("bots: not in a room", false); return null; }
+            const prefab = szBotPrefab(); if (!prefab) { sendNotification("bots: no player prefab in runner table", false); return null; }
+            const m = szBotSpawnMethod(run); if (!m) { sendNotification("bots: no 6-arg Spawn overload", false); return null; }
+            const localPlayer = run.method("get_LocalPlayer").invoke();
+            const p = pos || zeroVector, q = rot || identityQuaternion;
+            const pa = szBuildNull(m.parameters[1].type, true, szNormType(p.type, p));
+            const ra = szBuildNull(m.parameters[2].type, true, szNormType(q.type, q));
+            const aa = szBuildNull(m.parameters[3].type, localPlayer != null, szNormType(localPlayer.type, localPlayer));
+            const oa = m.parameters[4].type.class.isValueType ? szMakeZero(m.parameters[4].type) : NULL;
+            const obj = m.bind(run).invoke(prefab, pa, ra, aa, oa, 0);
+            if (!obj || obj.isNull?.()) { sendNotification("bots: spawn returned null", false); return null; }
+            let np = null;
+            try { np = getComponent(obj, NetPlayer); } catch (_) {}
+            if (!np || np.isNull?.()) { sendNotification("bots: spawned object has no NetPlayer", false); return null; }
+            const bname = name || ("bot" + (SZ.bots.length + 1));
+            const entry = { np, tf: getTransform(np), name: bname, mode: "idle", angle: Math.random() * 6.28, scale: 1 };
+            SZ.bots.push(entry);
+            szBotName(entry);
+            sendNotification("bot " + bname + " spawned", false);
+            return entry;
+        } catch (e) { sendNotification("bot spawn: " + e, false); return null; }
+    }
+    function szBotSetScale(b: any, k: number): void {
+        b.scale = Math.max(0.1, Math.min(20, k));
+        try { b.tf.method("set_localScale").invoke(szV3(b.scale, b.scale, b.scale)); } catch (_) {}
+    }
+    function szBotsClear(): void {
+        for (const b of SZ.bots) { try { const go = b.np.method("get_gameObject").invoke(); if (go && !go.isNull?.()) Destroy(go); } catch (_) {} }
+        SZ.bots = [];
+        sendNotification("bots cleared", false);
+    }
+    function szBotTeleportHere(): number {
+        const c = szArr(szHeadPos());
+        let n = 0;
+        for (let i = 0; i < SZ.bots.length; i++) {
+            const a = (i / Math.max(1, SZ.bots.length)) * Math.PI * 2;
+            try { SZ.bots[i].tf.method("set_position").invoke(szV3(c[0] + Math.cos(a) * 1.2, c[1], c[2] + Math.sin(a) * 1.2)); n++; } catch (_) {}
+        }
+        return n;
+    }
+    function szBotsTick(): void {
+        if (!SZ.bots.length) return;
+        const now = time;
+        if (now < SZ.botDriveAt) return;
+        SZ.botDriveAt = now + 0.05;
+        let localNP = null;
+        try { localNP = NetPlayer.method("get_localPlayer").invoke(); } catch (_) {}
+        const c = szArr(szHeadPos());
+        let rig = null, vol = null, handR = null, handL = null, headC = null;
+        if (localNP && !localNP.isNull?.()) {
+            try { rig = localNP.method("get_rigData").invoke(); } catch (_) {}
+            try { vol = localNP.method("get_playerVolume").invoke(); } catch (_) {}
+            try { handR = localNP.field("handRight").value; } catch (_) {}
+            try { handL = localNP.field("handLeft").value; } catch (_) {}
+            try { headC = localNP.field("head").value; } catch (_) {}
+        }
+        const refresh = now >= SZ.botRigAt;
+        if (refresh) SZ.botRigAt = now + 0.25;
+        for (let i = SZ.bots.length - 1; i >= 0; i--) {
+            const b = SZ.bots[i];
+            try {
+                if (!b.np || b.np.isNull?.()) { SZ.bots.splice(i, 1); continue; }
+                if (refresh) {
+                    if (rig) try { b.np.method("set_rigData").invoke(rig); } catch (_) {}
+                    if (vol) try { b.np.method("set_playerVolume").invoke(vol); } catch (_) {}
+                    try { const cr = b.np.field("handRight").value; if (cr && !cr.isNull?.() && handR) { cr.method("set_position").invoke(handR.method("get_position").invoke()); cr.method("set_rotation").invoke(handR.method("get_rotation").invoke()); } } catch (_) {}
+                    try { const cl = b.np.field("handLeft").value; if (cl && !cl.isNull?.() && handL) { cl.method("set_position").invoke(handL.method("get_position").invoke()); cl.method("set_rotation").invoke(handL.method("get_rotation").invoke()); } } catch (_) {}
+                    try { const ch = b.np.field("head").value; if (ch && !ch.isNull?.() && headC) { ch.method("set_position").invoke(headC.method("get_position").invoke()); ch.method("set_rotation").invoke(headC.method("get_rotation").invoke()); } } catch (_) {}
+                }
+                if (b.mode === "follow") {
+                    const a = (i / Math.max(1, SZ.bots.length)) * Math.PI * 2 + now;
+                    b.tf.method("set_position").invoke(szV3(c[0] + Math.cos(a) * 1.4, c[1], c[2] + Math.sin(a) * 1.4));
+                } else if (b.mode === "orbit") {
+                    b.angle += 70 * deltaTime;
+                    const a = b.angle + (Math.PI * 2 / Math.max(1, SZ.bots.length)) * i;
+                    b.tf.method("set_position").invoke(szV3(c[0] + Math.cos(a) * 2, c[1] + 0.1, c[2] + Math.sin(a) * 2));
+                }
+            } catch (_) {}
+        }
+    }
+
+    // ── chat commands ──────────────────────────────────────────────────────
+    function szFindItemByName(q: string): string {
+        const raw = String(q == null ? "" : q).trim().toLowerCase().replace(/\s+/g, "_").replace(/^item_prefab\//, "");
+        if (!raw) return "";
+        const tries = [raw, "item_" + raw, raw.replace(/^item_/, "")];
+        try {
+            for (const t of tries) for (let i = 0; i < itemIDs.length; i++) if (String(itemIDs[i]).toLowerCase() === t) return String(itemIDs[i]);
+            for (const t of tries) for (let i = 0; i < itemIDs.length; i++) if (String(itemIDs[i]).toLowerCase().indexOf(t) >= 0) return String(itemIDs[i]);
+        } catch (_) {}
+        return tries[0];
+    }
+    function szCommand(input: string): string {
+        const src = String(input == null ? "" : input).trim();
+        if (!src) return "empty";
+        const words = src.replace(/^[.!\/]/, "").trim().split(/\s+/);
+        const cmd = (words.shift() || "").toLowerCase();
+        const rest = words.join(" ");
+        let out: any = "";
+        try {
+            if (cmd === "help" || cmd === "?") {
+                out = "spawn <item> [xN] [scale S] | scale/hue/sat <n> | rand on/off | bot add|clear|follow|orbit|freeze|idle|tp|scale <n>|say <name>|item <item>|list | fly on/off | stick on/off | esp on/off | invisible on/off | sound <clip> | stop | speed <n> | noclip";
+            } else if (cmd === "spawn" || cmd === "s" || cmd === "item") {
+                const toks = rest.split(/\s+/).filter(Boolean);
+                let count = 1, scaleN: any = null;
+                for (let i = toks.length - 1; i >= 0; i--) {
+                    const m = /^x(\d+)$/i.exec(toks[i]);
+                    if (m) { count = Math.max(1, Math.min(200, parseInt(m[1], 10))); toks.splice(i, 1); continue; }
+                    const sc = /^scale[:=]?(-?\d+(?:\.\d+)?)$/i.exec(toks[i]);
+                    if (sc) { scaleN = parseFloat(sc[1]); toks.splice(i, 1); }
+                }
+                const item = szFindItemByName(toks.join(" "));
+                const hand = szHandTransform();
+                const p = hand ? szArr(hand.method("get_position").invoke()) : [0, 0, 0];
+                const look = szRollLook();
+                if (scaleN !== null) look.scale = Math.round(scaleN);
+                for (let i = 0; i < count; i++) SZ.queue.push({ kind: "item", id: item, pos: szV3(p[0] + (Math.random() - 0.5) * 0.3 * count, p[1], p[2] + (Math.random() - 0.5) * 0.3 * count), rot: identityQuaternion, look, tries: 0 });
+                out = "queued " + count + "x " + item + (scaleN !== null ? " @ scale " + scaleN : "");
+            } else if (cmd === "scale" || cmd === "hue" || cmd === "sat") {
+                const n = parseFloat(rest);
+                if (isNaN(n)) out = cmd + " <n>";
+                else {
+                    if (cmd === "scale") { scaleVal = Math.round(n); szSetBtn("Set Scale For Spawn", true); szSetBtn("Random Scale On Spawn", false); }
+                    if (cmd === "hue") { hueVal = Math.round(n); szSetBtn("Set Hue For Spawn", true); szSetBtn("Random Hue On Spawn", false); }
+                    if (cmd === "sat") { satVal = Math.round(n); szSetBtn("Set Sat For Spawn", true); szSetBtn("Random Sat On Spawn", false); }
+                    out = "spawn " + cmd + " = " + n;
+                }
+            } else if (cmd === "rand" || cmd === "random") {
+                const on = /^(on|1|true|yes)$/i.test(rest);
+                szSetBtn("Random Hue On Spawn", on); szSetBtn("Random Sat On Spawn", on); szSetBtn("Random Scale On Spawn", on);
+                if (on) { szSetBtn("Set Hue For Spawn", false); szSetBtn("Set Sat For Spawn", false); szSetBtn("Set Scale For Spawn", false); }
+                out = "random colour/scale " + (on ? "on" : "off");
+            } else if (cmd === "bot" || cmd === "bots" || cmd === "clone" || cmd === "clones") {
+                const sub = (words.shift() || "").toLowerCase();
+                const arg = words.join(" ");
+                if (sub === "" || sub === "add" || sub === "spawn") {
+                    const b = szBotSpawn(zeroVector, identityQuaternion, arg);
+                    out = b ? "bot " + arg + " spawned" : "bot spawn failed";
+                } else if (sub === "clear" || sub === "remove") { szBotsClear(); out = "bots cleared"; }
+                else if (sub === "follow" || sub === "orbit" || sub === "freeze" || sub === "idle") { for (const b of SZ.bots) b.mode = sub; out = "bots: " + sub; }
+                else if (sub === "tp") { out = "tp'd " + szBotTeleportHere() + " bot(s)"; }
+                else if (sub === "scale") {
+                    const n = parseFloat(arg);
+                    if (isNaN(n)) out = "bot scale <n>";
+                    else { SZ.botScaleVal = n; for (const b of SZ.bots) szBotSetScale(b, n); out = "bot scale = " + n; }
+                } else if (sub === "say" || sub === "name") { if (!arg) out = "bot say <name>"; else { for (const b of SZ.bots) { b.name = arg; szBotName(b); } out = "bot name = " + arg; } }
+                else if (sub === "item") {
+                    const item = szFindItemByName(arg);
+                    let made = 0;
+                    for (const b of SZ.bots) { const bp = szArr(b.tf.method("get_position").invoke()); if (szSpawnItemNow(item, szV3(bp[0], bp[1] + 1.0, bp[2]))) made++; }
+                    out = "bots spawned " + made + "x " + item;
+                } else if (sub === "list") { out = SZ.bots.length + " bots (" + SZ.bots.map((b: any) => b.name).join(", ") + ")"; }
+                else out = "bot add|clear|follow|orbit|freeze|idle|tp|scale <n>|say <name>|item <item>|list";
+            } else if (cmd === "fly") {
+                const on = /^(on|1|true|yes)$/i.test(rest);
+                if (rest === "stick" || rest === "sticks") { szSetBtn("Joystick Fly", on); out = "joystick fly " + (on ? "on" : "off"); }
+                else { szSetBtn("Fly (hover, no fall)", on); if (!on) { if (SZ.flyOn) { SZ.flyOn = false; } } out = "fly " + (on ? "on" : "off"); }
+            } else if (cmd === "stick") { szSetBtn("Joystick Fly", /^(on|1|true|yes)$/i.test(rest)); out = "joystick fly set"; }
+            else if (cmd === "esp") { szSetBtn("ESP + Name Tags", /^(on|1|true|yes)$/i.test(rest)); out = "esp set"; }
+            else if (cmd === "invisible" || cmd === "invis") { const on = /^(on|1|true|yes)$/i.test(rest); if (on) szInvisOn(); else szInvisOff(); out = "invisible " + (on ? "on" : "off"); }
+            else if (cmd === "speed") {
+                const n = parseFloat(rest);
+                if (isNaN(n)) out = "speed <n>";
+                else { SZ.flySpeed = Math.max(2, Math.min(40, n)); SZ.fcamSpeed = Math.max(1, Math.min(30, n)); out = "speed = " + n; }
+            } else if (cmd === "sound" || cmd === "play") {
+                if (!SZ.wav.files.length) szWavRefresh();
+                const want = rest.toLowerCase();
+                if (!want) out = szWavPlay();
+                else {
+                    let idx = -1;
+                    for (let i = 0; i < SZ.wav.files.length; i++) if (SZ.wav.files[i].toLowerCase().indexOf(want) >= 0) { idx = i; break; }
+                    if (idx < 0) out = "no clip matches " + rest;
+                    else { SZ.wav.index = idx; out = szWavPlay(SZ.wav.files[idx]); }
+                }
+            } else if (cmd === "stop") { szWavRestore(); SZ.wav.restoreAt = 0; out = "soundboard stopped"; }
+            else if (cmd === "noclip") { out = "noclip: use the Noclip button"; }
+            else out = "unknown command " + cmd + " - try help";
+        } catch (e) { out = "command error: " + e; }
+        SZ.lastCmd = "" + out;
+        sendNotification("cmd: " + out, false);
+        return "" + out;
+    }
+    function szHookChat(): void {
+        try {
+            const classes = AssemblyCSharp.classes;
+            if (!classes) return;
+            for (let ci = 0; ci < classes.length; ci++) {
+                const k = classes[ci];
+                try {
+                    if (!/chat/i.test(String(k.name))) continue;
+                    const ms = k.methods;
+                    for (let mi = 0; mi < ms.length; mi++) {
+                        const m = ms[mi];
+                        try {
+                            const mn = String(m.name);
+                            if (m.isStatic || !/send|chat|message|say|talk/i.test(mn)) continue;
+                            const ps = m.parameters;
+                            if (!ps || ps.length < 1) continue;
+                            let strAt = -1;
+                            for (let pi = 0; pi < ps.length; pi++) if (String(ps[pi].type.name).indexOf("String") >= 0) { strAt = pi; break; }
+                            if (strAt < 0) continue;
+                            m.implementation = function (...args: any[]) {
+                                try {
+                                    const a = args[strAt];
+                                    const s = a && a.content !== undefined ? String(a.content) : (typeof a === "string" ? a : "");
+                                    if (s && /^[.!\/]/.test(s.trim())) szCommand(s);
+                                } catch (_) {}
+                                try { return m.invokeRaw(this, ...args); } catch (_) {}
+                                try { return m.invokeRaw(this, args); } catch (_) {}
+                            };
+                        } catch (_) {}
+                    }
+                } catch (_) {}
+            }
+        } catch (_) {}
+    }
+
+    // ── ESP + name tags (world space canvas, through walls) ────────────────
+    let szFontCache: any = null;
+    function szFont(): any {
+        if (szFontCache && !szFontCache.isNull?.()) return szFontCache;
+        try {
+            const all = Resources.method("FindObjectsOfTypeAll", 1).inflate(Font).invoke();
+            const n = all ? all.length : 0;
+            for (let i = 0; i < n && i < 200; i++) { try { const f = all.get(i); if (f && !f.isNull?.()) { szFontCache = f; return f; } } catch (_) {} }
+        } catch (_) {}
+        for (const b of ["LegacyRuntime.ttf", "Arial.ttf"]) {
+            try { const f = Resources.method("GetBuiltinResource", 1).inflate(Font).invoke(Il2Cpp.string(b)); if (f && !f.isNull?.()) { szFontCache = f; return f; } } catch (_) {}
+        }
+        return null;
+    }
+    function szEspRoot(): any {
+        if (SZ.espCanvas && !SZ.espCanvas.isNull?.()) return SZ.espCanvas;
+        try {
+            const go = GameObject.new();
+            try { go.method("set_name").invoke(Il2Cpp.string("sz_esp_root")); } catch (_) {}
+            try { Object.method("DontDestroyOnLoad", 1).invoke(go); } catch (_) {}
+            const cv = addComponent(go, Canvas);
+            if (cv) { try { cv.method("set_renderMode").invoke(2); } catch (_) {} try { cv.method("set_sortingOrder").invoke(30000); } catch (_) {} }
+            SZ.espCanvas = go;
+            SZ.espCanvasT = go.method("get_transform").invoke();
+            return go;
+        } catch (e) { SZ.lastError = "esp root: " + e; return null; }
+    }
+    function szEspLabel(key: string): any {
+        let e = SZ.espLabels.get(key);
+        if (e && e.go && !e.go.isNull?.()) return e;
+        if (!szEspRoot()) return null;
+        try {
+            const go = GameObject.new();
+            try { go.method("set_name").invoke(Il2Cpp.string("sz_esp_" + key)); } catch (_) {}
+            const tr = go.method("get_transform").invoke();
+            try { tr.method("SetParent").invoke(SZ.espCanvasT, false); } catch (_) {}
+            const txt = addComponent(go, Text);
+            if (txt) {
+                try { txt.method("set_font").invoke(szFont()); } catch (_) {}
+                try { txt.method("set_fontSize").invoke(18); } catch (_) {}
+                try { txt.method("set_alignment").invoke(4); } catch (_) {}
+                try { txt.method("set_horizontalOverflow").invoke(1); } catch (_) {}
+                try { txt.method("set_verticalOverflow").invoke(1); } catch (_) {}
+                try { txt.method("set_raycastTarget").invoke(false); } catch (_) {}
+                try { txt.method("set_color").invoke([1, 1, 1, 1]); } catch (_) {}
+            }
+            e = { go, tr, txt, tag: "" };
+            SZ.espLabels.set(key, e);
+            return e;
+        } catch (e2) { SZ.lastError = "esp label: " + e2; return null; }
+    }
+    function szEspDrop(key: string): void {
+        const e = SZ.espLabels.get(key);
+        if (e) { try { if (e.go && !e.go.isNull?.()) Destroy(e.go); } catch (_) {} SZ.espLabels.delete(key); }
+    }
+    function szEspOff(): void {
+        try { for (const k of Array.from(SZ.espLabels.keys())) szEspDrop(k); } catch (_) {}
+        try { if (SZ.espCanvas && !SZ.espCanvas.isNull?.()) Destroy(SZ.espCanvas); } catch (_) {}
+        SZ.espCanvas = null; SZ.espCanvasT = null;
+    }
+    function szEspTick(): void {
+        if (!szBtn("ESP + Name Tags")) { if (SZ.espOn) { SZ.espOn = false; szEspOff(); } return; }
+        SZ.espOn = true;
+        if (time - SZ.espAt < 0.1) return;
+        SZ.espAt = time;
+        const head = getTransform(safeField(getInstance(), "headCollider"));
+        if (!head) return;
+        const cp = szArr(head.method("get_position").invoke());
+        szEspRoot();
+        const names = szBtn("ESP Names"), dist = szBtn("ESP Distance"), box = szBtn("ESP Box Brackets"), onlyWL = szBtn("ESP Whitelist Only");
+        const seen: any = {};
+        try {
+            const ps = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+            const n = ps ? ps.length : 0;
+            for (let i = 0; i < n && i < 64; i++) {
+                try {
+                    const p = ps.get(i);
+                    if (!p || p.isNull?.()) continue;
+                    try { if (playerIsLocal(p)) continue; } catch (_) {}
+                    const key = String(p.handle);
+                    seen[key] = true;
+                    const e = szEspLabel(key); if (!e) continue;
+                    if (onlyWL && !whitelistHasPlayer(p)) { try { e.go.method("SetActive").invoke(false); } catch (_) {} continue; }
+                    const wp = szArr(getTransform(p).method("get_position").invoke());
+                    const d = Math.hypot(wp[0] - cp[0], wp[1] - cp[1], wp[2] - cp[2]);
+                    if (d > SZ.espMax) { try { e.go.method("SetActive").invoke(false); } catch (_) {} continue; }
+                    const nm = getPlayerName(p);
+                    let line = box ? "[" : "";
+                    if (names) line += nm;
+                    if (dist) line += (names ? "  " : "") + Math.round(d) + "m";
+                    if (box) line += "]";
+                    if (e.txt && e.tag !== line) { try { e.txt.method("set_text").invoke(Il2Cpp.string(line)); } catch (_) {} e.tag = line; }
+                    const wy = wp[1] + 0.35;
+                    try { e.tr.method("set_position").invoke(szV3(wp[0], wy, wp[2])); } catch (_) {}
+                    try { e.tr.method("set_rotation").invoke(szLookQuat(szNorm([cp[0] - wp[0], cp[1] - wy, cp[2] - wp[2]]), [0, 1, 0])); } catch (_) {}
+                    const sc = Math.max(0.00035, Math.min(0.0022, 0.00042 * (1 + d * 0.06)));
+                    try { e.tr.method("set_localScale").invoke(szV3(sc, sc, sc)); } catch (_) {}
+                    try { e.go.method("SetActive").invoke(true); } catch (_) {}
+                } catch (_) {}
+            }
+        } catch (_) {}
+        for (const k of Array.from(SZ.espLabels.keys())) if (!seen[k]) szEspDrop(k);
+    }
+
+    // ── fly (no fall), free cam, invisible rig ──────────────────────────────
+    function szInvisOn(): void {
+        if (SZ.invActive) return;
+        try {
+            const root = getTransform(getInstance());
+            if (!root) return;
+            const arr = Object.method("FindObjectsOfType").inflate(Renderer).invoke();
+            const n = arr ? arr.length : 0;
+            const rp = szArr(root.method("get_position").invoke());
+            SZ.invRends = [];
+            for (let i = 0; i < n && i < 4000; i++) {
+                try {
+                    const r = arr.get(i);
+                    if (!r || r.isNull?.()) continue;
+                    const t = getTransform(r);
+                    if (!t || t.isNull?.()) continue;
+                    let under = false, cur: any = t;
+                    for (let d = 0; d < 10 && cur && !cur.isNull?.(); d++) {
+                        try { if (cur.handle.equals(root.handle)) { under = true; break; } } catch (_) {}
+                        try { cur = cur.method("get_parent").invoke(); } catch (_) { cur = null; }
+                    }
+                    if (!under) {
+                        const q = szArr(t.method("get_position").invoke());
+                        if (Math.hypot(q[0] - rp[0], q[1] - rp[1], q[2] - rp[2]) > 1.2) continue;
+                    }
+                    let was = true;
+                    try { was = !!r.method("get_enabled").invoke(); } catch (_) {}
+                    SZ.invRends.push({ r, was });
+                    try { r.method("set_enabled").invoke(false); } catch (_) {}
+                } catch (_) {}
+            }
+            SZ.invActive = true;
+        } catch (_) {}
+    }
+    function szInvisOff(): void {
+        if (!SZ.invActive) { return; }
+        SZ.invActive = false;
+        for (const e of SZ.invRends) { try { if (e.was) e.r.method("set_enabled").invoke(true); } catch (_) {} }
+        SZ.invRends = [];
+    }
+    function szFlyStart(): void {
+        if (SZ.flying) return;
+        const rb = getRigidbody();
+        SZ.flySaved = { rb, gravity: true, constraints: 0 };
+        if (rb && !rb.isNull?.()) {
+            try { SZ.flySaved.gravity = !!rb.method("get_useGravity").invoke(); } catch (_) {}
+            try { SZ.flySaved.constraints = rb.method("get_constraints").invoke(); } catch (_) {}
+            try { rb.method("set_useGravity").invoke(false); } catch (_) {}
+            try { rb.method("set_constraints").invoke(0); } catch (_) {}
+            try { rb.method("set_velocity").invoke(szV3(0, 0, 0)); } catch (_) {}
+        }
+        SZ.flying = true;
+    }
+    function szFlyStop(): void {
+        if (!SZ.flying) return;
+        SZ.flying = false;
+        const s = SZ.flySaved;
+        const rb = getRigidbody() || (s && s.rb);
+        if (rb && !rb.isNull?.()) {
+            try { rb.method("set_velocity").invoke(szV3(0, 0, 0)); } catch (_) {}
+            if (s) {
+                try { rb.method("set_useGravity").invoke(!!s.gravity); } catch (_) {}
+                try { rb.method("set_constraints").invoke(s.constraints); } catch (_) {}
+            }
+        }
+        SZ.flySaved = null;
+    }
+    function szFlyTick(): void {
+        const holdBtn = szBtn("Fly (hover, no fall)");
+        const stickBtn = szBtn("Joystick Fly");
+        const noHover = szBtn("No Hover (drop on release)");
+        const want = stickBtn || (holdBtn && rightPrimary) || (holdBtn && !noHover && SZ.flying);
+        if (SZ.flying && rightSecondary) { szFlyStop(); return; }
+        if (want) {
+            if (!SZ.flying) szFlyStart();
+            const head = getTransform(safeField(getInstance(), "headCollider"));
+            const f = head ? szArr(head.method("get_forward").invoke()) : [0, 0, 1];
+            const r = head ? szArr(head.method("get_right").invoke()) : [1, 0, 0];
+            const flat = szNorm([f[0], 0, f[2]]), rf = szNorm([r[0], 0, r[2]]);
+            const lx = Math.abs(leftStickX) > 0.15 ? leftStickX : 0;
+            const ly = Math.abs(leftStickY) > 0.15 ? leftStickY : 0;
+            const rvy = stickBtn && Math.abs(rightStickY) > 0.15 ? rightStickY : 0;
+            const vert = (rightTrigger ? 1 : 0) - (leftTrigger ? 1 : 0) + rvy;
+            const spd = SZ.flySpeed;
+            const vx = (flat[0] * ly + rf[0] * lx) * spd, vy = vert * spd, vz = (flat[2] * ly + rf[2] * lx) * spd;
+            const rb = getRigidbody();
+            if (rb && !rb.isNull?.()) {
+                try { rb.method("set_useGravity").invoke(false); } catch (_) {}
+                try { rb.method("set_velocity").invoke(szV3(vx, vy, vz)); } catch (_) {}
+            } else {
+                try {
+                    const tf = getTransform(getInstance());
+                    const p = szArr(tf.method("get_position").invoke());
+                    tf.method("set_position").invoke(szV3(p[0] + vx * deltaTime, p[1] + vy * deltaTime, p[2] + vz * deltaTime));
+                } catch (_) {}
+            }
+        } else if (SZ.flying) szFlyStop();
+    }
+    function szFcamViewTf(): any {
+        try {
+            const pc = PCClass.method("get_instance").invoke();
+            if (!pc || pc.isNull?.()) return null;
+            const pv = pc.method("get_playerView").invoke();
+            if (!pv || pv.isNull?.()) return null;
+            const cam = pv.field("_cameraTransform").value;
+            return cam && !cam.isNull?.() ? cam : null;
+        } catch (_) { return null; }
+    }
+    function szFcamEnter(): void {
+        const cam = szFcamViewTf();
+        if (!cam) return;
+        SZ.fcamTf = cam;
+        try { SZ.fcamSaveP = cam.method("get_position").invoke(); } catch (_) {}
+        try { SZ.fcamSaveR = cam.method("get_rotation").invoke(); } catch (_) {}
+        SZ.fcamActive = true;
+        sendNotification("free cam on", false);
+    }
+    function szFcamExit(): void {
+        if (!SZ.fcamActive) return;
+        SZ.fcamActive = false;
+        const cam = SZ.fcamTf;
+        if (cam && !cam.isNull?.()) {
+            try { if (SZ.fcamSaveP) cam.method("set_position").invoke(SZ.fcamSaveP); } catch (_) {}
+            try { if (SZ.fcamSaveR) cam.method("set_rotation").invoke(SZ.fcamSaveR); } catch (_) {}
+        }
+        SZ.fcamTf = null; SZ.fcamSaveP = null; SZ.fcamSaveR = null;
+        sendNotification("free cam off", false);
+    }
+    function szFcamTick(): void {
+        if (!szBtn("Free Cam")) { if (SZ.fcamActive) szFcamExit(); return; }
+        if (!SZ.fcamActive) { szFcamEnter(); if (!SZ.fcamActive) return; }
+        const cam = SZ.fcamTf;
+        if (!cam || cam.isNull?.()) { SZ.fcamActive = false; return; }
+        const p = szArr(cam.method("get_position").invoke());
+        let f = szNorm(szArr(cam.method("get_forward").invoke()));
+        const rx = Math.abs(rightStickX) > 0.15 ? rightStickX : 0, ry = Math.abs(rightStickY) > 0.15 ? rightStickY : 0;
+        if (rx || ry) {
+            if (rx) f = szNorm(szRotAxis(f, [0, 1, 0], -rx * 90 * deltaTime));
+            if (ry) f = szNorm(szRotAxis(f, szNorm(szCross([0, 1, 0], f)), -ry * 60 * deltaTime));
+            try { cam.method("set_rotation").invoke(szLookQuat(f, [0, 1, 0])); } catch (_) {}
+        }
+        const r = szNorm(szCross([0, 1, 0], f));
+        const lx = Math.abs(leftStickX) > 0.15 ? leftStickX : 0, ly = Math.abs(leftStickY) > 0.15 ? leftStickY : 0;
+        const up = (rightTrigger ? 1 : 0) - (leftTrigger ? 1 : 0);
+        const sp = SZ.fcamSpeed * deltaTime;
+        const np = [p[0] + (f[0] * ly + r[0] * lx) * sp, p[1] + (f[1] * ly + up) * sp, p[2] + (f[2] * ly + r[2] * sp)];
+        try { cam.method("set_position").invoke(szV3(np[0], np[1], np[2])); } catch (_) {}
+    }
+
+    // ── wav soundboard: .wav files -> AudioClip -> Photon Voice recorder ────
+    function szWavDir(): string { return "/sdcard/Android/data/woosterGames.animalCompany/files/sounds"; }
+    function szWavRefresh(): string {
+        try {
+            const dir = szWavDir();
+            const Directory = Il2Cpp.domain.assembly("mscorlib").image.class("System.IO.Directory");
+            const exists = Directory.method("Exists", 1).invoke(Il2Cpp.string(dir));
+            if (!exists) {
+                try { Directory.method("CreateDirectory", 1).invoke(Il2Cpp.string(dir)); } catch (_) {}
+                SZ.wav.files = []; SZ.wav.status = "created " + dir; return SZ.wav.status;
+            }
+            const arr = Directory.method("GetFiles", 2).invoke(Il2Cpp.string(dir), Il2Cpp.string("*.wav"));
+            const out: string[] = [];
+            const n = arr ? arr.length : 0;
+            for (let i = 0; i < n; i++) { try { const s = arr.get(i); const full = String(s && s.content !== undefined ? s.content : s || ""); if (full) out.push(full); } catch (_) {} }
+            out.sort();
+            SZ.wav.files = out;
+            if (SZ.wav.index >= out.length) SZ.wav.index = 0;
+            SZ.wav.status = out.length + " .wav file(s) in " + dir;
+            return SZ.wav.status;
+        } catch (e) { SZ.wav.status = "scan failed: " + e; return SZ.wav.status; }
+    }
+    function szRawArray(klass: any, count: number, data: ArrayBuffer): any {
+        const arr = Il2Cpp.array(klass, count);
+        let base: any = null;
+        try { base = arr.elements.handle; } catch (_) {}
+        if (!base) base = arr.handle.add(Process.pointerSize * 4);
+        base.writeByteArray(data);
+        return arr;
+    }
+    function szReadFileBytes(path: string): any {
+        try {
+            const FileCls = Il2Cpp.domain.assembly("mscorlib").image.class("System.IO.File");
+            const arr = FileCls.method("ReadAllBytes", 1).invoke(Il2Cpp.string(path));
+            if (!arr) return null;
+            const len = arr.length as number;
+            if (!len) return null;
+            let base: any = null;
+            try { base = arr.elements.handle; } catch (_) {}
+            if (!base) base = arr.handle.add(Process.pointerSize * 4);
+            return { ptr: base, len, keep: arr };
+        } catch (e) { SZ.wav.status = "read failed: " + e; return null; }
+    }
+    function szDecodeWav(ptr: any, len: number): any {
+        try {
+            const bytes = new Uint8Array(ptr.readByteArray(len) as ArrayBuffer);
+            if (bytes.length < 12) return null;
+            const dv = new DataView(bytes.buffer);
+            const tag = (o: number) => String.fromCharCode(bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]);
+            if (tag(0) !== "RIFF" || tag(8) !== "WAVE") return null;
+            const readFmt = (o: number, size: number): any => {
+                if (size < 16) return null;
+                const f: any = { format: dv.getUint16(o + 8, true), channels: dv.getUint16(o + 10, true), rate: dv.getUint32(o + 12, true), bits: dv.getUint16(o + 22, true) };
+                if (f.format === 0xFFFE && size >= 40) {
+                    const valid = dv.getUint16(o + 26, true);
+                    if (valid) f.bits = valid;
+                    f.format = dv.getUint16(o + 32, true) === 3 ? 3 : 1;
+                }
+                if (f.format !== 1 && f.format !== 3) return null;
+                if (!f.channels || f.channels > 8 || !f.rate) return null;
+                return f;
+            };
+            let o = 12, fmt: any = null, dataOff = -1, dataLen = 0;
+            while (o + 8 <= bytes.length) {
+                const id = tag(o), size = dv.getUint32(o + 4, true);
+                if (id === "fmt ") fmt = readFmt(o, size);
+                else if (id === "data") { dataOff = o + 8; dataLen = size; break; }
+                o += 8 + size + (size & 1);
+            }
+            if (!fmt || dataOff < 0) return null;
+            if (dataOff + dataLen > bytes.length) dataLen = bytes.length - dataOff;
+            const ch = Math.max(1, fmt.channels | 0), bits = fmt.bits | 0, fmtTag = fmt.format | 0;
+            const bytesPer = bits >> 3;
+            if (bytesPer < 1) { SZ.wav.status = "unsupported wav bit depth: " + bits; return null; }
+            const frames = Math.floor(dataLen / (bytesPer * ch));
+            if (!frames) return null;
+            const out = new Float32Array(frames * ch);
+            for (let f = 0; f < frames; f++) {
+                for (let c = 0; c < ch; c++) {
+                    const p = dataOff + (f * ch + c) * bytesPer;
+                    let v = 0;
+                    if (fmtTag === 3 && bits === 32) v = dv.getFloat32(p, true);
+                    else if (bits === 8) v = (dv.getUint8(p) - 128) / 128;
+                    else if (bits === 16) v = dv.getInt16(p, true) / 32768;
+                    else if (bits === 24) {
+                        const raw = dv.getUint8(p) | (dv.getUint8(p + 1) << 8) | (dv.getUint8(p + 2) << 16);
+                        v = ((raw & 0x800000) ? raw - 0x1000000 : raw) / 8388608;
+                    } else if (bits === 32) v = dv.getInt32(p, true) / 2147483648;
+                    out[f * ch + c] = v;
+                }
+            }
+            return { rate: fmt.rate, channels: ch, data: out };
+        } catch (e) { SZ.wav.status = "decode failed: " + e; return null; }
+    }
+    function szWavClip(path: string): any {
+        const hit = SZ.wav.cache.get(path);
+        if (hit && !hit.isNull?.()) return hit;
+        const raw = szReadFileBytes(path);
+        if (!raw) return null;
+        const wav = szDecodeWav(raw.ptr, raw.len);
+        if (!wav || !wav.data.length) { SZ.wav.status = "not a readable .wav: " + path; return null; }
+        try {
+            const AudioClipCls = images["UnityEngine.AudioModule"].class("UnityEngine.AudioClip");
+            const frames = Math.floor(wav.data.length / wav.channels);
+            const name = String(path).split("/").pop() || "clip";
+            const clip = AudioClipCls.method("Create", 5).invoke(Il2Cpp.string(name), frames, wav.channels, wav.rate, false);
+            if (!clip || clip.isNull?.()) { SZ.wav.status = "AudioClip.Create refused"; return null; }
+            const FloatArr = Il2Cpp.domain.assembly("mscorlib").image.class("System.Single");
+            const arr = szRawArray(FloatArr, wav.data.length, wav.data.buffer as ArrayBuffer);
+            let set = false;
+            try { clip.method("SetData", 2).invoke(arr, 0); set = true; } catch (_) {}
+            if (!set) { SZ.wav.status = "AudioClip.SetData refused"; return null; }
+            SZ.wav.cache.set(path, clip);
+            SZ.wav.status = "loaded " + name + " (" + (frames / wav.rate).toFixed(2) + "s, " + wav.rate + "Hz, " + wav.channels + "ch)";
+            return clip;
+        } catch (e) { SZ.wav.status = "clip build failed: " + e; return null; }
+    }
+    function szWavRestore(): void {
+        try {
+            const player = NetPlayer.method("get_localPlayer").invoke();
+            if (!player || player.isNull?.()) return;
+            const rec = player.field("_recorder").value;
+            if (!rec || rec.isNull?.()) return;
+            try { rec.method("set_SourceType").invoke(0); } catch (_) {}
+            try { rec.method("set_AudioClip").invoke(NULL); } catch (_) {}
+            try { rec.method("set_LoopAudioClip").invoke(false); } catch (_) {}
+            try { rec.method("set_DebugEchoMode").invoke(false); } catch (_) {}
+            try { rec.method("RestartRecording").invoke(); } catch (_) {}
+        } catch (_) {}
+    }
+    function szWavPlay(path: string | null = null): string {
+        const f = path || SZ.wav.files[SZ.wav.index];
+        if (!f) { szWavRefresh(); if (!SZ.wav.files.length) { SZ.wav.status = "no .wav files - drop them in " + szWavDir(); return SZ.wav.status; } }
+        const file = path || SZ.wav.files[SZ.wav.index];
+        const clip = szWavClip(file);
+        if (!clip) return SZ.wav.status;
+        try {
+            const player = NetPlayer.method("get_localPlayer").invoke();
+            if (!player || player.isNull?.()) { SZ.wav.status = "not in a room"; return SZ.wav.status; }
+            const rec = player.field("_recorder").value;
+            if (!rec || rec.isNull?.()) { SZ.wav.status = "no voice recorder (not in a room?)"; return SZ.wav.status; }
+            const len = (() => { try { return clip.method("get_length").invoke() as number; } catch (_) { return 3; } })();
+            rec.method("set_SourceType").invoke(1);
+            rec.method("set_AudioClip").invoke(clip);
+            try { rec.method("set_LoopAudioClip").invoke(!!SZ.wav.loop); } catch (_) {}
+            try { rec.method("set_DebugEchoMode").invoke(true); } catch (_) {}
+            rec.method("RestartRecording").invoke();
+            SZ.wav.restoreAt = SZ.wav.loop ? 0 : Date.now() + Math.max(200, len * 1000) + 250;
+            SZ.wav.status = "playing to the room: " + String(file).split("/").pop() + (SZ.wav.loop ? " (loop)" : "");
+        } catch (e) { SZ.wav.status = "voice push failed: " + e; }
+        return SZ.wav.status;
+    }
+
+    // ── RPC guard (all RPC_* on NetPlayer) + lag / crash guns ──────────────
+    function szInstallRpcGuard(): void {
+        if (SZ.rpc.installed) return;
+        SZ.rpc.installed = true;
+        try {
+            const methods = NetPlayer.methods;
+            const rules = /teleport|jelly|color|colour|buff|scale|stun|force|knock|hit|damage/i;
+            for (let i = 0; i < methods.length; i++) {
+                const m = methods[i];
+                try {
+                    const nm = String(m.name);
+                    if (nm.indexOf("RPC_") !== 0 || !rules.test(nm)) continue;
+                    let ols: any[] = [];
+                    try { ols = NetPlayer.method(nm).overloads(); } catch (_) { ols = [m]; }
+                    for (let k = 0; k < ols.length; k++) {
+                        const ov = ols[k];
+                        try {
+                            ov.implementation = function (...args: any[]) {
+                                if (SZ.rpc.guard && shouldBlock(this)) { SZ.rpc.blocked++; return; }
+                                try { return ov.invokeRaw(this, ...args); } catch (_) {}
+                                try { return ov.invokeRaw(this, args); } catch (_) {}
+                            };
+                            SZ.rpc.armed++;
+                        } catch (_) {}
+                    }
+                } catch (_) {}
+            }
+            console.log("[sz] RPC guard armed on " + SZ.rpc.armed + " methods");
+        } catch (e) { console.log("[sz] RPC guard: " + e); }
+    }
+    function szGunTarget(): any {
+        try {
+            const gd = renderGun();
+            const ray = gd && gd.ray;
+            if (!ray || (ray.handle && ray.handle.isNull?.())) return null;
+            const col = ray.method("get_collider").invoke();
+            if (!col || col.isNull?.()) return null;
+            const p = getComponentInParent(col, NetPlayer);
+            return p && !p.isNull?.() ? p : null;
+        } catch (_) { return null; }
+    }
+    function szAllOthers(): any[] {
+        const out: any[] = [];
+        try {
+            const ps = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+            const n = ps ? ps.length : 0;
+            for (let i = 0; i < n; i++) {
+                try { const p = ps.get(i); if (!p || p.isNull?.()) continue; if (playerIsLocal(p)) continue; out.push(p); } catch (_) {}
+            }
+        } catch (_) {}
+        return out;
+    }
+
+    // ── new category builders ───────────────────────────────────────────────
+    function szBuildSpawning(): any[] {
+        const out: any[] = [];
+        const edge = (fn: any) => { let prev = false; return () => { const d = rightGrab; if (d && !prev) fn(); prev = d; }; };
+        const front = (dist: number) => {
+            const head = getTransform(safeField(getInstance(), "headCollider"));
+            const p = head ? szArr(head.method("get_position").invoke()) : [0, 0, 0];
+            const f = head ? szArr(head.method("get_forward").invoke()) : [0, 0, 1];
+            return [p[0] + f[0] * dist, p[1], p[2] + f[2] * dist];
+        };
+        out.push(new ButtonInfo({ buttonText: "Exit Spawning", method: () => { currentCategory = 0; currentPage = 0; }, isTogglable: false, toolTip: "Back to main." }));
+        out.push(new ButtonInfo({ buttonText: "Spawn Item (grip)", isTogglable: true, method: edge(() => { const h = szHandTransform(); if (!h) return; szSpawnItemNow(selectedItemId, h.method("get_position").invoke(), h.method("get_rotation").invoke()); sendNotification("spawned " + selectedItemId, false); }), toolTip: "Hold grip: spawn the selected item in your hand" }));
+        out.push(new ButtonInfo({ buttonText: "Spawn 10 Items (grip)", isTogglable: true, method: edge(() => { const c = front(1.2); for (let i = 0; i < 10; i++) szQueueSpawn("item", selectedItemId, szV3(c[0] + (Math.random() - 0.5) * 0.8, c[1] + 0.5, c[2] + (Math.random() - 0.5) * 0.8)); sendNotification("queued 10", false); }), toolTip: "Hold grip: queue 10 of the selected item" }));
+        out.push(new ButtonInfo({ buttonText: "Ring of 12 (grip)", isTogglable: true, method: edge(() => { const c = front(0.6); for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; szQueueSpawn("item", selectedItemId, szV3(c[0] + Math.cos(a) * 2.2, c[1], c[2] + Math.sin(a) * 2.2)); } sendNotification("queued ring 12", false); }), toolTip: "Hold grip: ring of 12 items around you" }));
+        out.push(new ButtonInfo({ buttonText: "Line of 16 (grip)", isTogglable: true, method: edge(() => { const c = front(1.0); for (let i = 0; i < 16; i++) szQueueSpawn("item", selectedItemId, szV3(c[0] + (i - 7.5) * 1.2, c[1], c[2])); sendNotification("queued line 16", false); }), toolTip: "Hold grip: line of 16 items" }));
+        out.push(new ButtonInfo({ buttonText: "Sphere of 48 (grip)", isTogglable: true, method: edge(() => { const c = front(1.0); for (let i = 0; i < 48; i++) { const phi = Math.acos(1 - 2 * (i + 0.5) / 48), th = Math.PI * (1 + Math.sqrt(5)) * i; szQueueSpawn("item", selectedItemId, szV3(c[0] + 2.4 * Math.sin(phi) * Math.cos(th), c[1] + 2.4 * Math.cos(phi), c[2] + 2.4 * Math.sin(phi) * Math.sin(th))); } sendNotification("queued sphere 48", false); }), toolTip: "Hold grip: sphere of 48 items" }));
+        out.push(new ButtonInfo({ buttonText: "4x4 Above Head (grip)", isTogglable: true, method: edge(() => { const h = szArr(szHeadPos()); for (let x = 0; x < 4; x++) for (let y = 0; y < 4; y++) szQueueSpawn("item", selectedItemId, szV3(h[0] + (x - 2) * 0.5, h[1] + 2.0, h[2] + (y - 2) * 0.5)); sendNotification("queued 4x4", false); }), toolTip: "Hold grip: 4x4 grid above your head" }));
+        out.push(new ButtonInfo({ buttonText: "Rain 24 (grip)", isTogglable: true, method: edge(() => { const h = szArr(szHeadPos()); for (let i = 0; i < 24; i++) szQueueSpawn("item", selectedItemId, szV3(h[0] + (Math.random() - 0.5) * 8, h[1] + 12 + Math.random() * 6, h[2] + (Math.random() - 0.5) * 8)); sendNotification("queued rain 24", false); }), toolTip: "Hold grip: rain 24 items from above" }));
+        out.push(new ButtonInfo({ buttonText: "Spawn Prefab At Aim (grip)", isTogglable: true, method: edge(() => { let p = front(2.0); try { const gd = renderGun(); const ray = gd && gd.ray; if (ray && !(ray.handle && ray.handle.isNull?.())) p = szArr(ray.method("get_point").invoke()); } catch (_) {} szNetSpawn(selectedPrefabId, szV3(p[0], p[1], p[2]), identityQuaternion); sendNotification("prefab " + selectedPrefabId, false); }), toolTip: "Hold grip: spawn the selected prefab where you aim" }));
+        out.push(new ButtonInfo({ buttonText: "Prefab Ring of 8 (grip)", isTogglable: true, method: edge(() => { const c = front(0.8); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; szQueueSpawn("prefab", selectedPrefabId, szV3(c[0] + Math.cos(a) * 2.5, c[1], c[2] + Math.sin(a) * 2.5), identityQuaternion); } sendNotification("queued prefab ring", false); }), toolTip: "Hold grip: ring of 8 selected prefabs" }));
+        out.push(new ButtonInfo({ buttonText: "Spawn Mob (grip)", isTogglable: true, method: edge(() => { const h = szHandTransform(); if (!h) return; szSpawnMobNow(selectedMobEntry, h.method("get_position").invoke(), identityQuaternion); sendNotification("mob " + selectedMobEntry.name, false); }), toolTip: "Hold grip: spawn the selected mob in your hand" }));
+        out.push(new ButtonInfo({ buttonText: "Mob Ring of 6 (grip)", isTogglable: true, method: edge(() => { const c = front(0.8); for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; szQueueSpawn("mob", selectedMobEntry.name, szV3(c[0] + Math.cos(a) * 2.5, c[1], c[2] + Math.sin(a) * 2.5), identityQuaternion); } sendNotification("queued mob ring", false); }), toolTip: "Hold grip: ring of 6 selected mobs" }));
+        out.push(new ButtonInfo({ buttonText: "Random Hue On Spawn", isTogglable: true, method: () => {}, toolTip: "Every spawn rolls a random hue" }));
+        out.push(new ButtonInfo({ buttonText: "Random Sat On Spawn", isTogglable: true, method: () => {}, toolTip: "Every spawn rolls a random saturation" }));
+        out.push(new ButtonInfo({ buttonText: "Random Scale On Spawn", isTogglable: true, method: () => {}, toolTip: "Every spawn rolls a random scale" }));
+        out.push(new ButtonInfo({ buttonText: "Clear Spawn Queue", isTogglable: false, method: () => { SZ.queue = []; sendNotification("queue cleared", false); }, toolTip: "Empty the spawn queue" }));
+        out.push(new ButtonInfo({ buttonText: "Spawn Status", isTogglable: false, method: () => { sendNotification("spawns ok " + SZ.ok + " fail " + SZ.fail + " queued " + SZ.queue.length + (SZ.lastError ? " | " + SZ.lastError : ""), false); }, toolTip: "Show spawn counters" }));
+        return out;
+    }
+    function szBuildBots(): any[] {
+        const out: any[] = [];
+        const edge = (fn: any) => { let prev = false; return () => { const d = rightGrab; if (d && !prev) fn(); prev = d; }; };
+        out.push(new ButtonInfo({ buttonText: "Exit Bots", method: () => { currentCategory = 0; currentPage = 0; }, isTogglable: false, toolTip: "Back to main." }));
+        out.push(new ButtonInfo({ buttonText: "Bot Add (grip)", isTogglable: true, method: edge(() => { szBotSpawn(szHeadPos(), identityQuaternion); }), toolTip: "Hold grip: spawn a fake networked player at your feet" }));
+        out.push(new ButtonInfo({ buttonText: "Bot Ring of 8 (grip)", isTogglable: true, method: edge(() => { const c = szArr(szHeadPos()); let made = 0; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; if (szBotSpawn(szV3(c[0] + Math.cos(a) * 2.5, c[1], c[2] + Math.sin(a) * 2.5))) made++; } sendNotification("bots " + made + "/8", false); }), toolTip: "Hold grip: ring of 8 bots" }));
+        out.push(new ButtonInfo({ buttonText: "Bot Line of 10 (grip)", isTogglable: true, method: edge(() => { const c = szArr(szHeadPos()); let made = 0; for (let i = 0; i < 10; i++) { if (szBotSpawn(szV3(c[0] + (i - 4.5) * 1.2, c[1], c[2]))) made++; } sendNotification("bots " + made + "/10", false); }), toolTip: "Hold grip: line of 10 bots" }));
+        out.push(new ButtonInfo({ buttonText: "Bots Follow Me", isTogglable: true, method: () => { for (const b of SZ.bots) b.mode = "follow"; }, toolTip: "Bots follow your position" }));
+        out.push(new ButtonInfo({ buttonText: "Bots Orbit Me", isTogglable: true, method: () => { for (const b of SZ.bots) b.mode = "orbit"; }, toolTip: "Bots orbit around you" }));
+        out.push(new ButtonInfo({ buttonText: "Bots Freeze", isTogglable: true, method: () => { for (const b of SZ.bots) b.mode = "freeze"; }, toolTip: "Bots stay where they are" }));
+        out.push(new ButtonInfo({ buttonText: "Bots TP To Me", isTogglable: false, method: () => { sendNotification("tp'd " + szBotTeleportHere() + " bot(s)", false); }, toolTip: "Teleport all bots to you" }));
+        out.push(new ButtonInfo({ buttonText: "Bot Scale Up (grip)", isTogglable: true, method: edge(() => { SZ.botScaleVal = Math.min(20, SZ.botScaleVal + 0.25); for (const b of SZ.bots) szBotSetScale(b, SZ.botScaleVal); sendNotification("bot scale " + SZ.botScaleVal, false); }), toolTip: "Hold grip: scale bots up" }));
+        out.push(new ButtonInfo({ buttonText: "Bot Scale Down (grip)", isTogglable: true, method: edge(() => { SZ.botScaleVal = Math.max(0.1, SZ.botScaleVal - 0.25); for (const b of SZ.bots) szBotSetScale(b, SZ.botScaleVal); sendNotification("bot scale " + SZ.botScaleVal, false); }), toolTip: "Hold grip: scale bots down" }));
+        out.push(new ButtonInfo({ buttonText: "Bot Spawn Item (grip)", isTogglable: true, method: edge(() => { let made = 0; for (const b of SZ.bots) { const bp = szArr(b.tf.method("get_position").invoke()); if (szSpawnItemNow(selectedItemId, szV3(bp[0], bp[1] + 1.0, bp[2]))) made++; } sendNotification("bots spawned " + made, false); }), toolTip: "Hold grip: spawn the selected item at every bot" }));
+        out.push(new ButtonInfo({ buttonText: "Bots Clear", isTogglable: false, method: () => { szBotsClear(); }, toolTip: "Remove all bots" }));
+        out.push(new ButtonInfo({ buttonText: "Bot Name: bot", isTogglable: false, method: () => { for (const b of SZ.bots) { b.name = "bot"; szBotName(b); } sendNotification("bots renamed", false); }, toolTip: "Rename all bots" }));
+        out.push(new ButtonInfo({ buttonText: "Commands (chat . prefix)", isTogglable: false, method: () => { sendNotification("chat: .spawn <item> [xN] [scale S] | .bot add|clear|follow|orbit|tp|scale|say|item | .scale/.hue/.sat | .rand on | .esp on | .sound <clip> | .help", false); }, toolTip: "Say .help in game chat (chat hook) or type commands" }));
+        return out;
+    }
+    function szBuildEsp(): any[] {
+        const out: any[] = [];
+        const step = (d: number) => () => { SZ.espMax = Math.max(20, Math.min(500, SZ.espMax + d)); sendNotification("esp max " + SZ.espMax + "m", false); };
+        out.push(new ButtonInfo({ buttonText: "Exit ESP", method: () => { currentCategory = 0; currentPage = 0; }, isTogglable: false, toolTip: "Back to main." }));
+        out.push(new ButtonInfo({ buttonText: "ESP + Name Tags", isTogglable: true, method: () => {}, toolTip: "Label over every player through walls" }));
+        out.push(new ButtonInfo({ buttonText: "ESP Names", isTogglable: true, enabled: true, method: () => {}, toolTip: "Show player names" }));
+        out.push(new ButtonInfo({ buttonText: "ESP Distance", isTogglable: true, enabled: true, method: () => {}, toolTip: "Show distance" }));
+        out.push(new ButtonInfo({ buttonText: "ESP Box Brackets", isTogglable: true, method: () => {}, toolTip: "Wrap the tag in [ ]" }));
+        out.push(new ButtonInfo({ buttonText: "ESP Whitelist Only", isTogglable: true, method: () => {}, toolTip: "Only show whitelisted players" }));
+        out.push(new ButtonInfo({ buttonText: "ESP Max Distance +", isTogglable: false, method: step(50), toolTip: "Increase ESP range" }));
+        out.push(new ButtonInfo({ buttonText: "ESP Max Distance -", isTogglable: false, method: step(-50), toolTip: "Decrease ESP range" }));
+        out.push(new ButtonInfo({ buttonText: "ESP Clear Labels", isTogglable: false, method: () => { szEspOff(); sendNotification("esp labels cleared", false); }, toolTip: "Remove ESP labels" }));
+        return out;
+    }
+    function szBuildWav(): any[] {
+        const out: any[] = [];
+        const edge = (fn: any) => { let prev = false; return () => { const d = rightGrab; if (d && !prev) fn(); prev = d; }; };
+        out.push(new ButtonInfo({ buttonText: "Exit WAV Soundboard", method: () => { currentCategory = 0; currentPage = 0; }, isTogglable: false, toolTip: "Back to main." }));
+        out.push(new ButtonInfo({ buttonText: "WAV: Rescan Folder", isTogglable: false, method: () => { sendNotification(szWavRefresh(), false); }, toolTip: "Scan the sounds folder for .wav files" }));
+        out.push(new ButtonInfo({ buttonText: "WAV: Play Selected (grip)", isTogglable: true, method: edge(() => { sendNotification(szWavPlay(), false); }), toolTip: "Hold grip: push the selected .wav to the room (server sided via Photon Voice)" }));
+        out.push(new ButtonInfo({ buttonText: "WAV: Next", isTogglable: false, method: () => { if (!SZ.wav.files.length) szWavRefresh(); if (SZ.wav.files.length) { SZ.wav.index = (SZ.wav.index + 1) % SZ.wav.files.length; sendNotification("wav: " + String(SZ.wav.files[SZ.wav.index]).split("/").pop(), false); } }, toolTip: "Next .wav" }));
+        out.push(new ButtonInfo({ buttonText: "WAV: Prev", isTogglable: false, method: () => { if (!SZ.wav.files.length) szWavRefresh(); if (SZ.wav.files.length) { SZ.wav.index = (SZ.wav.index - 1 + SZ.wav.files.length) % SZ.wav.files.length; sendNotification("wav: " + String(SZ.wav.files[SZ.wav.index]).split("/").pop(), false); } }, toolTip: "Previous .wav" }));
+        out.push(new ButtonInfo({ buttonText: "WAV: Stop + Restore Mic", isTogglable: false, method: () => { SZ.wav.restoreAt = 0; szWavRestore(); sendNotification("stopped, mic restored", false); }, toolTip: "Stop the clip and give your mic back" }));
+        out.push(new ButtonInfo({ buttonText: "WAV: Loop", isTogglable: true, method: () => {}, enableMethod: () => { SZ.wav.loop = true; }, disableMethod: () => { SZ.wav.loop = false; }, toolTip: "Loop the clip until Stop" }));
+        out.push(new ButtonInfo({ buttonText: "WAV: Status", isTogglable: false, method: () => { const cur = SZ.wav.files.length ? String(SZ.wav.files[SZ.wav.index]).split("/").pop() : "none"; sendNotification("wav: " + cur + " | " + (SZ.wav.status || "ready"), false); }, toolTip: "Current clip + status" }));
+        return out;
+    }
+    function szBuildFlyCam(): any[] {
+        const out: any[] = [];
+        out.push(new ButtonInfo({ buttonText: "Exit Fly & Cam", method: () => { currentCategory = 0; currentPage = 0; }, isTogglable: false, toolTip: "Back to main." }));
+        out.push(new ButtonInfo({ buttonText: "Fly (hover, no fall)", isTogglable: true, method: () => {}, disableMethod: () => { if (!SZ.flyStick) szFlyStop(); }, toolTip: "Hold right primary to fly; you do not fall when you let go. Right secondary drops you." }));
+        out.push(new ButtonInfo({ buttonText: "Joystick Fly", isTogglable: true, method: () => {}, disableMethod: () => { if (!szBtn("Fly (hover, no fall)")) szFlyStop(); }, toolTip: "Left stick flies you, triggers up / down - stays on until unticked" }));
+        out.push(new ButtonInfo({ buttonText: "No Hover (drop on release)", isTogglable: true, method: () => {}, toolTip: "Fly only while right primary is held" }));
+        out.push(new ButtonInfo({ buttonText: "Fly Speed +", isTogglable: false, method: () => { SZ.flySpeed = Math.min(40, SZ.flySpeed + 1); sendNotification("fly speed " + SZ.flySpeed, false); }, toolTip: "Faster fly" }));
+        out.push(new ButtonInfo({ buttonText: "Fly Speed -", isTogglable: false, method: () => { SZ.flySpeed = Math.max(2, SZ.flySpeed - 1); sendNotification("fly speed " + SZ.flySpeed, false); }, toolTip: "Slower fly" }));
+        out.push(new ButtonInfo({ buttonText: "Free Cam", isTogglable: true, method: () => {}, disableMethod: () => { szFcamExit(); }, toolTip: "Detached camera. Left stick moves, right stick looks, triggers up / down" }));
+        out.push(new ButtonInfo({ buttonText: "Free Cam Speed +", isTogglable: false, method: () => { SZ.fcamSpeed = Math.min(30, SZ.fcamSpeed + 1); sendNotification("free cam speed " + SZ.fcamSpeed, false); }, toolTip: "Faster free cam" }));
+        out.push(new ButtonInfo({ buttonText: "Free Cam Speed -", isTogglable: false, method: () => { SZ.fcamSpeed = Math.max(1, SZ.fcamSpeed - 1); sendNotification("free cam speed " + SZ.fcamSpeed, false); }, toolTip: "Slower free cam" }));
+        out.push(new ButtonInfo({ buttonText: "Free Cam Snap Back", isTogglable: false, method: () => { szFcamExit(); }, toolTip: "Return the camera to your head" }));
+        out.push(new ButtonInfo({ buttonText: "Invisible Rig", isTogglable: true, enableMethod: () => { szInvisOn(); }, disableMethod: () => { szInvisOff(); }, toolTip: "Hides your rig renderers - rig and camera are not moved" }));
+        return out;
+    }
+    function szBuildRpcExtra(): any[] {
+        const out: any[] = [];
+        const edge = (fn: any) => { let prev = false; return () => { const d = rightGrab; if (d && !prev) fn(); prev = d; } };
+        out.push(new ButtonInfo({ buttonText: "Exit RPC Extra", method: () => { currentCategory = 0; currentPage = 0; }, isTogglable: false, toolTip: "Back to main." }));
+        out.push(new ButtonInfo({ buttonText: "RPC Guard (all RPCs)", isTogglable: true, enableMethod: () => { SZ.rpc.guard = true; szInstallRpcGuard(); }, disableMethod: () => { SZ.rpc.guard = false; }, toolTip: "Blocks other players' teleports, buffs, scale, colour, jelly, force and hits aimed at you" }));
+        out.push(new ButtonInfo({ buttonText: "RPC Guard Status", isTogglable: false, method: () => { sendNotification("rpc guard " + (SZ.rpc.guard ? "on" : "off") + " | armed " + SZ.rpc.armed + " | blocked " + SZ.rpc.blocked, false); }, toolTip: "Show RPC guard state" }));
+        out.push(new ButtonInfo({ buttonText: "Lag Gun (grip + trigger)", isTogglable: true, method: (() => { let last = 0; return () => { if (!rightGrab || !rightTrigger) return; const now = Time.method("get_time").invoke(); if (now < last + 0.35) return; last = now; const p = szGunTarget(); if (!p) return; const pos = szArr(getTransform(p).method("get_position").invoke()); for (let i = 0; i < 12; i++) { try { p.method("RPC_Teleport").invoke(szV3(pos[0] + (Math.random() - 0.5) * 0.4, pos[1] + (Math.random() - 0.5) * 0.4, pos[2] + (Math.random() - 0.5) * 0.4)); } catch (_) {} } for (let i = 0; i < 4; i++) spawnItemAsync("item_rpg_ammo", szV3(pos[0], pos[1] + 0.4, pos[2])); sendNotification("lag -> " + getPlayerName(p), false); }; })(), toolTip: "Shoves their position + sprays objects at them" }));
+        out.push(new ButtonInfo({ buttonText: "Crash Gun (grip + trigger)", isTogglable: true, method: (() => { let last = 0; return () => { if (!rightGrab || !rightTrigger) return; const now = Time.method("get_time").invoke(); if (now < last + 1.5) return; last = now; const p = szGunTarget(); if (!p) return; const pos = szArr(getTransform(p).method("get_position").invoke()); for (let i = 0; i < 40; i++) { const a = (i / 40) * Math.PI * 2; spawnNetworkPrefab("RPGRocket", szV3(pos[0] + Math.cos(a) * 0.6, pos[1] + 0.2 + (i % 5) * 0.1, pos[2] + Math.sin(a) * 0.6), identityQuaternion); } for (let i = 0; i < 20; i++) { try { p.method("RPC_SetJellyEffect").invoke(Math.random() * 10, Math.random() * 10); } catch (_) {} try { p.method("RPC_SetColorHSV").invoke(5, Math.random() * 255, 1, 1); } catch (_) {} } sendNotification("crash -> " + getPlayerName(p), false); }; })(), toolTip: "Heavy burst of network objects + mesh churn (1.5s cooldown)" }));
+        out.push(new ButtonInfo({ buttonText: "TP All To Me (grip)", isTogglable: true, method: edge(() => { const c = szArr(szHeadPos()); let n = 0; for (const p of szAllOthers()) { try { p.method("RPC_Teleport").invoke(szV3(c[0] + (Math.random() - 0.5), c[1] + 1.2, c[2] + (Math.random() - 0.5))); n++; } catch (_) {} } sendNotification("tp'd " + n, false); }), toolTip: "Hold grip: teleport everyone to you" }));
+        out.push(new ButtonInfo({ buttonText: "Stun All (grip)", isTogglable: true, method: edge(() => { let n = 0; for (const p of szAllOthers()) { try { p.method("RPC_ApplyBuff").invoke(1); n++; } catch (_) {} } sendNotification("stunned " + n, false); }), toolTip: "Hold grip: RPC_ApplyBuff(1) on everyone" }));
+        out.push(new ButtonInfo({ buttonText: "Jelly All (grip)", isTogglable: true, method: edge(() => { let n = 0; for (const p of szAllOthers()) { try { p.method("RPC_SetJellyEffect").invoke(5, 5); n++; } catch (_) {} } sendNotification("jelly " + n, false); }), toolTip: "Hold grip: jelly everyone" }));
+        out.push(new ButtonInfo({ buttonText: "Void All (grip)", isTogglable: true, method: edge(() => { let n = 0; for (const p of szAllOthers()) { try { p.method("RPC_Teleport").invoke(szV3(0, -9999999, 0)); n++; } catch (_) {} } sendNotification("void " + n, false); }), toolTip: "Hold grip: send everyone under the map" }));
+        return out;
+    }
+
+    // wire the new categories into the menu
+    try {
+        buttons[28] = szBuildSpawning();
+        buttons[29] = szBuildBots();
+        buttons[30] = szBuildEsp();
+        buttons[31] = szBuildWav();
+        buttons[32] = szBuildFlyCam();
+        buttons[33] = szBuildRpcExtra();
+        rebuildButtonMap();
+    } catch (e) { console.error("[sz] category build:", e); }
+
+    function szSuiteTick(): void {
+        try { szDrainQueue(); } catch (_) {}
+        try { szFlushLooks(); } catch (_) {}
+        try { szBotsTick(); } catch (_) {}
+        try { szEspTick(); } catch (_) {}
+        try { szFlyTick(); } catch (_) {}
+        try { szFcamTick(); } catch (_) {}
+        try { if (SZ.invActive) { for (const e of SZ.invRends) { try { if (e.was && e.r && !e.r.isNull?.() && !e.r.method("get_enabled").invoke()) e.r.method("set_enabled").invoke(false); } catch (_) {} } } } catch (_) {}
+        try { if (SZ.wav.restoreAt && Date.now() >= SZ.wav.restoreAt) { SZ.wav.restoreAt = 0; szWavRestore(); SZ.wav.status = "clip finished, mic back"; } } catch (_) {}
+        if (!SZ.chatHooked) { SZ.chatHooked = true; try { szHookChat(); } catch (_) {} }
+    }
+    try { (globalThis as any).acCmd = (s: string) => szCommand(s); } catch (_) {}
+
     let buttonMap: Map<string, ButtonInfo> = new Map();
 
     function rebuildButtonMap() {
@@ -16446,7 +17591,7 @@ function startCloneFollow() {
         const NetPlayerClass = AssemblyCSharp.class("AnimalCompany.NetPlayer");
         Il2Cpp.gc.choose(NetPlayerClass).forEach((plr: any) => {
             try {
-                if (plr.method("get_IsMine").invoke()) return;
+                if (plr.method("getIsMine").invoke()) return;
                 const tf = plr.method("get_transform").invoke();
                 if (tf && !tf.isNull()) {
                     cloneFollowTransforms.push({ transform: tf, netPlayer: plr });
@@ -16562,7 +17707,7 @@ function startCloneOrbit() {
         let idx = 0;
         Il2Cpp.gc.choose(NetPlayerClass).forEach((plr: any) => {
             try {
-                if (plr.method("get_IsMine").invoke()) return;
+                if (plr.method("getIsMine").invoke()) return;
                 const tf = plr.method("get_transform").invoke();
                 if (tf && !tf.isNull()) {
                     const angle = idx / 8 * Math.PI * 2;
@@ -16798,6 +17943,8 @@ function updateGunClones() {
       //      whatnumber + 1;
       //  }
         updateInput();
+
+        try { szSuiteTick(); } catch (_sz: any) { console.error("[sz] tick", _sz); }
 
         if (rightGrab && anyGunModActive()) {
             try { renderGun(); } catch (e) { console.error("[renderGun early]", e); }
@@ -17060,7 +18207,7 @@ function updateFlingNearMachines() {
 
         allPlayers.forEach((player: any) => {
             try {
-                if (!player || player.isNull() || player.method("get_IsMine").invoke()) return;
+                if (!player || player.isNull() || player.method("getIsMine").invoke()) return;
 
                 const playerTf = player.method("get_transform").invoke();
                 if (!playerTf || playerTf.isNull()) return;
