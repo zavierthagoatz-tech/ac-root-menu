@@ -5459,7 +5459,7 @@ method: () => {
                 buttonText: "Change Menu Theme",
                 method: () => {
                     themeIndex++;
-                    themeIndex %= 10;
+                    themeIndex %= 11;
 
                     switch (themeIndex) {
                         case 0:
@@ -5681,7 +5681,7 @@ method: () => {
                     //}
                     //console.log(buttonIndex);
                     buttonIndex++;
-                    buttonIndex %= 5;
+                    buttonIndex %= 13;
 
                     switch (buttonIndex) {
                         case 0:
@@ -5743,10 +5743,10 @@ method: () => {
                 buttonText: "Change Item ID",
                 method: () => {
                     if(rightGrab){
-                       itemIndex--;
+                       itemIndex = (itemIndex - 1 + itemIDs.length) % itemIDs.length;
                     }
                     else{
-                        itemIndex++;
+                        itemIndex = (itemIndex + 1) % itemIDs.length;
                     }
                     console.log(itemIDs[itemIndex]);
                     sendNotification("<color=grey>[</color><color=#8000ff>MENU</color><color=grey>]</color> " + "New item index: " + itemIDs[itemIndex], false);
