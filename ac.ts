@@ -19660,21 +19660,9 @@ function spawnSingleFrozenClone() {
         const runner = szFusionRunner();
         if (!runner || runner.isNull()) { return; }
         const localPlayer = runner.method("get_LocalPlayer").invoke();
-        const sources = szRunnerSources(runner) || runner.field("_config").value.field("PrefabTable").value.field("_sources").value;
-        const count = sources.method("get_Count").invoke();
-        let netPlayerObj = null;
-        for (let i = 0; i < count; i++) {
-            try {
-                const source = sources.method("get_Item").invoke(i);
-                const desc = source.method("get_Description").invoke().toString();
-                if (desc.indexOf("NetworkedPlayer") !== -1 || desc.indexOf("NetPlayer") !== -1) {
-                    netPlayerObj = source.method("WaitForResult").invoke();
-                    if (netPlayerObj && !netPlayerObj.isNull()) { break; }
-                    netPlayerObj = null;
-                }
-            } catch (e) {}
-        }
-        if (!netPlayerObj || netPlayerObj.isNull()) { return; }
+        // same resolver as the bots: local player's prefab, then a scored prefab-table match
+        const netPlayerObj = szBotPrefab();
+        if (!netPlayerObj || netPlayerObj.isNull?.()) { return; }
         
         let spawnMethod = null;
         const allMethods = runner.class.methods;
@@ -19782,21 +19770,9 @@ function spawnCloneAtPosition(targetPos: any, useVoice: boolean = true) {
         const runner = szFusionRunner();
         if (!runner || runner.isNull()) { return; }
         const localPlayer = runner.method("get_LocalPlayer").invoke();
-        const sources = szRunnerSources(runner) || runner.field("_config").value.field("PrefabTable").value.field("_sources").value;
-        const count = sources.method("get_Count").invoke();
-        let netPlayerObj = null;
-        for (let i = 0; i < count; i++) {
-            try {
-                const source = sources.method("get_Item").invoke(i);
-                const desc = source.method("get_Description").invoke().toString();
-                if (desc.indexOf("NetworkedPlayer") !== -1 || desc.indexOf("NetPlayer") !== -1) {
-                    netPlayerObj = source.method("WaitForResult").invoke();
-                    if (netPlayerObj && !netPlayerObj.isNull()) { break; }
-                    netPlayerObj = null;
-                }
-            } catch (e) {}
-        }
-        if (!netPlayerObj || netPlayerObj.isNull()) { return; }
+        // same resolver as the bots: local player's prefab, then a scored prefab-table match
+        const netPlayerObj = szBotPrefab();
+        if (!netPlayerObj || netPlayerObj.isNull?.()) { return; }
 
         let spawnMethod = null;
         const allMethods = runner.class.methods;
@@ -19909,21 +19885,9 @@ function spawnClones() {
         const runner = szFusionRunner();
         if (!runner || runner.isNull()) { return; }
         const localPlayer = runner.method("get_LocalPlayer").invoke();
-        const sources = szRunnerSources(runner) || runner.field("_config").value.field("PrefabTable").value.field("_sources").value;
-        const count = sources.method("get_Count").invoke();
-        let netPlayerObj = null;
-        for (let i = 0; i < count; i++) {
-            try {
-                const source = sources.method("get_Item").invoke(i);
-                const desc = source.method("get_Description").invoke().toString();
-                if (desc.indexOf("NetworkedPlayer") !== -1 || desc.indexOf("NetPlayer") !== -1) {
-                    netPlayerObj = source.method("WaitForResult").invoke();
-                    if (netPlayerObj && !netPlayerObj.isNull()) { break; }
-                    netPlayerObj = null;
-                }
-            } catch (e) {}
-        }
-        if (!netPlayerObj || netPlayerObj.isNull()) { return; }
+        // same resolver as the bots: local player's prefab, then a scored prefab-table match
+        const netPlayerObj = szBotPrefab();
+        if (!netPlayerObj || netPlayerObj.isNull?.()) { return; }
         
         let spawnMethod = null;
         const allMethods = runner.class.methods;
@@ -20022,21 +19986,9 @@ function spawnClonesLine() {
         const runner = szFusionRunner();
         if (!runner || runner.isNull()) { return; }
         const localPlayer = runner.method("get_LocalPlayer").invoke();
-        const sources = szRunnerSources(runner) || runner.field("_config").value.field("PrefabTable").value.field("_sources").value;
-        const count = sources.method("get_Count").invoke();
-        let netPlayerObj = null;
-        for (let i = 0; i < count; i++) {
-            try {
-                const source = sources.method("get_Item").invoke(i);
-                const desc = source.method("get_Description").invoke().toString();
-                if (desc.indexOf("NetworkedPlayer") !== -1 || desc.indexOf("NetPlayer") !== -1) {
-                    netPlayerObj = source.method("WaitForResult").invoke();
-                    if (netPlayerObj && !netPlayerObj.isNull()) { break; }
-                    netPlayerObj = null;
-                }
-            } catch (e) {}
-        }
-        if (!netPlayerObj || netPlayerObj.isNull()) { return; }
+        // same resolver as the bots: local player's prefab, then a scored prefab-table match
+        const netPlayerObj = szBotPrefab();
+        if (!netPlayerObj || netPlayerObj.isNull?.()) { return; }
 
         let spawnMethod = null;
         const allMethods = runner.class.methods;
@@ -20133,21 +20085,9 @@ function spawnClonesCircle() {
         const runner = szFusionRunner();
         if (!runner || runner.isNull()) { return; }
         const localPlayer = runner.method("get_LocalPlayer").invoke();
-        const sources = szRunnerSources(runner) || runner.field("_config").value.field("PrefabTable").value.field("_sources").value;
-        const count = sources.method("get_Count").invoke();
-        let netPlayerObj = null;
-        for (let i = 0; i < count; i++) {
-            try {
-                const source = sources.method("get_Item").invoke(i);
-                const desc = source.method("get_Description").invoke().toString();
-                if (desc.indexOf("NetworkedPlayer") !== -1 || desc.indexOf("NetPlayer") !== -1) {
-                    netPlayerObj = source.method("WaitForResult").invoke();
-                    if (netPlayerObj && !netPlayerObj.isNull()) { break; }
-                    netPlayerObj = null;
-                }
-            } catch (e) {}
-        }
-        if (!netPlayerObj || netPlayerObj.isNull()) { return; }
+        // same resolver as the bots: local player's prefab, then a scored prefab-table match
+        const netPlayerObj = szBotPrefab();
+        if (!netPlayerObj || netPlayerObj.isNull?.()) { return; }
 
         let spawnMethod = null;
         const allMethods = runner.class.methods;
