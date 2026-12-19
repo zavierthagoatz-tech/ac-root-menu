@@ -2072,8 +2072,7 @@ function getBoolFeatureMethod(device: any): any {
         };
         try { grab(Object.method("FindObjectsOfType", 0).inflate(klass).invoke()); } catch (_) {}
         if (!out.length) { try { grab(Object.method("FindObjectsByType", 1).inflate(klass).invoke(0)); } catch (_) {} }
-        if (!out.length) { try { grab(Object.method("FindObjectsOfType", 1).invoke(klass.type)); } catch (_) {}
-        }
+        if (!out.length) { try { grab(Object.method("FindObjectsOfType", 1).invoke(klass.type)); } catch (_) {} }
         // last resort: Resources.FindObjectsOfTypeAll(Type) also sees inactive objects
         if (!out.length) { try { grab(Resources.method("FindObjectsOfTypeAll", 1).invoke(klass.type)); } catch (_) {} }
         return out;
@@ -5341,7 +5340,7 @@ function recenterMenu() {
                         if (searchPage < 0) searchPage = lastPage;
                         return;
                     }
-                    const lastPage = Math.ceil(buttons[currentCategory].length / 8) - 1;
+                    const lastPage = Math.max(0, Math.ceil((buttons[currentCategory] ? buttons[currentCategory].length : 0) / 8) - 1);
                     if (currentCategory == 0) {
                         mainPage--;
                         if (mainPage < 0) mainPage = lastPage;
@@ -5363,13 +5362,13 @@ function recenterMenu() {
                         if (searchPage > lastPage) searchPage = 0;
                         return;
                     }
-                    const lastPage = Math.ceil(buttons[currentCategory].length / 8) - 1;
+                    const lastPage = Math.max(0, Math.ceil((buttons[currentCategory] ? buttons[currentCategory].length : 0) / 8) - 1);
                     if (currentCategory == 0) {
                         mainPage++;
-                        mainPage %= lastPage + 1;
+                        if (mainPage > lastPage) mainPage = 0;
                     } else {
                         currentPage++;
-                        currentPage %= lastPage + 1;
+                        if (currentPage > lastPage) currentPage = 0;
                     }
                 },
                 isTogglable: false
@@ -18211,7 +18210,17 @@ new ButtonInfo({
         try { szEspTick(); } catch (_) {}
         try { szFlyTick(); } catch (_) {}
         try { szFcamTick(); } catch (_) {}
-        try { if (SZ.invActive) { for (const e of SZ.invRends) { try { if (e.was && e.r && !e.r.isNull?.() && !e.r.method("get_enabled").invoke()) e.r.method("set_enabled").invoke(false); } catch (_) {} } } } catch (_) {}
+        // keep our own renderers hidden even if the game re-enables them
+        try {
+            if (SZ.invActive) {
+                for (const e of SZ.invRends) {
+                    try {
+                        if (!e.r || e.r.isNull?.()) continue;
+                        if (e.r.method("get_enabled").invoke()) e.r.method("set_enabled").invoke(false);
+                    } catch (_) {}
+                }
+            }
+        } catch (_) {}
         try { if (SZ.wav.restoreAt && Date.now() >= SZ.wav.restoreAt) { SZ.wav.restoreAt = 0; szWavRestore(); SZ.wav.status = "clip finished, mic back"; } } catch (_) {}
         if (!SZ.chatHooked) { SZ.chatHooked = true; try { szHookChat(); } catch (_) {} }
     }
