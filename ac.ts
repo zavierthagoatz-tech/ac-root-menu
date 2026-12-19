@@ -1710,10 +1710,26 @@ function selfRPC(fn: any) {
     try { fn(); } finally { _selfRPCBypass = false; }
 }
 
+// The game has used both spellings for the "is this my NetPlayer" member; probe once and cache
+// which one resolves instead of assuming getIsMine (a C# property IsMine compiles to get_IsMine).
+let acIsMineMethod = "";
+let acIsMineField = "";
 function isMine(self: any) {
-    try {
-        return self.method("getIsMine").invoke();
-    } catch(e) { return false; }
+    if (!self) return false;
+    try { if (self.isNull && self.isNull()) return false; } catch (_) {}
+    if (acIsMineMethod) {
+        try { return !!self.method(acIsMineMethod, 0).invoke(); } catch (_) { acIsMineMethod = ""; }
+    }
+    if (acIsMineField) {
+        try { return !!self.field(acIsMineField).value; } catch (_) { acIsMineField = ""; }
+    }
+    for (const n of ["getIsMine", "get_IsMine", "get_isMine", "IsMine", "isMine"]) {
+        try { const v = self.method(n, 0).invoke(); acIsMineMethod = n; return !!v; } catch (_) {}
+    }
+    for (const n of ["IsMine", "isMine", "_isMine", "isLocal"]) {
+        try { const v = self.field(n).value; if (v !== null && v !== undefined) { acIsMineField = n; return !!v; } } catch (_) {}
+    }
+    return false;
 }
 
 function shouldBlock(self: any) {
@@ -1841,6 +1857,22 @@ function getVec2FeatureMethod(device: any): any {
             }
         } catch (_) {}
     }
+    return null;
+}
+let cachedBoolFeatureMethod: any = null;
+function getBoolFeatureMethod(device: any): any {
+    if (cachedBoolFeatureMethod) return cachedBoolFeatureMethod;
+    try {
+        for (const m of device.method("TryGetFeatureValue").overloads()) {
+            try {
+                const params = m.parameters;
+                if (params.length === 2 && /Boolean/.test(String(params[1].type.name))) {
+                    cachedBoolFeatureMethod = m;
+                    return m;
+                }
+            } catch (_) {}
+        }
+    } catch (_) {}
     return null;
 }
     const Quaternion = UnityEngineCore.class("UnityEngine.Quaternion");
@@ -2428,7 +2460,7 @@ function getVec2FeatureMethod(device: any): any {
     }
 
     function playerIsLocal(player: any) {
-        return player.method("getIsMine").invoke();
+        return isMine(player);
     }
 
     let lastSpawnTimesLeft: Map<string, number> = new Map();
@@ -3646,6 +3678,20 @@ function spawnItemAtPos(bareID: string, pos: any, rot: any): any {
 function acAnimalCompanyImage(): any {
     return Il2Cpp.domain.assembly("AnimalCompany").image;
 }
+// Rigidbody velocity: Unity 2022 names it velocity; Unity 6 renamed it linearVelocity (velocity kept as alias).
+// Try both so the mods work on either build.
+function szSetVel(rb: any, v: any): boolean {
+    if (!rb || rb.isNull?.()) return false;
+    try { rb.method("set_velocity").invoke(v); return true; } catch (_) {}
+    try { rb.method("set_linearVelocity").invoke(v); return true; } catch (_) {}
+    return false;
+}
+function szGetVel(rb: any): any {
+    if (!rb || rb.isNull?.()) return null;
+    try { return rb.method("get_velocity").invoke(); } catch (_) {}
+    try { return rb.method("get_linearVelocity").invoke(); } catch (_) {}
+    return null;
+}
 function trySetObjectVelocity(obj: any, velocity: any) {
     try {
         let rb: any = null;
@@ -3967,6 +4013,7 @@ let physicsRaycastOutVec5: any = null;
                 if (didHit) {
                     // hitBuf is the raw RaycastHit out buffer - read it as a value type
                     const hitRef = new Il2Cpp.ValueType(hitBuf, RaycastHit.type);
+                    try { (hitRef as any)._keep = hitBuf; } catch (_) {}
                     const hitPoint = hitRef.method("get_point").invoke();
                     const distance = Vector3.method("Distance").invoke(hitPoint, StartPosition) as number;
                     if (distance >= 0.08) finalRay = hitRef;
@@ -5438,7 +5485,7 @@ method: () => {
                         }
                         else {
                             getTransform(rigidbody).method("set_position").invoke(closePosition);
-                            getRigidbody()?.method("set_linearVelocity").invoke(zeroVector);
+                            szSetVel(getRigidbody(), zeroVector);
                         }
                     } else {
                         closePosition = null;
@@ -5845,7 +5892,7 @@ new ButtonInfo({
                 buttonText: "Fly",
                 method: () => {
                     if (rightPrimary) {
-                        getRigidbody()?.method("set_linearVelocity").invoke(Vector3.field("zeroVector").value);
+                        szSetVel(getRigidbody(), Vector3.field("zeroVector").value);
 
                         const transform = getTransform(getGTPlayer());
                         let forward = getTransform(safeField(getInstance(), "headCollider")).method("get_forward").invoke();
@@ -5865,7 +5912,7 @@ new ButtonInfo({
                 buttonText: "Trigger Fly",
                 method: () => {
                     if (rightTrigger) {
-                        getRigidbody()?.method("set_linearVelocity").invoke(Vector3.field("zeroVector").value);
+                        szSetVel(getRigidbody(), Vector3.field("zeroVector").value);
 
                         const transform = getTransform(getGTPlayer());
                         let forward = getTransform(safeField(getInstance(), "headCollider")).method("get_forward").invoke();
@@ -5885,7 +5932,7 @@ new ButtonInfo({
                 buttonText: "Up And Down",
                 method: () => {
                     if (rightTrigger && rightGrab) {
-                        getRigidbody()?.method("set_linearVelocity").invoke(Vector3.field("zeroVector").value);
+                        szSetVel(getRigidbody(), Vector3.field("zeroVector").value);
                     }
                     if (rightTrigger && !rightGrab) {
                         getRigidbody()?.method("AddForce").invoke(Vector3.field("upVector").value, 175 * deltaTime);
@@ -5938,7 +5985,7 @@ new ButtonInfo({
                     if (rightPrimary && leftPrimary) {
                         if (checkpoint != null) {
                             teleportPlayer(checkpoint.method("get_transform").invoke().method("get_position").invoke())
-                            getRigidbody()?.method("set_linearVelocity").invoke(zeroVector);
+                            szSetVel(getRigidbody(), zeroVector);
                         }
                     }
                 },
@@ -6024,7 +6071,7 @@ new ButtonInfo({
 
                         if (rightTrigger && !perviousTeleportKey) {
                             teleportPlayer(getTransform(gunPointer).method("get_position").invoke())
-                            getRigidbody()?.method("set_linearVelocity").invoke(zeroVector);
+                            szSetVel(getRigidbody(), zeroVector);
                         }
 
                         perviousTeleportKey = rightTrigger;
@@ -6054,7 +6101,7 @@ new ButtonInfo({
                     const playerRig = otherRigs[Math.floor(Math.random() * otherRigs.length)];
 
                     teleportPlayer(getTransform(playerRig).method("get_position").invoke());
-                    getRigidbody()?.method("set_linearVelocity").invoke(zeroVector);
+                    szSetVel(getRigidbody(), zeroVector);
                 },
                 isTogglable: false,
                 toolTip: "Teleports you to a random player."
@@ -6152,8 +6199,9 @@ new ButtonInfo({
                 const setConstraints = getRigidbody()?.method("set_constraints");
                 const getConstraints = getRigidbody()?.method("get_constraints");
                 const setLocalRotation = getTransform(getGTPlayer()).method("set_localRotation");
-                const setVelocity = getRigidbody()?.method("set_linearVelocity");
-                const getVelocity = getRigidbody()?.method("get_linearVelocity");
+                const _rbForRot = getRigidbody();
+                const setVelocity = { invoke: (v: any) => szSetVel(_rbForRot, v) };
+                const getVelocity = { invoke: () => szGetVel(_rbForRot) };
                 const addForce = getRigidbody()?.method("AddForce");
             
                 if (rightStick) {
@@ -6811,7 +6859,7 @@ new ButtonInfo({
 
                     for (let i = 0; i < rigs.length; i++) {
                         const rig = rigs.get(i);
-                        if (rig.method("getIsMine").invoke()) continue;
+                        if (isMine(rig)) continue;
                         rig.method("RPC_TagAsStinky").invoke();
                     }
                 },
@@ -6964,7 +7012,7 @@ new ButtonInfo({
                         const NetPlayerClass = AssemblyCSharp.class("AnimalCompany.NetPlayer");
                         Il2Cpp.gc.choose(NetPlayerClass).forEach((plr: any) => {
                             try {
-                                if (!plr.method("getIsMine").invoke()) {
+                                if (!isMine(plr)) {
                                     Destroy(plr.method("get_gameObject").invoke());
                                 }
                                 cloneFrozenTransforms = [];
@@ -9837,7 +9885,7 @@ new ButtonInfo({
                         if (players) {
                             for (let i = 0; i < players.length; i++) {
                                 const netPlayer = players.get(i);
-                                if (netPlayer.method("getIsMine").invoke()) continue;
+                                if (isMine(netPlayer)) continue;
                                 //myNP = netPlayer; // cache it
                                 netPlayer.method("RPC_SetColorHSV").invoke(5, hue, 1.0, 1.0)
                                 //break; // stop once we found it
@@ -9856,7 +9904,7 @@ new ButtonInfo({
                         if (players) {
                             for (let i = 0; i < players.length; i++) {
                                 const netPlayer = players.get(i);
-                                if (netPlayer.method("getIsMine").invoke()) continue;
+                                if (isMine(netPlayer)) continue;
                                 //myNP = netPlayer; // cache it
                                 netPlayer.method("RPC_SetColorHSV").invoke(NaN, NaN, NaN, NaN)
                                 //break; // stop once we found it
@@ -9875,7 +9923,7 @@ new ButtonInfo({
                         //if (players) {
                         //    for (let i = 0; i < players.length; i++) {
                         //        const netPlayer = players.get(i);
-                        //        if (netPlayer.method("getIsMine").invoke()) continue;
+                        //        if (isMine(netPlayer)) continue;
                         //        //myNP = netPlayer; // cache it
                         //        netPlayer.method("RPC_SetColorHSV").invoke(NaN, NaN, NaN, NaN)
                         //        //break; // stop once we found it
@@ -10146,10 +10194,10 @@ new ButtonInfo({
                             if (players) {
                                 for (let i = 0; i < players.length; i++) {
                                     const netPlayer = players.get(i);
-                                    if (netPlayer.method("getIsMine").invoke()) continue;
+                                    if (isMine(netPlayer)) continue;
                                     //myNP = netPlayer; // cache it
                                     kickPlayer(netPlayer);
-                                    netPlayer.method("RPC_Teleport").invoke(new Vector3(-99999999, -99999999, -99999999), identityQuaternion)
+                                    netPlayer.method("RPC_Teleport").invoke(szV3(-99999999, -99999999, -99999999), identityQuaternion)
                                     //break; // stop once we found it
                                 }
                             }
@@ -10183,9 +10231,9 @@ new ButtonInfo({
 							}
 
 							if (playerIsLocal(target)) return;
-                            if (target.method("getIsMine").invoke()) return;
+                            if (isMine(target)) return;
                             kickPlayer(target);
-                            target.method("RPC_Teleport").invoke(new Vector3(-99999999, -99999999, -99999999), identityQuaternion)
+                            target.method("RPC_Teleport").invoke(szV3(-99999999, -99999999, -99999999), identityQuaternion)
 						}
 					}
 				},
@@ -10213,7 +10261,7 @@ new ButtonInfo({
                             if (players) {
                                 for (let i = 0; i < players.length; i++) {
                                     const netPlayer = players.get(i);
-                                    if (netPlayer.method("getIsMine").invoke()) continue;
+                                    if (isMine(netPlayer)) continue;
                                     //myNP = netPlayer; // cache it
                                     netPlayer.method("RPC_Teleport").invoke(getTransform(gunPointer).method("get_position").invoke())
                                     //break; // stop once we found it
@@ -10753,7 +10801,7 @@ new ButtonInfo({
                     //System.Void RPC_CameraShoot(UnityEngine.Vector3 cameraPosition, UnityEngine.Quaternion cameraRotation, UnityEngine.Vector3 cameraForward);
                     //for (let i = 0; i < rigs.length; i++) {
                     //        const rig = rigs.get(i);
-                    //        //if (rig.method("getIsMine").invoke()) continue;
+                    //        //if (isMine(rig)) continue;
                     //        rig.method("RPC_CameraShoot").invoke(head.method("get_position").invoke(), head.method("get_rotation").invoke(), head.method("get_forward").invoke());//getTransform(safeField(getInstance(), "headCollider")).method("get_position").invoke(), getTransform(safeField(getInstance(), "headCollider")).method("get_rotation").invoke(), getTransform(safeField(getInstance(), "headCollider")).method("get_forward").invoke());
                     //}
                     
@@ -10765,7 +10813,7 @@ new ButtonInfo({
 
                         for (let i = 0; i < rigs.length; i++) {
                             const rig = rigs.get(i);
-                            //if (rig.method("getIsMine").invoke()) continue;
+                            //if (isMine(rig)) continue;
                             rig.method("RPC_CameraShoot").invoke(head.method("get_position").invoke(), head.method("get_rotation").invoke(), head.method("get_forward").invoke());//getTransform(safeField(getInstance(), "headCollider")).method("get_position").invoke(), getTransform(safeField(getInstance(), "headCollider")).method("get_rotation").invoke(), getTransform(safeField(getInstance(), "headCollider")).method("get_forward").invoke());
                         }
                     }
@@ -11593,7 +11641,7 @@ new ButtonInfo({
                     if (players) {
                         for (let i = 0; i < players.length; i++) {
                             const netPlayer = players.get(i);
-                            //if (netPlayer.method("getIsMine").invoke()) continue;
+                            //if (isMine(netPlayer)) continue;
                             //myNP = netPlayer; // cache it
                             netPlayer.method("set_colorHue").invoke(hueVal)
                             //break; // stop once we found it
@@ -11749,7 +11797,7 @@ new ButtonInfo({
                     if (players) {
                         for (let i = 0; i < players.length; i++) {
                             const netPlayer = players.get(i);
-                            //if (netPlayer.method("getIsMine").invoke()) continue;
+                            //if (isMine(netPlayer)) continue;
                             //myNP = netPlayer; // cache it
                             netPlayer.method("set_scaleModifier").invoke(scaleVal)
                             //break; // stop once we found i
@@ -15226,13 +15274,13 @@ new ButtonInfo({
         botPrefab: undefined as any,
         botSpawnM: undefined as any,
         botDriveAt: 0, botRigAt: 0, botScaleVal: 1,
-        flyOn: false, flyStick: false, flySpeed: 9, flying: false, flySaved: null as any,
+        flyOn: false, flyStick: false, flySpeed: 9, flying: false, flySaved: null as any, nearestAt: 0,
         fcamActive: false, fcamTf: null as any, fcamSaveP: null as any, fcamSaveR: null as any, fcamSpeed: 6,
         invActive: false, invRends: [] as any[],
         espOn: false, espLabels: new Map<string, any>(), espCanvas: null as any, espCanvasT: null as any, espAt: 0, espMax: 200,
         wav: { files: [] as string[], index: 0, cache: new Map<string, any>(), restoreAt: 0, loop: false, status: "", monitor: true, monitorSrc: null as any, pending: [] as any[], want: null as any },
         rpc: { guard: false, installed: false, armed: 0, blocked: 0 },
-        chat: { m: null as any, inst: null as any, argc: 0, strAt: -1, sending: false, lastText: "", lastAt: 0 },
+        chat: { m: null as any, inst: null as any, argc: 0, strAt: -1, zeros: [] as any[], sending: false, lastText: "", lastAt: 0 },
         botJoin: { armed: false, key: "", at: 0 },
         voiceCache: new Map<string, any>(),
         chatHooked: false,
@@ -15349,10 +15397,13 @@ new ButtonInfo({
                     if (frameCount - j.frame < 12) keep.push(j);
                     continue;
                 }
-                if (j.pos && scans < 1) {
+                if (j.pos && scans < 1 && time - SZ.nearestAt > 0.2) {
+                    SZ.nearestAt = time;
                     scans++;
                     const gbo = szNearestGbo(j.pos);
                     if (gbo && szApplyLookGbo(gbo, j.look)) continue;
+                    if (frameCount - j.frame < 30) keep.push(j);
+                    continue;
                 }
                 if (frameCount - j.frame < 30) keep.push(j);
             } catch (_) {}
@@ -15785,6 +15836,7 @@ new ButtonInfo({
             szBotName(entry);
             szBotVoiceInit(entry);
             szBotCopyFromLocal(entry);                 // it looks like a player on frame one
+            try { if (szBtn("Bot Voice Loop")) szBotSpeak(entry, null, true); } catch (_) {}
             try { const go = entry.np.method("get_gameObject").invoke(); if (go && !go.isNull?.()) go.method("SetActive").invoke(true); } catch (_) {}
             sendNotification("bot " + bname + " spawned", false);
             return entry;
@@ -15993,6 +16045,7 @@ new ButtonInfo({
             } else if (cmd === "spawn" || cmd === "s" || cmd === "item" || cmd === "add" || cmd === "addbot") {
                 const toks = rest.split(/\s+/).filter(Boolean);
                 let count = 1, scaleN: any = null;
+                if (toks.length > 1 && /^\d+$/.test(toks[0])) { count = Math.max(1, Math.min(200, parseInt(toks.shift(), 10))); }
                 for (let i = toks.length - 1; i >= 0; i--) {
                     const m = /^x(\d+)$/i.exec(toks[i]);
                     if (m) { count = Math.max(1, Math.min(200, parseInt(m[1], 10))); toks.splice(i, 1); continue; }
@@ -16139,8 +16192,8 @@ new ButtonInfo({
     function szSendChat(text: string): boolean {
         try {
             if (!SZ.chat.m || !SZ.chat.inst) return false;
-            const args: any[] = [];
-            for (let i = 0; i < SZ.chat.argc; i++) args.push(0);
+            const args: any[] = SZ.chat.zeros.length ? SZ.chat.zeros.slice() : [];
+            if (!args.length) for (let i = 0; i < SZ.chat.argc; i++) args.push(0);
             args[SZ.chat.strAt] = Il2Cpp.string(text);
             SZ.chat.sending = true;
             try { SZ.chat.m.invokeRaw(SZ.chat.inst, ...args); return true; } catch (_) {}
@@ -16257,6 +16310,7 @@ new ButtonInfo({
                         try {
                             const mn = String(m.name);
                             if (m.isStatic) continue;
+                            if (/^set_/i.test(mn)) continue;          // setters (displayName, text...) are not chat events
                             if (!/send|chat|message|say|talk|receive|recv|add|show|display|handle|push|post|broadcast/i.test(mn)) continue;
                             const ps = m.parameters;
                             if (!ps || ps.length < 1) continue;
@@ -16264,7 +16318,24 @@ new ButtonInfo({
                             for (let pi = 0; pi < ps.length; pi++) if (String(ps[pi].type.name).indexOf("String") >= 0) { strAt = pi; break; }
                             if (strAt < 0) continue;
                             const sender = isSender && /send|say|talk|submit|post/i.test(mn);
-                            if (sender && !SZ.chat.m) { SZ.chat.m = m; SZ.chat.argc = ps.length; SZ.chat.strAt = strAt; }
+                            if (sender && !SZ.chat.m) {
+                                SZ.chat.m = m; SZ.chat.argc = ps.length; SZ.chat.strAt = strAt;
+                                // prebuild typed zero args so the send call never passes a number where a pointer/struct goes
+                                try {
+                                    const zeros: any[] = [];
+                                    for (let pi = 0; pi < ps.length; pi++) {
+                                        if (pi === strAt) { zeros.push(Il2Cpp.string("")); continue; }
+                                        let z: any = ptr(0);
+                                        try {
+                                            const t = ps[pi].type;
+                                            if (t.class.isEnum || t.isPrimitive) z = 0;
+                                            else if (t.class.isValueType) z = szMakeZero(t);
+                                        } catch (_) {}
+                                        zeros.push(z);
+                                    }
+                                    SZ.chat.zeros = zeros;
+                                } catch (_) {}
+                            }
                             m.implementation = function (...args: any[]) {
                                 try {
                                     if (!SZ.chat.sending) {
@@ -16390,10 +16461,16 @@ new ButtonInfo({
                     if (dist) line += (names ? "  " : "") + Math.round(d) + "m";
                     if (box) line += "]";
                     if (e.txt && e.tag !== line) { try { e.txt.method("set_text").invoke(Il2Cpp.string(line)); } catch (_) {} e.tag = line; }
-                    const wy = wp[1] + 0.35;
+                    const wy0 = wp[1] + 1.55;
+                    let wy = wy0;
+                    try {
+                        const hp = p.field("head").value;
+                        if (hp && !hp.isNull?.()) wy = szArr(hp.method("get_position").invoke())[1] + 0.3;
+                    } catch (_) {}
                     try { e.tr.method("set_position").invoke(szV3(wp[0], wy, wp[2])); } catch (_) {}
                     try { e.tr.method("set_rotation").invoke(szLookQuat(szNorm([cp[0] - wp[0], cp[1] - wy, cp[2] - wp[2]]), [0, 1, 0])); } catch (_) {}
-                    const sc = Math.max(0.00035, Math.min(0.0022, 0.00042 * (1 + d * 0.06)));
+                    // constant on-screen size: world height ~= 0.016 * distance (18pt text at this scale)
+                    const sc = Math.max(0.0012, Math.min(0.04, 0.0009 * Math.max(1, d)));
                     try { e.tr.method("set_localScale").invoke(szV3(sc, sc, sc)); } catch (_) {}
                     try { e.go.method("SetActive").invoke(true); } catch (_) {}
                 } catch (_) {}
@@ -16418,6 +16495,11 @@ new ButtonInfo({
                     if (!r || r.isNull?.()) continue;
                     const t = getTransform(r);
                     if (!t || t.isNull?.()) continue;
+                    // never hide another player's (or their held item's) renderers
+                    try {
+                        const np = getComponentInParent(t, NetPlayer);
+                        if (np && !np.isNull?.() && !playerIsLocal(np)) continue;
+                    } catch (_) {}
                     let under = false, cur: any = t;
                     for (let d = 0; d < 10 && cur && !cur.isNull?.(); d++) {
                         try { if (cur.handle.equals(root.handle)) { under = true; break; } } catch (_) {}
@@ -16710,7 +16792,10 @@ new ButtonInfo({
                 const done = p.req.method("get_isDone", 0).invoke();
                 if (!done) { if (Date.now() - p.at > 15000) { SZ.wav.pending.splice(i, 1); SZ.wav.status = "mp3 timeout"; } continue; }
                 let err = "";
-                try { const e = p.req.method("get_error", 0).invoke(); err = e ? String(e.content !== undefined ? e.content : e) : ""; } catch (_) {}
+                try {
+                    const e = p.req.method("get_error", 0).invoke();
+                    err = (e && !e.isNull?.()) ? String(e.content !== undefined ? e.content : e) : "";
+                } catch (_) {}
                 if (err) { SZ.wav.pending.splice(i, 1); SZ.wav.status = "mp3 failed: " + err; continue; }
                 let clip = null;
                 try {
@@ -16754,6 +16839,10 @@ new ButtonInfo({
     }
     function szWavMonitor(src: any, clip: any, loop: boolean): void {
         try {
+            if (!SZ.wav.monitor) {
+                if (SZ.wav.monitorSrc && !SZ.wav.monitorSrc.isNull?.()) { try { SZ.wav.monitorSrc.method("Stop").invoke(); } catch (_) {} }
+                return;
+            }
             if (!SZ.wav.monitorSrc || SZ.wav.monitorSrc.isNull?.()) {
                 const go = GameObject.new();
                 try { go.method("set_name").invoke(Il2Cpp.string("sz_wav_monitor")); } catch (_) {}
@@ -16828,6 +16917,7 @@ new ButtonInfo({
         try {
             const methods = NetPlayer.methods;
             const rules = /teleport|jelly|color|colour|buff|scale|stun|force|knock|hit|damage/i;
+            const seen = new Set<string>();
             for (let i = 0; i < methods.length; i++) {
                 const m = methods[i];
                 try {
@@ -16838,6 +16928,11 @@ new ButtonInfo({
                     for (let k = 0; k < ols.length; k++) {
                         const ov = ols[k];
                         try {
+                            // the same method shows up once per overload scan: arm each address once
+                            let key = nm + "#" + ov.parameterCount;
+                            try { const va = ov.virtualAddress; if (va && !va.isNull?.()) key = String(va); } catch (_) {}
+                            if (seen.has(key)) continue;
+                            seen.add(key);
                             ov.implementation = function (...args: any[]) {
                                 if (SZ.rpc.guard && shouldBlock(this)) { SZ.rpc.blocked++; return; }
                                 // implementation blocks get an Il2Cpp.Object as `this`; raw invoke needs the handle
@@ -17674,7 +17769,10 @@ function raidOffset(center: any, x: number, y: number, z: number) {
                     const readB = (dev: any, usage: string): boolean => {
                         try {
                             szInBool.writeU8(0);
-                            dev.method("TryGetFeatureValue", 2).invoke(CommonUsages.field(usage).value, outBool);
+                            const usageVal = CommonUsages.field(usage).value;
+                            const m = getBoolFeatureMethod(dev);
+                            if (m) m.bind(dev).invoke(usageVal, outBool);
+                            else dev.method("TryGetFeatureValue", 2).invoke(usageVal, outBool);
                             return outBool.readU8() !== 0;
                         } catch (_) { return false; }
                     };
@@ -18413,7 +18511,7 @@ function startCloneFollow() {
         const NetPlayerClass = AssemblyCSharp.class("AnimalCompany.NetPlayer");
         Il2Cpp.gc.choose(NetPlayerClass).forEach((plr: any) => {
             try {
-                if (plr.method("getIsMine").invoke()) return;
+                if (isMine(plr)) return;
                 const tf = plr.method("get_transform").invoke();
                 if (tf && !tf.isNull()) {
                     cloneFollowTransforms.push({ transform: tf, netPlayer: plr });
@@ -18529,7 +18627,7 @@ function startCloneOrbit() {
         let idx = 0;
         Il2Cpp.gc.choose(NetPlayerClass).forEach((plr: any) => {
             try {
-                if (plr.method("getIsMine").invoke()) return;
+                if (isMine(plr)) return;
                 const tf = plr.method("get_transform").invoke();
                 if (tf && !tf.isNull()) {
                     const angle = idx / 8 * Math.PI * 2;
@@ -19029,7 +19127,7 @@ function updateFlingNearMachines() {
 
         allPlayers.forEach((player: any) => {
             try {
-                if (!player || player.isNull() || player.method("getIsMine").invoke()) return;
+                if (!player || player.isNull() || isMine(player)) return;
 
                 const playerTf = player.method("get_transform").invoke();
                 if (!playerTf || playerTf.isNull()) return;
