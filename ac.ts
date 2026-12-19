@@ -1714,6 +1714,18 @@ function selfRPC(fn: any) {
 // which one resolves instead of assuming getIsMine (a C# property IsMine compiles to get_IsMine).
 let acIsMineMethod = "";
 let acIsMineField = "";
+function szRefNum(v: any): number {
+    if (v === null || v === undefined) return NaN;
+    if (typeof v === "number") return v;
+    try {
+        if (typeof v === "object") {
+            for (const f of ["_value", "value__", "_index", "index", "RawEncoded", "_rawValue", "rawValue", "playerId", "_playerId", "PlayerId", "_id", "id"]) {
+                try { const x = v.field(f).value; if (typeof x === "number") return x; } catch (_) {}
+            }
+        }
+    } catch (_) {}
+    return NaN;
+}
 function isMine(self: any) {
     if (!self) return false;
     try { if (self.isNull && self.isNull()) return false; } catch (_) {}
@@ -1723,12 +1735,25 @@ function isMine(self: any) {
     if (acIsMineField) {
         try { return !!self.field(acIsMineField).value; } catch (_) { acIsMineField = ""; }
     }
-    for (const n of ["getIsMine", "get_IsMine", "get_isMine", "IsMine", "isMine"]) {
+    for (const n of ["getIsMine", "get_IsMine", "get_isMine", "get_IsLocal", "get_isLocal", "get_IsLocalPlayer", "get_isLocalPlayer", "IsMine", "isMine"]) {
         try { const v = self.method(n, 0).invoke(); acIsMineMethod = n; return !!v; } catch (_) {}
     }
-    for (const n of ["IsMine", "isMine", "_isMine", "isLocal"]) {
+    for (const n of ["IsMine", "isMine", "_isMine", "isLocal", "_isLocal", "isLocalPlayer", "_isLocalPlayer", "isOwner", "_isOwner"]) {
         try { const v = self.field(n).value; if (v !== null && v !== undefined) { acIsMineField = n; return !!v; } } catch (_) {}
     }
+    // last resort: compare the player's PlayerRef-like member with the runner's LocalPlayer
+    try {
+        const run = szFusionRunner();
+        const meNum = run ? szRefNum(run.method("get_LocalPlayer", 0).invoke()) : NaN;
+        if (!isNaN(meNum)) {
+            for (const f of ["playerRef", "_playerRef", "PlayerRef", "playerID", "_playerID", "playerId", "_playerId", "player", "_player", "ownerId", "_ownerId", "inputAuthority", "_inputAuthority"]) {
+                try {
+                    const n = szRefNum(self.field(f).value);
+                    if (!isNaN(n) && n === meNum) return true;
+                } catch (_) {}
+            }
+        }
+    } catch (_) {}
     return false;
 }
 
@@ -1915,20 +1940,205 @@ function getBoolFeatureMethod(device: any): any {
 
     //const LocalRig = GorillaTagger.field("offlineVRRig").value;
     let myNP = null;
+    // ── robust lookups ──────────────────────────────────────────────────────
+    // The game exposes its singletons through properties or backing fields whose
+    // names change between builds. Probe every shape and fall back to an actual
+    // scene search for the component instead of trusting one field name.
+    function szAlive(v: any): boolean {
+        if (v === null || v === undefined) return false;
+        if (typeof v === "object") {
+            try { if (typeof v.isNull === "function" && v.isNull()) return false; } catch (_) {}
+        }
+        return true;
+    }
+    function szStaticAny(klass: any, names: string[]): any {
+        if (!klass) return null;
+        for (const n of names) {
+            const cap = n.charAt(0).toUpperCase() + n.slice(1);
+            for (const g of ["get_" + n, "get_" + cap]) {
+                try { const v = klass.method(g, 0).invoke(); if (szAlive(v)) return v; } catch (_) {}
+            }
+            for (const f of [n, "_" + n, "_" + n.toLowerCase(), "<" + cap + ">k__BackingField"]) {
+                try { const v = klass.field(f).value; if (szAlive(v)) return v; } catch (_) {}
+            }
+        }
+        return null;
+    }
+    function szObjAny(obj: any, names: string[]): any {
+        if (!szAlive(obj)) return null;
+        for (const n of names) {
+            const cap = n.charAt(0).toUpperCase() + n.slice(1);
+            for (const g of [n, "get_" + n, "get_" + cap]) {
+                try { const v = obj.method(g, 0).invoke(); if (szAlive(v)) return v; } catch (_) {}
+            }
+            for (const f of [n, "_" + n, "_" + n.toLowerCase(), "<" + cap + ">k__BackingField"]) {
+                try { const v = obj.field(f).value; if (szAlive(v)) return v; } catch (_) {}
+            }
+        }
+        return null;
+    }
+    function szObjectsOf(klass: any): any[] {
+        const out: any[] = [];
+        if (!klass) return out;
+        const grab = (arr: any) => {
+            let n = 0;
+            try { n = arr ? (typeof arr.length === "number" ? arr.length : 0) : 0; } catch (_) { n = 0; }
+            for (let i = 0; i < n && i < 512; i++) {
+                try { const o = arr.get ? arr.get(i) : arr[i]; if (szAlive(o)) out.push(o); } catch (_) {}
+            }
+        };
+        try { grab(Object.method("FindObjectsOfType", 0).inflate(klass).invoke()); } catch (_) {}
+        if (!out.length) { try { grab(Object.method("FindObjectsByType", 1).inflate(klass).invoke(0)); } catch (_) {} }
+        if (!out.length) { try { grab(Object.method("FindObjectsOfType", 1).invoke(klass.type)); } catch (_) {} }
+        return out;
+    }
+    let szPgInstC: any = null;
+    function szPrefabGenInst(): any {
+        if (szAlive(szPgInstC)) return szPgInstC;
+        szPgInstC = null;
+        try { const v = szStaticAny(PrefabGen, ["instance", "Instance"]); if (szAlive(v)) { szPgInstC = v; return v; } } catch (_) {}
+        try { const a = szObjectsOf(PrefabGen); if (a.length) { szPgInstC = a[0]; return a[0]; } } catch (_) {}
+        return null;
+    }
+    let szRunnerC: any = null, szRunnerCAt = 0;
+    function szFusionRunner(): any {
+        const wall = Date.now();
+        if (szAlive(szRunnerC) && wall - szRunnerCAt < 1000) return szRunnerC;
+        let run: any = null;
+        try { const pg = szPrefabGenInst(); if (pg) run = szObjAny(pg, ["runner", "Runner", "networkRunner"]); } catch (_) {}
+        if (!szAlive(run)) {
+            try {
+                const nm = szStaticAny(NManager, ["instance", "Instance"]);
+                if (nm) run = szObjAny(nm, ["runner", "Runner", "networkRunner"]);
+            } catch (_) {}
+        }
+        if (!szAlive(run)) { try { run = szStaticAny(SFXManager, ["_currentRunner", "currentRunner"]); } catch (_) {} }
+        if (!szAlive(run)) {
+            try {
+                const cls = PhotonFusionNetworking.tryClass("Fusion.NetworkRunner");
+                if (cls) {
+                    for (const r of szObjectsOf(cls)) {
+                        let running = false;
+                        try { running = !!r.method("get_IsRunning", 0).invoke(); } catch (_) { running = true; }
+                        if (running) { run = r; break; }
+                        if (!run) run = r;
+                    }
+                }
+            } catch (_) {}
+        }
+        if (szAlive(run)) { szRunnerC = run; szRunnerCAt = wall; return run; }
+        szRunnerC = null;
+        return null;
+    }
+    function szFusionConfig(run: any): any {
+        if (!szAlive(run)) return null;
+        return szObjAny(run, ["config", "_config"]);
+    }
+    function szRunnerSources(run: any): any {
+        try {
+            const cfg = szFusionConfig(run);
+            if (!cfg) return null;
+            const table = szObjAny(cfg, ["PrefabTable", "_prefabTable"]);
+            if (!table) return null;
+            return szObjAny(table, ["_sources", "sources"]);
+        } catch (_) { return null; }
+    }
+    let szLocalNPC: any = null, szLocalNPCAt = 0;
+    function szLocalNP(): any {
+        const wall = Date.now();
+        if (szAlive(szLocalNPC) && wall - szLocalNPCAt < 1000) return szLocalNPC;
+        let np: any = null;
+        try { np = szStaticAny(NetPlayer, ["localPlayer", "LocalPlayer"]); } catch (_) {}
+        if (!szAlive(np)) {
+            try {
+                const dict = NetPlayer.field("playerIDToNetPlayer").value;
+                if (szAlive(dict)) {
+                    const vals = dict.method("get_Values").invoke();
+                    const en = vals.method("GetEnumerator").invoke();
+                    while (en.method("MoveNext").invoke()) {
+                        const p = en.method("get_Current").invoke();
+                        if (szAlive(p) && isMine(p)) { np = p; break; }
+                    }
+                }
+            } catch (_) {}
+        }
+        if (!szAlive(np)) {
+            try { for (const p of szObjectsOf(NetPlayer)) { if (isMine(p)) { np = p; break; } } } catch (_) {}
+        }
+        if (szAlive(np)) { szLocalNPC = np; szLocalNPCAt = wall; return np; }
+        szLocalNPC = null;
+        return null;
+    }
+    let szPCC: any = null;
+    function szPCInstance(): any {
+        if (szAlive(szPCC)) return szPCC;
+        szPCC = null;
+        try { const v = szStaticAny(PCClass, ["instance", "Instance"]); if (szAlive(v)) { szPCC = v; return v; } } catch (_) {}
+        try { const a = szObjectsOf(PCClass); if (a.length) { szPCC = a[0]; return a[0]; } } catch (_) {}
+        return null;
+    }
+    // Makes a static-looking class work even when its methods are instance methods
+    // on a singleton (PrefabGenerator.SpawnItem, SFXManager.PlaySFXLocal, ...).
+    function szAutoBindClass(cls: any, instFn: () => any): void {
+        try {
+            if (!cls || cls.__szAutoBound) return;
+            const orig = cls.method.bind(cls);
+            const wrap = (m: any): any => {
+                if (!m) return m;
+                try {
+                    const w: any = {
+                        handle: m.handle,
+                        name: m.name,
+                        isStatic: m.isStatic,
+                        parameterCount: m.parameterCount,
+                    };
+                    try { w.parameters = m.parameters; } catch (_) {}
+                    try { w.returnType = m.returnType; } catch (_) {}
+                    w.invoke = (...args: any[]) => {
+                        if (m.isStatic) return m.invoke(...args);
+                        const inst = instFn();
+                        if (!szAlive(inst)) return null;
+                        return m.bind(inst).invoke(...args);
+                    };
+                    w.overload = (...types: any[]) => wrap(m.overload(...types));
+                    w.tryOverload = (...types: any[]) => wrap(m.tryOverload(...types));
+                    w.overloads = function* () { for (const ov of m.overloads()) yield wrap(ov); };
+                    w.bind = (inst: any) => m.bind(inst);
+                    w.invokeRaw = (inst: any, ...args: any[]) => m.invokeRaw(inst, ...args);
+                    return w;
+                } catch (_) { return m; }
+            };
+            cls.method = function (name: string, parameterCount?: number) { return wrap(orig(name, parameterCount)); };
+            cls.__szAutoBound = true;
+        } catch (_) {}
+    }
+    try { szAutoBindClass(PrefabGen, szPrefabGenInst); } catch (_) {}
+    try { szAutoBindClass(SFXManager, () => szStaticAny(SFXManager, ["instance", "Instance"])); } catch (_) {}
+
     // Dynamic GTPlayer - re-fetched each use to avoid stale pointer crashes
     const getGTPlayer = () => {
         try {
-            const v = GTPlayerClass.field("<Instance>k__BackingField").value;
-            return (v && !v.isNull()) ? v : null;
-        } catch (_) { return null; }
+            const v = szStaticAny(GTPlayerClass, ["instance", "Instance"]);
+            if (szAlive(v)) return v;
+        } catch (_) {}
+        try {
+            const a = szObjectsOf(GTPlayerClass);
+            if (a.length) return a[0];
+        } catch (_) {}
+        return null;
     };
     const getRigidbody = () => {
         try {
             const gtp = getGTPlayer();
             if (!gtp) return null;
-            const v = gtp.field("_playerRigidBody").value;
-            return (v && !v.isNull()) ? v : null;
-        } catch (_) { return null; }
+            for (const n of ["_playerRigidBody", "playerRigidBody", "_rigidbody", "rigidbody", "_rb", "rb"]) {
+                try { const v = gtp.field(n).value; if (szAlive(v)) return v; } catch (_) {}
+            }
+            try { const v = gtp.method("get_playerRigidBody", 0).invoke(); if (szAlive(v)) return v; } catch (_) {}
+            try { const v = getComponent(gtp, Rigidbody); if (szAlive(v)) return v; } catch (_) {}
+            try { const v = getComponentInParent(gtp, Rigidbody); if (szAlive(v)) return v; } catch (_) {}
+        } catch (_) {}
+        return null;
     };
     // Keep names working for existing code
     const GTPlayer = getGTPlayer();
@@ -2216,10 +2426,14 @@ function getBoolFeatureMethod(device: any): any {
     // Dynamic re-fetch helpers — avoids stale/GC'd pointer crashes (access violation fix)
     const getInstance = () => {
         try {
-            const f = GTPlayerClass.fields.find((f: any) => f.name.includes("Instance"));
-            const inst = f ? f.value : null;
-            return (inst && !inst.isNull()) ? inst : null;
-        } catch (_) { return null; }
+            const v = szStaticAny(GTPlayerClass, ["instance", "Instance"]);
+            if (szAlive(v)) return v;
+        } catch (_) {}
+        try {
+            const a = szObjectsOf(GTPlayerClass);
+            if (a.length) return a[0];
+        } catch (_) {}
+        return null;
     };
     const safeField = (obj: any, name: string) => {
         try {
@@ -2553,14 +2767,14 @@ function getBoolFeatureMethod(device: any): any {
     }
 
     function teleportPlayer(position: any) {
-        const player = NetPlayer.method("get_localPlayer").invoke();
+        const player = szLocalNP();
         if (!player) return;
         player.method("RPC_Teleport").invoke(world2Player(position));
     }
     function getMyPlayer() {
         //GTPlayer.method("TeleportTo", 3).invoke(world2Player(position), getTransform(getGTPlayer()).method("get_rotation").invoke(), false);
         //netPlayer.method("RPC_Teleport").invoke(checkpoint.method("get_transform").invoke().method("get_position").invoke());
-        const player = NetPlayer.method("get_localPlayer").invoke();
+        const player = szLocalNP();
         if (!player) return;
         return player;
         //player.method("RPC_Teleport").invoke(world2Player(position))
@@ -2768,7 +2982,7 @@ function getBoolFeatureMethod(device: any): any {
 
     function PlayAudioFromFile(filePath: string, audioName: string) {
       const PrefabGenerator = AssemblyCSharp.class("AnimalCompany.PrefabGenerator");
-      const NetowrkRunner = PrefabGenerator.field("_instance").value.method("get_runner").invoke();
+      const NetowrkRunner = szFusionRunner();
     
       if (NetowrkRunner.field("_cloudServices").value.method("get_IsInRoom").invoke()) {
         // Load clip from AssetBundle asynchronously
@@ -2784,8 +2998,8 @@ function getBoolFeatureMethod(device: any): any {
     }
     function playAudioClip(sound: any, path: string, extraDelay: number = 0) {
       // Get PrimaryRecorder
-      const localPlayer = AssemblyCSharp.class("AnimalCompany.NetPlayer").method("get_localPlayer").invoke();
-      const myRecorder = localPlayer.field("_recorder").value;
+      const localPlayer = szLocalNP();
+      const myRecorder = szObjAny(localPlayer, ["_recorder", "recorder"]);
 
       if (myRecorder == null) {
         console.log("PrimaryRecorder is null, can't play audio");
@@ -2812,12 +3026,12 @@ function getBoolFeatureMethod(device: any): any {
 
     function FixMic() {
       const PrefabGenerator = AssemblyCSharp.class("AnimalCompany.PrefabGenerator");
-      const NetowrkRunner = PrefabGenerator.field("_instance").value.method("get_runner").invoke();
+      const NetowrkRunner = szFusionRunner();
     
       if (NetowrkRunner.field("_cloudServices").value.method("get_IsInRoom").invoke()) {
         // Get PrimaryRecorder
-        const localPlayer = AssemblyCSharp.class("AnimalCompany.NetPlayer").method("get_localPlayer").invoke();
-        const myRecorder = localPlayer.field("_recorder").value;
+        const localPlayer = szLocalNP();
+        const myRecorder = szObjAny(localPlayer, ["_recorder", "recorder"]);
 
         if (myRecorder == null) {
           console.log("PrimaryRecorder is null, can't fix mic");
@@ -2949,15 +3163,15 @@ let gunLineShader: any = null;
         };
 
         try {
-            const prefabInst = PrefabGen.field("_instance").value;
-            if (prefabInst && !prefabInst.isNull() && tryRunnerShutdown(prefabInst.method("get_runner").invoke())) {
+            const prefabInst = szPrefabGenInst();
+            if (prefabInst && !prefabInst.isNull() && tryRunnerShutdown(szFusionRunner())) {
                 sendNotification("Disconnected from room", false);
                 return;
             }
         } catch (_) {}
 
         try {
-            const runner = SFXManager.method("get__currentRunner").invoke();
+            const runner = szFusionRunner();
             if (tryRunnerShutdown(runner)) {
                 sendNotification("Disconnected from room", false);
                 return;
@@ -2965,8 +3179,8 @@ let gunLineShader: any = null;
         } catch (_) {}
 
         try {
-            const NManagerInst = NManager.method("get_instance").invoke();
-            const runner = SFXManager.method("get__currentRunner").invoke();
+            const NManagerInst = szStaticAny(NManager, ["instance", "Instance"]);
+            const runner = szFusionRunner();
             if (NManagerInst && !NManagerInst.isNull() && runner && !runner.isNull()) {
                 NManagerInst.method("OnPlayerLeft").invoke(runner, runner.method("get_LocalPlayer").invoke());
                 sendNotification("Disconnected from room", false);
@@ -3006,17 +3220,13 @@ function joinNewRoom() {
 }
 function checkIfInNewRoom() {
     try {
-        const PrefabGenerator = AssemblyCSharp.class("AnimalCompany.PrefabGenerator");
-        const instance = PrefabGenerator.field("_instance").value;
-        
-        if (instance.isNull()) {
+        const instance = szPrefabGenInst();
+        if (!instance || instance.isNull?.()) {
             console.log("[-] PrefabGenerator instance is null");
             return false;
         }
-        
-        const NetworkRunner = instance.method("get_runner").invoke();
-        
-        if (NetworkRunner.isNull()) {
+        const NetworkRunner = szFusionRunner();
+        if (!NetworkRunner || NetworkRunner.isNull?.()) {
             console.log("[-] NetworkRunner is null");
             return false;
         }
@@ -3180,7 +3390,7 @@ function kickAllPlayersGhostCycle() {
 function getLocalPlayer() {
     try {
         const PlayerController = AssemblyCSharp.class("AnimalCompany.PlayerController");
-        const player = PlayerController.method("get_instance").invoke();
+        const player = szPCInstance();
         
         if (!player.isNull()) {
             const playerView = player.method("get_playerView").invoke();
@@ -3871,7 +4081,7 @@ let physicsRaycastOutVec5: any = null;
         if (tf) return tf;
 
         try {
-            const pc = PCClass.method("get_instance").invoke();
+            const pc = szPCInstance();
             if (pc && !pc.isNull?.()) {
                 tf = tryFields(pc, handFieldNames);
                 if (tf) return tf;
@@ -3882,7 +4092,7 @@ let physicsRaycastOutVec5: any = null;
         } catch (_) {}
 
         try {
-            const localNP = NetPlayer.method("get_localPlayer").invoke();
+            const localNP = szLocalNP();
             if (localNP && !localNP.isNull()) {
                 tf = tryFields(localNP, ["handRight", "handLeft", "rightHand", "leftHand"]);
                 if (tf) return tf;
@@ -4178,15 +4388,11 @@ function recenterMenu() {
     
     function spawnNetworkPrefab(prefabName: any, pos: any, rot: any) {
         try {
-            const runner = PrefabGen.field("_instance")
-                .value.method("get_runner")
-                .invoke();
+            const runner = szFusionRunner();
             if (!runner || runner.isNull())
                 return null;
-            const sources = runner
-                .field("_config")
-                .value.field("PrefabTable")
-                .value.field("_sources").value;
+            const sources = szRunnerSources(runner);
+            if (!sources) return null;
             const count = sources.method("get_Count").invoke();
             const want = String(prefabName || "").toLowerCase();
             let source: any = null;
@@ -4357,7 +4563,7 @@ function recenterMenu() {
 
         if (playLocal()) return;
 
-        const NetworkRunner = SFXManager.method("get__currentRunner").invoke();
+        const NetworkRunner = szFusionRunner();
         if (!NetworkRunner || NetworkRunner.isNull?.()) return;
 
         const rpcAttempts = [
@@ -4772,7 +4978,7 @@ function recenterMenu() {
             }),
             new ButtonInfo({
                 buttonText: "Spawn Bot",
-                method: () => { const b = szBotSpawnFront(""); if (b) szBotGreet(b); else sendNotification("bot spawn failed (not in a room?)", false); },
+                method: () => { const b = szBotSpawnFront(""); if (b) szBotGreet(b); else sendNotification("bot spawn failed - read the bot message", false); },
                 isTogglable: false,
                 toolTip: "Spawns a networked bot player next to you - it says what can I do for you"
             }),
@@ -4940,7 +5146,7 @@ function recenterMenu() {
                 buttonText: "Disconnect",
                 method: () => {
                     try {
-                        const NManagerInst = NManager.method("get_instance").invoke();
+                        const NManagerInst = szStaticAny(NManager, ["instance", "Instance"]);
                         if (!NManagerInst || NManagerInst.isNull()) return;
                         try {
                             const runner = NManagerInst.field("_runner").value;
@@ -5393,7 +5599,7 @@ method: () => {
                 buttonText: "Custom Scale Held Item",
                 method: () => {
                     try {
-                        const player = NetPlayer.method("get_localPlayer").invoke();
+                        const player = szLocalNP();
                         if (!player)
                             return;
                         const interactor = player.method("GetHandInteractor", 1).invoke(0);
@@ -5571,7 +5777,7 @@ new ButtonInfo({
     buttonText: "prefab spawnling",
     method: () => {
         try {
-            const player = NetPlayer.method("get_localPlayer").invoke();
+            const player = szLocalNP();
             if (!player) return;
 
             const NetworkPrefabSheet = Il2Cpp
@@ -5667,7 +5873,7 @@ new ButtonInfo({
     buttonText: "item spawnling",
     method: () => {
         try {
-            const player = NetPlayer.method("get_localPlayer").invoke();
+            const player = szLocalNP();
             if (!player) return;
 
             const NetworkPrefabSheet = Il2Cpp
@@ -6332,9 +6538,8 @@ new ButtonInfo({
                                 const no = item.method("GetComponent", 1)
                                     .inflate(NetworkObjectClass).invoke();
                                 if (no && !no.isNull()) {
-                                    const runner = PrefabGen.field("_instance")
-                                        .value.method("get_runner").invoke();
-                                    runner.method("Despawn", 1).invoke(no);
+                                    const runner = szFusionRunner();
+                                    if (runner && !runner.isNull?.()) runner.method("Despawn", 1).invoke(no);
                                 }
                             }
                         } catch (_) {}
@@ -6725,11 +6930,11 @@ new ButtonInfo({
                 buttonText: "Invincible",
                 isTogglable: true,
                 enableMethod: () => {
-                    const localPlayer = NetPlayer.method("get_localPlayer").invoke();
+                    const localPlayer = szLocalNP();
                     localPlayer.method("set_isInvincible").invoke(true);
                 },
                 disableMethod: () => {
-                    const localPlayer = NetPlayer.method("get_localPlayer").invoke();
+                    const localPlayer = szLocalNP();
                     localPlayer.method("set_isInvincible").invoke(false);
                 },
                 toolTip: "Makes you invincible."
@@ -7044,7 +7249,7 @@ new ButtonInfo({
             //    method: () => {
             //        if (rightPrimary && !previousGhostKey) {
             //            //LocalRig.method("set_enabled").invoke(!LocalRig.method("get_enabled").invoke());
-            //            const player = PCClass.method("get_instance").invoke();
+            //            const player = szPCInstance();
             //            const RIGTESTBETA = player.method("get_playerView").invoke()
             //            if(!RIGTESTBETA) return null;
 //
@@ -7056,7 +7261,7 @@ new ButtonInfo({
             //            bodyRootTF.method("set_position").invoke(bodyRootTFOld)
             //        }
             //        else if (!rightPrimary && previousGhostKey) {
-            //            const player = PCClass.method("get_instance").invoke();
+            //            const player = szPCInstance();
             //            const RIGTESTBETA = player.method("get_playerView").invoke()
             //            if(!RIGTESTBETA) return null;
 //
@@ -7073,7 +7278,7 @@ new ButtonInfo({
             //new ButtonInfo({
             //    buttonText: "Ghost",
             //    method: () => {
-            //        const player = PCClass.method("get_instance").invoke();
+            //        const player = szPCInstance();
             //        if (!player) return null;
             //    
             //        const rig = player.method("get_playerView").invoke();
@@ -7129,7 +7334,7 @@ new ButtonInfo({
                 method: () => {
                     if (rightStick && !previousInvisKey) {// && !previousInvisKey) {
                         //LocalRig.method("set_enabled").invoke(!LocalRig.method("get_enabled").invoke());
-                        const player = PCClass.method("get_instance").invoke();
+                        const player = szPCInstance();
                         const RIGTESTBETA = player.method("get_playerView").invoke()
                         if(!RIGTESTBETA) return null;
 
@@ -7140,7 +7345,7 @@ new ButtonInfo({
                         
                     }
                     else if (!rightStick && previousInvisKey) {
-                        const player = PCClass.method("get_instance").invoke();
+                        const player = szPCInstance();
                         const RIGTESTBETA = player.method("get_playerView").invoke()
                         if(!RIGTESTBETA) return null;
 
@@ -7153,7 +7358,7 @@ new ButtonInfo({
                     //if (!LocalRig.method("get_enabled").invoke()) {
                     //    getTransform(LocalRig).method("set_position").invoke([0, -99999, 0]);
                     //}
-                    //const player = NetPlayer.method("get_localPlayer").invoke();
+                    //const player = szLocalNP();
                     //if (!player) return;
                     //if (rightSecondary && !previousInvisKey) {
                     //    //LocalRig.method("set_enabled").invoke(!LocalRig.method("get_enabled").invoke());
@@ -7175,7 +7380,7 @@ new ButtonInfo({
             //    method: () => {
             //        if (rightStick && !previousInvisKey) {// && !previousInvisKey) {
             //            //LocalRig.method("set_enabled").invoke(!LocalRig.method("get_enabled").invoke());
-            //            const player = PCClass.method("get_instance").invoke();
+            //            const player = szPCInstance();
             //            const RIGTESTBETA = player.method("get_playerView").invoke()
             //            if(!RIGTESTBETA) return null;
 //
@@ -7188,7 +7393,7 @@ new ButtonInfo({
             //            
             //        }
             //        //else if (!rightStick && previousInvisKey) {
-            //        //    const player = PCClass.method("get_instance").invoke();
+            //        //    const player = szPCInstance();
             //        //    const RIGTESTBETA = player.method("get_playerView").invoke()
             //        //    if(!RIGTESTBETA) return null;
 ////
@@ -7203,7 +7408,7 @@ new ButtonInfo({
             //        //if (!LocalRig.method("get_enabled").invoke()) {
             //        //    getTransform(LocalRig).method("set_position").invoke([0, -99999, 0]);
             //        //}
-            //        //const player = NetPlayer.method("get_localPlayer").invoke();
+            //        //const player = szLocalNP();
             //        //if (!player) return;
             //        //if (rightSecondary && !previousInvisKey) {
             //        //    //LocalRig.method("set_enabled").invoke(!LocalRig.method("get_enabled").invoke());
@@ -7224,7 +7429,7 @@ new ButtonInfo({
                 buttonText: "Jelly Self",
                 method: () => {
                     try {
-                        const me = NetPlayer.method("get_localPlayer").invoke();
+                        const me = szLocalNP();
                         if (me && !(me.isNull?.())) {
                             me.method("RPC_SetJellyEffect").invoke(jellywowes, jellywowes);
                         }
@@ -7235,7 +7440,7 @@ new ButtonInfo({
                 },
                 disableMethod: () => {
                     try {
-                        const me = NetPlayer.method("get_localPlayer").invoke();
+                        const me = szLocalNP();
                         if (me && !me.isNull?.()) {
                             me.method("RPC_SetJellyEffect").invoke(0, 0);
                         }
@@ -7250,7 +7455,7 @@ new ButtonInfo({
                 //    LocalRig.method("set_enabled").invoke(true);
                 //},
                 method: () => {
-                    const player = PCClass.method("get_instance").invoke();
+                    const player = szPCInstance();
                     const RIGTESTBETA = player.method("get_playerView").invoke()
                     if(!RIGTESTBETA) return null    
                     const bodyRootTF = RIGTESTBETA.field("_cameraTransform").value;
@@ -7275,7 +7480,7 @@ new ButtonInfo({
                 buttonText: "Grab Rig",
                 method: () => {
 
-                    const player = PCClass.method("get_instance").invoke();
+                    const player = szPCInstance();
                     const RIGTESTBETA = player.method("get_playerView").invoke()
                     if(!RIGTESTBETA) return null    
                     const bodyRootTF = RIGTESTBETA.field("_cameraTransform").value;
@@ -7569,7 +7774,7 @@ new ButtonInfo({
             new ButtonInfo({
                 buttonText: "Shoot Flaregun Projectiles",
                 method: () => {
-                    const player = NetPlayer.method("get_localPlayer").invoke();
+                    const player = szLocalNP();
                     if (!player) return;
                     const interactor = player.method("GetHandInteractor", 1).invoke(0);
                     if (!interactor) return;
@@ -7649,7 +7854,7 @@ new ButtonInfo({
     buttonText: "XrInput Name",
     method: () => {
         try {
-            const player = NetPlayer.method("get_localPlayer").invoke();
+            const player = szLocalNP();
             if (!player) return;
             player.method("RPC_SetPlayerName").invoke(Il2Cpp.string("XrInput"));
         } catch (e) { console.error("name change error:", e); }
@@ -7785,16 +7990,16 @@ new ButtonInfo({
             new ButtonInfo({
                 buttonText: "Mic Echo (Photon Mic)",
                 disableMethod: () => {
-                    const player = NetPlayer.method("get_localPlayer").invoke();
+                    const player = szLocalNP();
                     if (!player) return;
-                    const micobject = player.field("_recorder").value;
+                    const micobject = szObjAny(player, ["_recorder", "recorder"]);
                     if (!micobject) return;
                     micobject.method("set_DebugEchoMode").invoke(false);
                 },
                 enableMethod: () => {
-                    const player = NetPlayer.method("get_localPlayer").invoke();
+                    const player = szLocalNP();
                     if (!player) return;
-                    const micobject = player.field("_recorder").value;
+                    const micobject = szObjAny(player, ["_recorder", "recorder"]);
                     if (!micobject) return;
 
                     micobject.method("set_DebugEchoMode").invoke(true);
@@ -7921,9 +8126,9 @@ new ButtonInfo({
             new ButtonInfo({
                 buttonText: "Good Mic Quality (Photon Mic)",
                 disableMethod: () => {
-                    const player = NetPlayer.method("get_localPlayer").invoke();
+                    const player = szLocalNP();
                     if (!player) return;
-                    const micobject = player.field("_recorder").value;
+                    const micobject = szObjAny(player, ["_recorder", "recorder"]);
                     if (!micobject) return;
                     //console.log("min opus bitrate: " + micobject.field("MIN_OPUS_BITRATE").value)
                     //console.log("max opus bitrate: " + micobject.field("MAX_OPUS_BITRATE").value)
@@ -7931,9 +8136,9 @@ new ButtonInfo({
                     micobject.method("RestartRecording").invoke();
                 },
                 enableMethod: () => {
-                    const player = NetPlayer.method("get_localPlayer").invoke();
+                    const player = szLocalNP();
                     if (!player) return;
-                    const micobject = player.field("_recorder").value;
+                    const micobject = szObjAny(player, ["_recorder", "recorder"]);
                     if (!micobject) return;
                     //console.log("bitrate: " + micobject.field("bitrate").value)
 
@@ -8628,7 +8833,7 @@ new ButtonInfo({
                 buttonText: "Give 10M nuts",
                 method: () => {
                     try {
-                        const player = NetPlayer.method("get_localPlayer").invoke();
+                        const player = szLocalNP();
                         if (!player)
                             return;
                         player.method("RPC_AddPlayerMoney").invoke(100000000);
@@ -9557,7 +9762,7 @@ new ButtonInfo({
             //                const gunTarget = getComponentInParent(ray.method("get_collider").invoke(), FusionPlayerClass);
             //                if (gunTarget && !gunTarget.handle.isNull() && time > tagGunDelay) {
             //                    if (!playerIsLocal(gunTarget) && (!whitelistEnabled || !whitelistHasPlayer(gunTarget))) {
-            //                        const NetworkRunner = SFXManager.method("get__currentRunner").invoke();
+            //                        const NetworkRunner = szFusionRunner();
             //                        //tagGunDelay = time + 0.5;
             //                        //LocalRig.method("set_enabled").invoke(false);
             //                        //getTransform(LocalRig).method("set_position").invoke(getTransform(gunTarget).method("get_position").invoke());
@@ -9842,7 +10047,7 @@ new ButtonInfo({
 
                 last = time;
 
-                const me = NetPlayer.method("get_localPlayer").invoke();
+                const me = szLocalNP();
                 if (!me) return;
 
                 const myTf = getTransform(safeField(getInstance(), "headCollider"));
@@ -9946,7 +10151,7 @@ new ButtonInfo({
                         //        //break; // stop once we found it
                         //    }
                         //}
-                        const player = NetPlayer.method("get_localPlayer").invoke();
+                        const player = szLocalNP();
                         if (!player) return;
                         player.method("RPC_SetColorHSV").invoke(NaN, NaN, NaN, NaN)
                     }
@@ -10545,7 +10750,7 @@ new ButtonInfo({
 
                     const update = () => {
                         try {
-                            const player = NetPlayer.method("get_localPlayer").invoke();
+                            const player = szLocalNP();
                             if (!player || player.isNull()) return;
 
                             let grabbable: any = null;
@@ -10621,7 +10826,7 @@ new ButtonInfo({
                         try {
                             if (!autoCockEnabled) return;
 
-                            const player = NetPlayer.method("get_localPlayer").invoke();
+                            const player = szLocalNP();
                             if (!player || player.isNull()) return;
 
                             let grabbable: any = null;
@@ -10696,7 +10901,7 @@ new ButtonInfo({
             //      //  const theclass = AssemblyCSharp.class("AnimalCompany.ItemVendingMachineView");
             //      //if (!theclass) return;
             //        //if(!devEnabled){
-            //         const networkrunner = SFXManager.method("get__currentRunner").invoke();
+            //         const networkrunner = szFusionRunner();
             //            //const vendingmachines = Object.method("FindObjectsOfType").inflate(NetworkObjectClass).invoke();
             //            
             //            //for (let i = 0; i < vendingmachines.length; i++) {
@@ -10729,7 +10934,7 @@ new ButtonInfo({
                 new ButtonInfo({
                 buttonText: "Activate all robo-monkes",
                 method: () => {
-                     const networkrunner = SFXManager.method("get__currentRunner").invoke();
+                     const networkrunner = szFusionRunner();
                         const vendingmachines = Object.method("FindObjectsOfType").inflate(AssemblyCSharp.class("AnimalCompany.RoboMonkeItem")).invoke();
                         
                         for (let i = 0; i < vendingmachines.length; i++) {
@@ -10763,7 +10968,7 @@ new ButtonInfo({
                   //  const theclass = AssemblyCSharp.class("AnimalCompany.ItemVendingMachineView");
                   //if (!theclass) return;
                     //if(!devEnabled){
-                     //const networkrunner = SFXManager.method("get__currentRunner").invoke();
+                     //const networkrunner = szFusionRunner();
                         const vendingmachines = Object.method("FindObjectsOfType").inflate(AssemblyCSharp.class("AnimalCompany.GiantController")).invoke();
                         const rigs = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
                         if (!rigs) return null;
@@ -10798,7 +11003,7 @@ new ButtonInfo({
               //  const theclass = AssemblyCSharp.class("AnimalCompany.ItemVendingMachineView");
               //if (!theclass) return;
                 //if(!devEnabled){
-                 //const networkrunner = SFXManager.method("get__currentRunner").invoke();
+                 //const networkrunner = szFusionRunner();
                     //const vendingmachines = Object.method("FindObjectsOfType").inflate(AssemblyCSharp.class("AnimalCompany.GiantController")).invoke();
                     //const rigs = Object.method("FindObjectsOfType").inflate(AssemblyCSharp.class("AnimalCompany.DisposableCamera")).invoke();
                     //if (!rigs) return null;
@@ -10911,17 +11116,8 @@ new ButtonInfo({
                 method:()=>{
                     try {
                     let runner=null;
-                        try {
-const pgInst=PrefabGen.field("_instance").value;
-if (pgInst&&!pgInst.isNull())runner=pgInst.method("get_runner").invoke();
-}catch (_){}
-if (!runner||runner.isNull?.()){
-try {
-const sfx=SFXManager.field("_instance").value;
-if (sfx&&!sfx.isNull())runner=sfx.method("get__currentRunner").invoke();
-}catch (_){}
-}
-if (!runner||runner.isNull?.()){sendNotification("Runner is null",false);return;}
+                    runner = szFusionRunner();
+                    if (!runner||runner.isNull?.()){sendNotification("Runner is null",false);return;}
 const localRef=runner.method("get_LocalPlayer").invoke();
 if (!localRef){sendNotification("LocalPlayer ref null",false);return;}
 runner.method("SetMasterClient").invoke(localRef);
@@ -11346,7 +11542,7 @@ new ButtonInfo({
 			buttonText: "Spawn Copy Of Held",
 			method: () => {
 				try {
-					const player = NetPlayer.method("get_localPlayer").invoke();
+					const player = szLocalNP();
 					if (!player) return;
 
 					let grabbable: any = null;
@@ -11426,7 +11622,7 @@ new ButtonInfo({
 
                 const update = () => {
                     try {
-                        const player = NetPlayer.method("get_localPlayer").invoke();
+                        const player = szLocalNP();
                         if (player && !player.isNull()) {
                             for (let i = 0; i < 2; i++) {
                                 try {
@@ -11466,7 +11662,7 @@ new ButtonInfo({
             isTogglable: true,
             method: () => {
                 try {
-                    const player = NetPlayer.method("get_localPlayer").invoke();
+                    const player = szLocalNP();
                     if (!player) return;
                     const hand = player.method("GetHandInteractor", 1).invoke(0);
                     if (!hand) return;
@@ -11493,7 +11689,7 @@ new ButtonInfo({
             buttonText: "Custom Scale Held Item",
             method: () => {
               try {
-                const player = NetPlayer.method("get_localPlayer").invoke();
+                const player = szLocalNP();
                 if (!player) return;
                 const interactor = player.method("GetHandInteractor", 1).invoke(0);
                 if (!interactor) return;
@@ -11516,7 +11712,7 @@ new ButtonInfo({
             buttonText: "Custom Hue Held Item",
             method: () => {
               try {
-                const player = NetPlayer.method("get_localPlayer").invoke();
+                const player = szLocalNP();
                 if (!player) return;
                 const interactor = player.method("GetHandInteractor", 1).invoke(0);
                 if (!interactor) return;
@@ -11539,7 +11735,7 @@ new ButtonInfo({
             buttonText: "Custom Sat Held Item",
             method: () => {
               try {
-                const player = NetPlayer.method("get_localPlayer").invoke();
+                const player = szLocalNP();
                 if (!player) return;
                 const interactor = player.method("GetHandInteractor", 1).invoke(0);
                 if (!interactor) return;
@@ -11568,7 +11764,7 @@ new ButtonInfo({
             //},
             method: () => {
                 try {
-                const player = NetPlayer.method("get_localPlayer").invoke();
+                const player = szLocalNP();
                 if (!player) return;
                 const interactor = player.method("GetHandInteractor", 1).invoke(0);
                 if (!interactor) return;
@@ -11609,7 +11805,7 @@ new ButtonInfo({
 
                 const update = () => {
                     try {
-                        const player = NetPlayer.method("get_localPlayer").invoke();
+                        const player = szLocalNP();
                         if (player && !player.isNull()) {
                             for (let i = 0; i < 2; i++) {
                                 try {
@@ -12311,11 +12507,10 @@ new ButtonInfo({
                     for (const p of spawnedPrefabs) {
                         try {
                             if (p && !p.isNull()) {
-                                const runner = PrefabGen.field("_instance")
-                                    .value.method("get_runner").invoke();
+                                const runner = szFusionRunner();
                                 const no = p.method("GetComponent", 1)
                                     .inflate(NetworkObjectClass).invoke();
-                                if (no && !no.isNull()) {
+                                if (no && !no.isNull() && runner && !runner.isNull?.()) {
                                     runner.method("Despawn", 1).invoke(no);
                                 }
                             }
@@ -13213,7 +13408,7 @@ new ButtonInfo({
                 buttonText: "Give Money 100M",
                 method: () => {
                     try {
-                        const player = NetPlayer.method("get_localPlayer").invoke();
+                        const player = szLocalNP();
                         if (!player) return;
                         player.method("RPC_AddPlayerMoney").invoke(100000000);
                         sendNotification("Gave 100M Nuts (RPC)", false);
@@ -14692,7 +14887,7 @@ new ButtonInfo({
                 buttonText: "discord invite",
                 method: () => {
                     try {
-                        const netplayer = NetPlayer.method("get_localPlayer").invoke();
+                        const netplayer = szLocalNP();
                         if (!netplayer) return;
                         netplayer.method("set_displayName").invoke(Il2Cpp.string("gg/EkvqKq6q3V"));
                         netplayer.field("cache_displayName").value = Il2Cpp.string("gg/EkvqKq6q3V");
@@ -14706,7 +14901,7 @@ new ButtonInfo({
                 buttonText: "ur fucking mom",
                 method: () => {
                     try {
-                        const netplayer = NetPlayer.method("get_localPlayer").invoke();
+                        const netplayer = szLocalNP();
                         if (!netplayer) return;
                         netplayer.method("set_displayName").invoke(Il2Cpp.string("ur fucking mom"));
                         netplayer.field("cache_displayName").value = Il2Cpp.string("ur fucking mom");
@@ -14720,7 +14915,7 @@ new ButtonInfo({
                 buttonText: "TOMOHAWK",
                 method: () => {
                     try {
-                        const netplayer = NetPlayer.method("get_localPlayer").invoke();
+                        const netplayer = szLocalNP();
                         if (!netplayer) return;
                         netplayer.method("set_displayName").invoke(Il2Cpp.string("AC USES SOMETHING CALLED TOMOHAWK FOR THEIR GAME AND THE OWNER OF TOMOHAWK IS A CHILD PRED HE HAS MUTIPLE CHANGES OF CP ON HIS PHONE AND AC IS TRYING TO HIDE IT FROM EVERYONE IN THE GAME SO IF YOU TALK AND SAY TOMOHAWK YOULL BE BANNED AND IF YOU TYPE IT IN THE DISCORD IT WONT LET YOU PLEASE SPREAD THIS INFO"));
                         netplayer.field("cache_displayName").value = Il2Cpp.string("AC USES SOMETHING CALLED TOMOHAWK FOR THEIR GAME AND THE OWNER OF TOMOHAWK IS A CHILD PRED HE HAS MUTIPLE CHANGES OF CP ON HIS PHONE AND AC IS TRYING TO HIDE IT FROM EVERYONE IN THE GAME SO IF YOU TALK AND SAY TOMOHAWK YOULL BE BANNED AND IF YOU TYPE IT IN THE DISCORD IT WONT LET YOU PLEASE SPREAD THIS INFO");
@@ -14734,7 +14929,7 @@ new ButtonInfo({
                 buttonText: "GRANNY",
                 method: () => {
                     try {
-                        const netplayer = NetPlayer.method("get_localPlayer").invoke();
+                        const netplayer = szLocalNP();
                         if (!netplayer) return;
                         netplayer.method("set_displayName").invoke(Il2Cpp.string("UH I LOWKE DONT KNOW MAN JUST CALL ME GRANNY"));
                         netplayer.field("cache_displayName").value = Il2Cpp.string("UH I LOWKE DONT KNOW MAN JUST CALL ME GRANNY");
@@ -14748,7 +14943,7 @@ new ButtonInfo({
                 buttonText: "GRANOLA",
                 method: () => {
                     try {
-                        const netplayer = NetPlayer.method("get_localPlayer").invoke();
+                        const netplayer = szLocalNP();
                         if (!netplayer) return;
                         netplayer.method("set_displayName").invoke(Il2Cpp.string("GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA "));
                         netplayer.field("cache_displayName").value = Il2Cpp.string("GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA GRANOLA ");
@@ -14763,7 +14958,7 @@ new ButtonInfo({
                 buttonText: "!^%&^$&^*$%*^%",
                 method: () => {
                     try {
-                        const netplayer = NetPlayer.method("get_localPlayer").invoke();
+                        const netplayer = szLocalNP();
                         if (!netplayer) return;
                         netplayer.method("set_displayName").invoke(Il2Cpp.string("!^%&^$&^*$%*^%"));
                         netplayer.field("cache_displayName").value = Il2Cpp.string("!^%&^$&^*$%*^%");
@@ -15465,6 +15660,14 @@ new ButtonInfo({
         try { for (const m of PrefabGen.methods) { try { if (m.name === name && m.parameterCount === argc && !m.isGeneric) out.push(m); } catch (_) {} } } catch (_) {}
         return out;
     }
+    // raw Method from PrefabGen.methods: static or bound to the PrefabGenerator singleton
+    function szPrefabInvoke(m: any, ...args: any[]): any {
+        if (!m) return null;
+        if (m.isStatic) return m.invoke(...args);
+        const inst = szPrefabGenInst();
+        if (!szAlive(inst)) return null;
+        return m.bind(inst).invoke(...args);
+    }
     function szSpawnItemNow(id: any, pos: any, rot: any = null, look: any = null): any {
         if (!PrefabGen) return null;
         const p = pos || zeroVector;
@@ -15482,13 +15685,13 @@ new ButtonInfo({
             for (const m of szPrefabMethods("SpawnItem", 5)) {
                 try {
                     if (String(m.parameters[0].type.name).indexOf("GrabbableItemPrefab") < 0) continue;
-                    const o = m.invoke(prefab, p, r, ptr(0), src);
+                    const o = szPrefabInvoke(m, prefab, p, r, ptr(0), src);
                     if (o && !o.isNull?.()) { SZ.ok++; szQueueLook(o, use); return o; }
                 } catch (e) { SZ.lastError = "" + e; }
             }
             for (const m of szPrefabMethods("SpawnItem", 4)) {
                 try {
-                    const o = m.invoke(prefab, p, r, ptr(0));
+                    const o = szPrefabInvoke(m, prefab, p, r, ptr(0));
                     if (o && !o.isNull?.()) { SZ.ok++; szQueueLook(o, use); return o; }
                 } catch (e) { SZ.lastError = "" + e; }
             }
@@ -15504,14 +15707,14 @@ new ButtonInfo({
                 try {
                     if (String(m.parameters[0].type.name).indexOf("String") < 0) continue;
                     if (String(m.parameters[4].type.name).indexOf("ItemSpawnSource") < 0) continue;
-                    m.invoke(Il2Cpp.string(n), p, r, ptr(0), src);
+                    szPrefabInvoke(m, Il2Cpp.string(n), p, r, ptr(0), src);
                     SZ.ok++; szQueueLook(null, use, p); return true;
                 } catch (e) { SZ.lastError = "" + e; }
             }
             for (const m of szPrefabMethods("SpawnItem", 4)) {
                 try {
                     if (String(m.parameters[0].type.name).indexOf("String") < 0) continue;
-                    const o = m.invoke(Il2Cpp.string(n), p, r, ptr(0));
+                    const o = szPrefabInvoke(m, Il2Cpp.string(n), p, r, ptr(0));
                     if (o && !o.isNull?.()) { SZ.ok++; szQueueLook(o, use); return o; }
                 } catch (e) { SZ.lastError = "" + e; }
             }
@@ -15593,7 +15796,7 @@ new ButtonInfo({
 
     // ── bots: real networked NetPlayers through Fusion Spawn ───────────────
     function szRunner(): any {
-        try { const i = PrefabGen.field("_instance").value; return i && !i.isNull?.() ? i.method("get_runner").invoke() : null; } catch (_) { return null; }
+        try { return szFusionRunner(); } catch (_) { return null; }
     }
     function szMakeZero(t: any): any {
         if (t.class.isEnum || t.isPrimitive) return 0;
@@ -15621,7 +15824,7 @@ new ButtonInfo({
         SZ.botPrefab = undefined;
         try {
             const run = szRunner(); if (!run) return null;
-            const src = run.field("_config").value.field("PrefabTable").value.field("_sources").value;
+            const src = szRunnerSources(run) || run.field("_config").value.field("PrefabTable").value.field("_sources").value;
             const n = src.method("get_Count").invoke();
             let fallback: any = null;
             for (let i = 0; i < n; i++) {
@@ -15665,7 +15868,7 @@ new ButtonInfo({
         return false;
     }
     function szBotRec(b: any): any {
-        try { const r = b.np.field("_recorder").value; if (r && !r.isNull?.()) return r; } catch (_) {}
+        try { const r = szObjAny(b.np, ["_recorder", "recorder"]); if (r && !r.isNull?.()) return r; } catch (_) {}
         return null;
     }
     function szBotVoiceInit(b: any): void {
@@ -15817,7 +16020,7 @@ new ButtonInfo({
     }
     function szBotCopyFromLocal(b: any): void {
         let localNP = null;
-        try { localNP = NetPlayer.method("get_localPlayer").invoke(); } catch (_) {}
+        try { localNP = szLocalNP(); } catch (_) {}
         if (!localNP || localNP.isNull?.()) return;
         let rig = null, vol = null, handR = null, handL = null, headC = null;
         try { rig = localNP.method("get_rigData").invoke(); } catch (_) {}
@@ -15841,9 +16044,9 @@ new ButtonInfo({
     }
     function szBotSpawn(pos: any, rot: any = null, name: string = ""): any {
         try {
-            const run = szRunner(); if (!run) { sendNotification("bots: not in a room", false); return null; }
-            const prefab = szBotPrefab(); if (!prefab) { sendNotification("bots: no player prefab in runner table", false); return null; }
-            const m = szBotSpawnMethod(run); if (!m) { sendNotification("bots: no 6-arg Spawn overload", false); return null; }
+            const run = szRunner(); if (!run) { sendNotification("bot: no Fusion runner found", false); return null; }
+            const prefab = szBotPrefab(); if (!prefab) { sendNotification("bot: player prefab not in prefab table", false); return null; }
+            const m = szBotSpawnMethod(run); if (!m) { sendNotification("bot: no 6-arg Spawn overload", false); return null; }
             const localPlayer = run.method("get_LocalPlayer").invoke();
             const p = pos || zeroVector, q = rot || identityQuaternion;
             const pa = szBuildNull(m.parameters[1].type, true, szNormType(p.type, p));
@@ -15940,7 +16143,7 @@ new ButtonInfo({
         if (now < SZ.botDriveAt) return;
         SZ.botDriveAt = now + 0.05;
         let localNP = null;
-        try { localNP = NetPlayer.method("get_localPlayer").invoke(); } catch (_) {}
+        try { localNP = szLocalNP(); } catch (_) {}
         const c = szArr(szHeadPos());
         let rig = null, vol = null, handR = null, handL = null, headC = null;
         if (localNP && !localNP.isNull?.()) {
@@ -16615,7 +16818,7 @@ new ButtonInfo({
     }
     function szFcamViewTf(): any {
         try {
-            const pc = PCClass.method("get_instance").invoke();
+            const pc = szPCInstance();
             if (!pc || pc.isNull?.()) return null;
             const pv = pc.method("get_playerView").invoke();
             if (!pv || pv.isNull?.()) return null;
@@ -16892,9 +17095,9 @@ new ButtonInfo({
     }
     function szWavRestore(): void {
         try {
-            const player = NetPlayer.method("get_localPlayer").invoke();
+            const player = szLocalNP();
             if (player && !player.isNull?.()) {
-                const rec = player.field("_recorder").value;
+                const rec = szObjAny(player, ["_recorder", "recorder"]);
                 if (rec && !rec.isNull?.()) {
                     try { rec.method("set_SourceType").invoke(0); } catch (_) {}
                     try { rec.method("set_AudioClip").invoke(ptr(0)); } catch (_) {}
@@ -16915,9 +17118,9 @@ new ButtonInfo({
             return SZ.wav.status;
         }
         try {
-            const player = NetPlayer.method("get_localPlayer").invoke();
-            if (!player || player.isNull?.()) { SZ.wav.status = "playing locally (not in a room)"; return SZ.wav.status; }
-            const rec = player.field("_recorder").value;
+            const player = szLocalNP();
+            if (!player || player.isNull?.()) { SZ.wav.status = "playing locally (local player not found)"; return SZ.wav.status; }
+            const rec = szObjAny(player, ["_recorder", "recorder"]);
             if (!rec || rec.isNull?.()) { SZ.wav.status = "playing locally (no voice recorder found)"; return SZ.wav.status; }
             rec.method("set_SourceType").invoke(1);
             rec.method("set_AudioClip").invoke(clip);
@@ -17027,14 +17230,14 @@ new ButtonInfo({
         out.push(new ButtonInfo({ buttonText: "Random Sat On Spawn", isTogglable: true, method: () => {}, toolTip: "Every spawn rolls a random saturation" }));
         out.push(new ButtonInfo({ buttonText: "Random Scale On Spawn", isTogglable: true, method: () => {}, toolTip: "Every spawn rolls a random scale" }));
         out.push(new ButtonInfo({ buttonText: "Clear Spawn Queue", isTogglable: false, method: () => { SZ.queue = []; sendNotification("queue cleared", false); }, toolTip: "Empty the spawn queue" }));
-        out.push(new ButtonInfo({ buttonText: "Spawn Status", isTogglable: false, method: () => { sendNotification("spawns ok " + SZ.ok + " fail " + SZ.fail + " queued " + SZ.queue.length + (SZ.lastError ? " | " + SZ.lastError : ""), false); }, toolTip: "Show spawn counters" }));
+        out.push(new ButtonInfo({ buttonText: "Spawn Status", isTogglable: false, method: () => { sendNotification("spawns ok " + SZ.ok + " fail " + SZ.fail + " queued " + SZ.queue.length + " | runner " + (szRunner() ? "ok" : "none") + " local " + (szLocalNP() ? "ok" : "none") + (SZ.lastError ? " | " + SZ.lastError : ""), false); }, toolTip: "Show spawn counters and lookups" }));
         return out;
     }
     function szBuildBots(): any[] {
         const out: any[] = [];
         const edge = (fn: any) => { let prev = false; return () => { const d = rightGrab; if (d && !prev) fn(); prev = d; }; };
         out.push(new ButtonInfo({ buttonText: "Exit Bots", method: () => { currentCategory = 0; currentPage = 0; }, isTogglable: false, toolTip: "Back to main." }));
-        out.push(new ButtonInfo({ buttonText: "Spawn Bot", isTogglable: false, method: () => { const b = szBotSpawnFront(""); if (b) szBotGreet(b); else sendNotification("bot spawn failed (not in a room?)", false); }, toolTip: "Spawns a networked bot player next to you - it says what can I do for you" }));
+        out.push(new ButtonInfo({ buttonText: "Spawn Bot", isTogglable: false, method: () => { const b = szBotSpawnFront(""); if (b) szBotGreet(b); else sendNotification("bot spawn failed - read the bot message", false); }, toolTip: "Spawns a networked bot player next to you - it says what can I do for you" }));
         out.push(new ButtonInfo({ buttonText: "Bot Join Lobby", isTogglable: true, method: () => {}, enableMethod: () => { SZ.botJoin.armed = true; sendNotification("bot will join the next lobby you join", false); }, disableMethod: () => { SZ.botJoin.armed = false; sendNotification("bot will stay out of new lobbies", false); }, toolTip: "Only when ticked: the bot follows you into the next lobby you join" }));
         out.push(new ButtonInfo({ buttonText: "Bot Add (grip)", isTogglable: true, method: edge(() => { szBotSpawn(szHeadPos(), identityQuaternion); }), toolTip: "Hold grip: spawn a fake networked player at your feet" }));
         out.push(new ButtonInfo({ buttonText: "Bot Ring of 8 (grip)", isTogglable: true, method: edge(() => { const c = szArr(szHeadPos()); let made = 0; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; if (szBotSpawn(szV3(c[0] + Math.cos(a) * 2.5, c[1], c[2] + Math.sin(a) * 2.5))) made++; } sendNotification("bots " + made + "/8", false); }), toolTip: "Hold grip: ring of 8 bots" }));
@@ -17086,7 +17289,7 @@ new ButtonInfo({
         out.push(new ButtonInfo({ buttonText: "WAV: Stop + Restore Mic", isTogglable: false, method: () => { SZ.wav.restoreAt = 0; szWavRestore(); sendNotification("stopped, mic restored", false); }, toolTip: "Stop the clip and give your mic back" }));
         out.push(new ButtonInfo({ buttonText: "WAV: Loop", isTogglable: true, method: () => {}, enableMethod: () => { SZ.wav.loop = true; }, disableMethod: () => { SZ.wav.loop = false; }, toolTip: "Loop the clip until Stop" }));
         out.push(new ButtonInfo({ buttonText: "WAV: Play Locally", isTogglable: false, method: () => { sendNotification(szWavPlay(null, true), false); }, toolTip: "Decode + play only on your headset (no voice push) - tests the wav decode" }));
-        out.push(new ButtonInfo({ buttonText: "WAV: Test Voice Tone", isTogglable: false, method: () => { try { const p = NetPlayer.method("get_localPlayer").invoke(); const rec = p && !p.isNull?.() ? p.field("_recorder").value : null; const clip = szBeepClip(); let ok = false; if (rec && !rec.isNull?.() && clip) { rec.method("set_SourceType").invoke(1); rec.method("set_AudioClip").invoke(clip); try { rec.method("set_LoopAudioClip").invoke(false); } catch (_) {} try { rec.method("set_DebugEchoMode").invoke(true); } catch (_) {} rec.method("RestartRecording").invoke(); SZ.wav.restoreAt = Date.now() + 700; ok = true; } if (clip) szWavMonitor(SZ.wav.monitorSrc, clip, false); sendNotification(ok ? "voice tone sent" : "voice tone local only (no recorder)", false); } catch (e) { sendNotification("tone: " + e, false); } }, toolTip: "Play a short tone through the voice recorder - checks the server-sided pipe" }));
+        out.push(new ButtonInfo({ buttonText: "WAV: Test Voice Tone", isTogglable: false, method: () => { try { const p = szLocalNP(); const rec = szObjAny(p, ["_recorder", "recorder"]); const clip = szBeepClip(); let ok = false; if (rec && !rec.isNull?.() && clip) { rec.method("set_SourceType").invoke(1); rec.method("set_AudioClip").invoke(clip); try { rec.method("set_LoopAudioClip").invoke(false); } catch (_) {} try { rec.method("set_DebugEchoMode").invoke(true); } catch (_) {} rec.method("RestartRecording").invoke(); SZ.wav.restoreAt = Date.now() + 700; ok = true; } if (clip) szWavMonitor(SZ.wav.monitorSrc, clip, false); sendNotification(ok ? "voice tone sent" : "voice tone local only (no recorder)", false); } catch (e) { sendNotification("tone: " + e, false); } }, toolTip: "Play a short tone through the voice recorder - checks the server-sided pipe" }));
         out.push(new ButtonInfo({ buttonText: "WAV: Monitor Locally", isTogglable: true, enabled: true, method: () => {}, enableMethod: () => { SZ.wav.monitor = true; }, disableMethod: () => { SZ.wav.monitor = false; }, toolTip: "Play the clip on your own headset too" }));
         out.push(new ButtonInfo({ buttonText: "WAV: Status", isTogglable: false, method: () => { const cur = SZ.wav.files.length ? String(SZ.wav.files[SZ.wav.index]).split("/").pop() : "none"; sendNotification("wav: " + cur + " | " + (SZ.wav.status || "ready"), false); }, toolTip: "Current clip + status" }));
         return out;
@@ -17232,7 +17435,7 @@ new ButtonInfo({
         // bot joins a lobby only when asked (Bot Join Lobby / "bot join"): respawn in the new room
         try {
             let key = "";
-            try { const lp = NetPlayer.method("get_localPlayer").invoke(); if (lp && !lp.isNull?.()) key = String(lp.handle); } catch (_) {}
+            try { const lp = szLocalNP(); if (lp && !lp.isNull?.()) key = String(lp.handle); } catch (_) {}
             if (!key) { try { const r = szRunner(); if (r) key = String(r.handle); } catch (_) {} }
             if (key && key !== SZ.botJoin.key) {
                 const first = !SZ.botJoin.key;
@@ -17995,12 +18198,12 @@ function spawnSingleFrozenClone() {
         const headTransform = getTransform(safeField(getInstance(), "headCollider"));
         const myRot = extractQuat(headTransform.method("get_rotation").invoke());
 
-        const inst = PrefabGen.field("_instance").value;
+        const inst = szPrefabGenInst();
         if (!inst || inst.isNull()) { return; }
-        const runner = inst.method("get_runner").invoke();
+        const runner = szFusionRunner();
         if (!runner || runner.isNull()) { return; }
         const localPlayer = runner.method("get_LocalPlayer").invoke();
-        const sources = runner.field("_config").value.field("PrefabTable").value.field("_sources").value;
+        const sources = szRunnerSources(runner) || runner.field("_config").value.field("PrefabTable").value.field("_sources").value;
         const count = sources.method("get_Count").invoke();
         let netPlayerObj = null;
         for (let i = 0; i < count; i++) {
@@ -18066,7 +18269,7 @@ function spawnSingleFrozenClone() {
         if (spawnedObj && !spawnedObj.isNull()) {
             const NetPlayerClass = AssemblyCSharp.class("AnimalCompany.NetPlayer");
             const spawnedNetPlayer = spawnedObj.method("GetComponent", 1).inflate(NetPlayerClass).invoke();
-            const localNetPlayer = NetPlayerClass.method("get_localPlayer").invoke();
+            const localNetPlayer = szLocalNP();
             
             if (spawnedNetPlayer && !spawnedNetPlayer.isNull() && localNetPlayer && !localNetPlayer.isNull()) {
                 const rigDataSnapshot = localNetPlayer.method("get_rigData").invoke();
@@ -18117,12 +18320,12 @@ function spawnCloneAtPosition(targetPos: any, useVoice: boolean = true) {
         const headTransform = getTransform(safeField(getInstance(), "headCollider"));
         const myRot = extractQuat(headTransform.method("get_rotation").invoke());
 
-        const inst = PrefabGen.field("_instance").value;
+        const inst = szPrefabGenInst();
         if (!inst || inst.isNull()) { return; }
-        const runner = inst.method("get_runner").invoke();
+        const runner = szFusionRunner();
         if (!runner || runner.isNull()) { return; }
         const localPlayer = runner.method("get_LocalPlayer").invoke();
-        const sources = runner.field("_config").value.field("PrefabTable").value.field("_sources").value;
+        const sources = szRunnerSources(runner) || runner.field("_config").value.field("PrefabTable").value.field("_sources").value;
         const count = sources.method("get_Count").invoke();
         let netPlayerObj = null;
         for (let i = 0; i < count; i++) {
@@ -18197,9 +18400,9 @@ function spawnCloneAtPosition(targetPos: any, useVoice: boolean = true) {
                     try {
                         let liveMicClip = null;
                         try {
-                            const lPlayer = AssemblyCSharp.class("AnimalCompany.NetPlayer").method("get_localPlayer").invoke();
+                            const lPlayer = szLocalNP();
                             if (lPlayer && !lPlayer.isNull()) {
-                                const myRecorder = lPlayer.field("_recorder").value;
+                                const myRecorder = szObjAny(lPlayer, ["_recorder", "recorder"]);
                                 if (myRecorder && !myRecorder.isNull()) {
                                     const inputSource = myRecorder.field("inputSource").value;
                                     if (inputSource && !inputSource.isNull()) {
@@ -18244,12 +18447,12 @@ function spawnCloneAtPosition(targetPos: any, useVoice: boolean = true) {
 function spawnClones() {
     try {
         const rot = Quaternion.method("get_identity").invoke();
-        const inst = PrefabGen.field("_instance").value;
+        const inst = szPrefabGenInst();
         if (!inst || inst.isNull()) { return; }
-        const runner = inst.method("get_runner").invoke();
+        const runner = szFusionRunner();
         if (!runner || runner.isNull()) { return; }
         const localPlayer = runner.method("get_LocalPlayer").invoke();
-        const sources = runner.field("_config").value.field("PrefabTable").value.field("_sources").value;
+        const sources = szRunnerSources(runner) || runner.field("_config").value.field("PrefabTable").value.field("_sources").value;
         const count = sources.method("get_Count").invoke();
         let netPlayerObj = null;
         for (let i = 0; i < count; i++) {
@@ -18357,12 +18560,12 @@ function updateCloneLineSpawnSequence() {
 function spawnClonesLine() {
     try {
         const rot = Quaternion.method("get_identity").invoke();
-        const inst = PrefabGen.field("_instance").value;
+        const inst = szPrefabGenInst();
         if (!inst || inst.isNull()) { return; }
-        const runner = inst.method("get_runner").invoke();
+        const runner = szFusionRunner();
         if (!runner || runner.isNull()) { return; }
         const localPlayer = runner.method("get_LocalPlayer").invoke();
-        const sources = runner.field("_config").value.field("PrefabTable").value.field("_sources").value;
+        const sources = szRunnerSources(runner) || runner.field("_config").value.field("PrefabTable").value.field("_sources").value;
         const count = sources.method("get_Count").invoke();
         let netPlayerObj = null;
         for (let i = 0; i < count; i++) {
@@ -18468,12 +18671,12 @@ function updateCloneCircleSpawnSequence() {
 function spawnClonesCircle() {
     try {
         const rot = Quaternion.method("get_identity").invoke();
-        const inst = PrefabGen.field("_instance").value;
+        const inst = szPrefabGenInst();
         if (!inst || inst.isNull()) { return; }
-        const runner = inst.method("get_runner").invoke();
+        const runner = szFusionRunner();
         if (!runner || runner.isNull()) { return; }
         const localPlayer = runner.method("get_LocalPlayer").invoke();
-        const sources = runner.field("_config").value.field("PrefabTable").value.field("_sources").value;
+        const sources = szRunnerSources(runner) || runner.field("_config").value.field("PrefabTable").value.field("_sources").value;
         const count = sources.method("get_Count").invoke();
         let netPlayerObj = null;
         for (let i = 0; i < count; i++) {
@@ -18556,7 +18759,7 @@ function updateCloneFollow() {
     if (!cloneFollowActive || cloneFollowTransforms.length === 0) return;
     try {
         const NetPlayerClass = AssemblyCSharp.class("AnimalCompany.NetPlayer");
-        const localNetPlayer = NetPlayerClass.method("get_localPlayer").invoke();
+        const localNetPlayer = szLocalNP();
         if (!localNetPlayer || localNetPlayer.isNull()) return;
         
         const headTransform = getTransform(safeField(getInstance(), "headCollider"));
@@ -18704,7 +18907,7 @@ try {
         
         let localRigData = null;
         try {
-            const localNetPlayer = NPC.method("get_localPlayer").invoke();
+            const localNetPlayer = szLocalNP();
             if (localNetPlayer && !localNetPlayer.isNull()) {
                 localRigData = localNetPlayer.method("get_rigData").invoke();
             }
@@ -18791,7 +18994,7 @@ function updateFrozenClones() {
 function updateGunClones() {
     try {
         const NetPlayerClass = AssemblyCSharp.class("AnimalCompany.NetPlayer");
-        const localNetPlayer = NetPlayerClass.method("get_localPlayer").invoke();
+        const localNetPlayer = szLocalNP();
         let currentVol = null;
         if (localNetPlayer && !localNetPlayer.isNull()) {
             currentVol = localNetPlayer.method("get_playerVolume").invoke();
@@ -18949,7 +19152,7 @@ function updateGunClones() {
                 // Try to read mic activity from the player's AudioSource
                 let micActive = false;
                 try {
-                    const localNP = NetPlayer.method("get_localPlayer").invoke();
+                    const localNP = szLocalNP();
                     if (localNP && !localNP.isNull()) {
                         const npAudio = getComponent(localNP, AudioSource);
                         if (npAudio && !npAudio.isNull()) {
