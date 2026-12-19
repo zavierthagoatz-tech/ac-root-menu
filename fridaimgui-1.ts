@@ -2545,7 +2545,6 @@ Il2Cpp.perform(() => {
 	const StashView    = acClass("AnimalCompany.StashMachine.StashMachineView");
 	const ChuteView    = acClass("AnimalCompany.StashMachine.StashMachineTrashChuteView");
 	const DamageInfo   = acClass("AnimalCompany.DamageSourceInfo");
-	const RigidbodyCls  = asmPhys ? asmPhys.tryClass("UnityEngine.Rigidbody") : null;
 	const AudioSourceCls = asmAudio ? asmAudio.tryClass("UnityEngine.AudioSource") : null;
 	const AudioClipCls   = asmAudio ? asmAudio.tryClass("UnityEngine.AudioClip") : null;
 	const MicrophoneCls  = asmAudio ? asmAudio.tryClass("UnityEngine.Microphone") : null;
@@ -2615,15 +2614,7 @@ Il2Cpp.perform(() => {
 		try { return bc.method("get_transform").invoke(); } catch { return null; }
 	}
 	function posOfT(t: any): number[] | null { return t ? get3(t, "get_position") : null; }
-	function isLocal(p: any): boolean {
-		if (!p) return false;
-		// the game names this getIsMine (no underscore) - both spellings are tried
-		for (const n of ["getIsMine", "get_IsMine", "get_isMine"]) {
-			try { const v = p.method(n, 0).invoke(); if (v !== null && v !== undefined) return !!v; } catch { }
-		}
-		try { const v = p.field("IsMine").value; if (v !== null && v !== undefined) return !!v; } catch { }
-		return false;
-	}
+	function isLocal(p: any): boolean { try { return !!(p && p.method("get_IsMine").invoke()); } catch { return false; } }
 	function alive2(o: any): boolean { return alive(o); }
 
 	/* ── frame budget ──────────────────────────────────────────────────────
@@ -2694,16 +2685,14 @@ Il2Cpp.perform(() => {
 		if (xrIn.ok && !xrIn.tried) { xrIn.tried = true; acLog("XR input: ready"); }
 		return xrIn.ok;
 	}
-	// feature-value output buffers are carved once: Memory.alloc used to run
-	// for every button every frame (and Il2Cpp.free on them was never right)
-	let xrOutBool: any = null, xrOutVec2: any = null;
 	function xrTryBool(dev: any, usage: string): boolean {
 		try {
 			const u = xrIn.usages.method("get_" + usage, 0).invoke();
-			if (!xrOutBool) xrOutBool = Memory.alloc(1);
-			xrOutBool.writeU8(0);
-			const ans = dev.method("TryGetFeatureValue", 2).invoke(u, xrOutBool);
-			return !!ans && xrOutBool.readU8() !== 0;
+			const out = Memory.alloc(1);                       // out params are raw pointers
+			const ans = dev.method("TryGetFeatureValue", 2).invoke(u, out);
+			const v = out.readU8() !== 0;
+			try { Il2Cpp.free(out); } catch { }
+			return !!ans && v;
 		} catch { return false; }
 	}
 	function xrTryAxis2(dev: any): [number, number] {
@@ -2712,31 +2701,22 @@ Il2Cpp.perform(() => {
 				const m = dev.method("TryGetFeatureValue", 2);
 				const list = m.overloads ? m.overloads() : [m];
 				for (const ov of list) {
-					if (!ov || !ov.parameters) continue;
 					const ps = ov.parameters;
 					if (ps.length === 2 && String(ps[1].type.name).includes("Vector2")) { xrIn.vec2 = ov; break; }
 				}
 			}
 			if (!xrIn.vec2) return [0, 0];
 			const u = xrIn.usages.method("get_primary2DAxis", 0).invoke();
-			if (!xrOutVec2) xrOutVec2 = Memory.alloc(8);
-			xrOutVec2.writeU64(0);
-			const ans = xrIn.vec2.bind(dev).invoke(u, xrOutVec2);
-			if (!ans) return [0, 0];
-			return [xrOutVec2.readFloat(), xrOutVec2.add(4).readFloat()];
+			const out = Memory.alloc(8);
+			const ans = xrIn.vec2.invoke(u, out);
+			if (!ans) { try { Il2Cpp.free(out); } catch { } return [0, 0]; }
+			const x = out.readFloat(), y = out.add(4).readFloat();
+			try { Il2Cpp.free(out); } catch { }
+			return [x, y];
 		} catch { return [0, 0]; }
 	}
-	let ovrDeadFrames = 0;
-	function ovrButton(name: string, hand: number): boolean {
-		if (!ovr.btn) return false;
-		try {
-			const b = enumVal(ovr.btn.parameters[0].type.class, name, -1);
-			if (b < 0) return false;
-			return !!ovr.btn.invoke(b, hand);
-		} catch { return false; }
-	}
 	function pollInput(): void {
-		let done = false, anyBtn = false;
+		let done = false;
 		if (xrSetup()) {
 			try {
 				const L = xrIn.devices.method("GetDeviceAtXRNode", 1).invoke(4);
@@ -2750,29 +2730,15 @@ Il2Cpp.perform(() => {
 					IN.rstick = xrTryBool(R, "primary2DAxisClick");
 					const la = xrTryAxis2(L), ra = xrTryAxis2(R);
 					IN.lx = la[0]; IN.ly = la[1]; IN.rx = ra[0]; IN.ry = ra[1];
-					anyBtn = IN.lp || IN.ls || IN.lg || IN.lt || IN.rp || IN.rs || IN.rg || IN.rt;
 					done = true;
 				}
 			} catch { /* device not up yet */ }
 		}
-		if (anyBtn) ovrDeadFrames = 0; else if (done) ovrDeadFrames++;
-		if (!done || ovrDeadFrames > 30) {                      // OVR fallback (also if XR reads come back dead)
-			if (!done) { IN.lp = IN.ls = IN.lg = IN.lt = false; IN.rp = IN.rs = IN.rg = IN.rt = false; IN.lstick = IN.rstick = false; }
-			if (ovr.btn) {
-				if (done) ovrDeadFrames = 0;
-				const Lc = enumVal(ovr.btn.parameters[1].type.class, "LTouch", 1);
-				const Rc = enumVal(ovr.btn.parameters[1].type.class, "RTouch", 2);
-				IN.lp = IN.lp || ovrButton("One", Lc);
-				IN.ls = IN.ls || ovrButton("Two", Lc);
-				IN.lg = IN.lg || ovrButton("PrimaryHandTrigger", Lc);
-				IN.lt = IN.lt || ovrButton("PrimaryIndexTrigger", Lc);
-				IN.rp = IN.rp || ovrButton("One", Rc);
-				IN.rs = IN.rs || ovrButton("Two", Rc);
-				IN.rg = IN.rg || ovrButton("PrimaryHandTrigger", Rc);
-				IN.rt = IN.rt || ovrButton("PrimaryIndexTrigger", Rc) || ovrRightTrigger() > TRIG_THRESH;
-				const y = ovrRightStickY();
-				if (Math.abs(y) > 0.2) IN.ry = y;
-			}
+		if (!done && ovr.btn) {                                  // OVR fallback
+			IN.rp = ovrX();
+			IN.rt = ovrRightTrigger() > TRIG_THRESH;
+			const y = ovrRightStickY();
+			if (Math.abs(y) > 0.2) IN.ry = y;
 		}
 	}
 
@@ -2787,21 +2753,14 @@ Il2Cpp.perform(() => {
 	function rolledLook(): { hue: number | null; sat: number | null; scale: number | null } {
 		const r = (a: number, b: number) => Math.round(a + Math.random() * (b - a));
 		const spread = Math.max(1, Math.min(127, LOOK.hueSpread.v));
-		let hue: number | null = null, sat: number | null = null, sc: number | null = null;
+		let hue: number | null = null, sat: number | null = null, scale: number | null = null;
 		if (LOOK.randomHue.v) hue = r(-spread, spread); else if (LOOK.useHue.v) hue = LOOK.hue.v;
 		if (LOOK.randomSat.v) sat = r(0, 127); else if (LOOK.useSat.v) sat = LOOK.sat.v;
 		if (LOOK.randomScale.v) {
 			const lo = Math.min(LOOK.scaleMin.v, LOOK.scaleMax.v), hi = Math.max(LOOK.scaleMin.v, LOOK.scaleMax.v);
-			sc = r(lo, hi);
-		} else if (LOOK.useScale.v) sc = LOOK.scale.v;
-		return { hue, sat, scale: sc };
-	}
-	function lookSummary(): string {
-		const h = LOOK.randomHue.v ? "hue random" : LOOK.useHue.v ? "hue " + LOOK.hue.v : "hue normal";
-		const s = LOOK.randomSat.v ? "sat random" : LOOK.useSat.v ? "sat " + LOOK.sat.v : "sat normal";
-		const c = LOOK.randomScale.v ? "scale random " + Math.min(LOOK.scaleMin.v, LOOK.scaleMax.v) + ".." + Math.max(LOOK.scaleMin.v, LOOK.scaleMax.v)
-			: LOOK.useScale.v ? "scale " + LOOK.scale.v : "scale normal";
-		return h + " / " + s + " / " + c;
+			scale = r(lo, hi);
+		} else if (LOOK.useScale.v) scale = LOOK.scale.v;
+		return { hue, sat, scale };
 	}
 
 	/* ── the spawn engine ─────────────────────────────────────────────────
@@ -2843,102 +2802,34 @@ Il2Cpp.perform(() => {
 	}
 	function gboOf(obj: any): any {
 		if (!obj || !GBOCls) return null;
-		try { if (String(obj.class.name) === "GrabbableObject") return obj; } catch { }
-		for (const m of ["GetComponent", "GetComponentInParent", "GetComponentInChildren"]) {
-			try {
-				const g = obj.method(m, 1).inflate(GBOCls).invoke();
-				if (g && !g.isNull()) return g;
-			} catch { }
-		}
-		return null;
+		try {
+			const g = obj.method("GetComponent", 1).inflate(GBOCls).invoke();
+			return g && !g.isNull() ? g : null;
+		} catch { return null; }
 	}
 	function applyLook(gbo: any, look: any): boolean {
 		if (!gbo || !look) return false;
 		let hit = false;
-		if (look.scale !== null && look.scale !== undefined) { try { gbo.method("set_scaleModifier").invoke(look.scale); hit = true; } catch { } }
-		if (look.hue !== null && look.hue !== undefined)   { try { gbo.method("set_colorHue").invoke(look.hue); hit = true; } catch { } }
-		if (look.sat !== null && look.sat !== undefined)   { try { gbo.method("set_colorSaturation").invoke(look.sat); hit = true; } catch { } }
+		if (look.scale !== null) { try { gbo.method("set_scaleModifier").invoke(look.scale); hit = true; } catch { } }
+		if (look.hue !== null)   { try { gbo.method("set_colorHue").invoke(look.hue); hit = true; } catch { } }
+		if (look.sat !== null)   { try { gbo.method("set_colorSaturation").invoke(look.sat); hit = true; } catch { } }
 		return hit;
 	}
-	function lookEmpty(look: any): boolean {
-		return !look || (look.hue === null && look.sat === null && look.scale === null);
-	}
-	// look on anything: items go through the GBO; prefabs / mobs fall back to the transform
-	function applyLookAny(obj: any, look: any): boolean {
-		if (!obj || lookEmpty(look)) return false;
-		const gbo = gboOf(obj);
-		if (gbo && applyLook(gbo, look)) return true;
-		if (look.scale !== null && look.scale !== undefined) {
-			try {
-				const tr = asTf(obj) ?? call(obj, "get_transform");
-				if (tr) {
-					const k = Math.max(0.05, 1 + look.scale / 127);
-					tr.method("set_localScale", 1).invoke(v3(k, k, k));
-					return true;
-				}
-			} catch { }
-		}
-		return false;
-	}
-	type LookJob = { obj: any; look: any; frame: number; pos: any };
-	const LOOKQ: LookJob[] = [];
-	function queueLook(obj: any, look: any, pos: any = null): void {
-		if (lookEmpty(look) || (!obj && !pos)) return;
-		LOOKQ.push({ obj, look, frame: frameTickNo, pos });
-		if (LOOKQ.length > 400) LOOKQ.splice(0, LOOKQ.length - 400);
-	}
-	function posArr(pos: any): number[] | null {
-		if (!pos) return null;
-		if (Array.isArray(pos)) return pos as number[];
-		try { if (pos.handle) return [pos.handle.readFloat(), pos.handle.add(4).readFloat(), pos.handle.add(8).readFloat()]; } catch { }
-		return null;
-	}
-	function normalizeSpawnPos(pos: any): any { return pos ?? null; }
-	function nearestGbo(pos: any): any {
-		if (!pos || !GBOCls) return null;
-		const p = posArr(pos);
-		if (!p) return null;
-		let best: any = null, bestD = 2.5;
-		for (const o of objectsOf(GBOCls)) {
-			try {
-				const q = posOfT(o.method("get_transform").invoke());
-				if (!q) continue;
-				const d = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
-				if (d < bestD) { bestD = d; best = o; }
-			} catch { }
-		}
-		return best;
+	function queueLook(obj: any, look: any): void {
+		if (!obj || (look.hue === null && look.sat === null && look.scale === null)) return;
+		SP.pending.push({ obj, look, frame: frameTickNo });
+		if (SP.pending.length > 400) SP.pending.splice(0, SP.pending.length - 400);
 	}
 	function flushLooks(): void {
-		if (SP.pending.length) SP.pending = SP.pending.filter((e) => {
+		if (!SP.pending.length) return;
+		SP.pending = SP.pending.filter((e) => {
 			try {
 				if (!e.obj || e.obj.isNull()) return false;
 				const gbo = gboOf(e.obj);
-				if (gbo && e.look) { applyLook(gbo, e.look); return false; }
+				if (gbo) { applyLook(gbo, e.look); return false; }
 			} catch { }
 			return frameTickNo - e.frame < 12;                    // components come up a frame or two late
 		});
-		if (!LOOKQ.length) return;
-		const keep: LookJob[] = [];
-		for (const j of LOOKQ) {
-			try {
-				if (j.obj) {
-					let gone = false;
-					try { gone = j.obj.isNull(); } catch { gone = true; }
-					if (gone) continue;
-					const gbo = gboOf(j.obj);
-					if (gbo && applyLook(gbo, j.look)) continue;
-					if (applyLookAny(j.obj, j.look)) continue;
-					if (frameTickNo - j.frame < 12) keep.push(j);
-					continue;
-				}
-				const gbo = j.pos ? nearestGbo(j.pos) : null;
-				if (gbo && applyLook(gbo, j.look)) continue;
-				if (j.pos && frameTickNo - j.frame < 30) keep.push(j);
-			} catch { }
-		}
-		LOOKQ.length = 0;
-		for (const j of keep) LOOKQ.push(j);
 	}
 
 	// every spawn in the suite funnels here, so one frame can never be flooded
@@ -2946,147 +2837,56 @@ Il2Cpp.perform(() => {
 		if (PERF.spawnFrame !== frameTickNo) { PERF.spawnFrame = frameTickNo; PERF.spawnCount = 0; }
 		return ++PERF.spawnCount <= SPAWN_PER_FRAME;
 	}
-	// Spreads and command spawns push jobs here; the tick drains a few per frame,
-	// so a ring of 20 actually lands instead of being dropped by the budget.
-	type SpawnJob = { kind: "item" | "prefab" | "mob"; id: any; pos: any; rot: any; look: any; tries: number };
-	const SPQ: SpawnJob[] = [];
-	const SPAWN_QUEUE_RATE = 4;
-	function queueSpawn(kind: "item" | "prefab" | "mob", id: any, pos: any, rot: any = null): void {
-		SPQ.push({ kind, id, pos: normalizeSpawnPos(pos), rot: rot ?? identityAC, look: rolledLook(), tries: 0 });
-		if (SPQ.length > 800) SPQ.splice(0, SPQ.length - 800);
-	}
-	function runSpawnQueue(): void {
-		if (!SPQ.length) return;
-		let n = 0;
-		while (SPQ.length && n < SPAWN_QUEUE_RATE) {
-			const j = SPQ.shift()!;
-			let made: any = null;
-			try {
-				if (j.kind === "item") made = spawnItemNow(j.id, j.pos, j.rot, j.look);
-				else if (j.kind === "prefab") made = netSpawn(j.id, j.pos, j.rot, j.look);
-				else made = spawnMobNow(j.id, j.pos, j.rot, j.look);
-			} catch (e) { SP.lastError = "" + e; }
-			if (!made && j.tries < 5) { j.tries++; SPQ.push(j); }
-			n++;
-		}
-	}
-	function classMethodList(klass: any, name: string, argc: number): any[] {
-		const out: any[] = [];
-		try {
-			for (const m of klass.methods) {
-				try { if (m.name === name && m.parameterCount === argc && !m.isGeneric) out.push(m); } catch { }
-			}
-		} catch { }
-		return out;
-	}
 
-	// Item prefab lookup, cached. Every spelling the game accepts is tried.
-	const itemPrefabCache = new Map<string, any>();
-	function itemNameVariants(id: any): string[] {
-		const bare = String(id ?? "").replace(/^item_prefab\//, "").trim();
-		const out: string[] = [];
-		const push = (s: string) => { if (s && out.indexOf(s) < 0) out.push(s); };
-		push(bare);
-		if (bare.indexOf("item_") === 0) push(bare.slice(5)); else push("item_" + bare);
-		push("item_prefab/" + bare);
-		return out;
-	}
-	function findItemPrefab(id: any): any {
-		const key = String(id ?? "");
-		const hit = itemPrefabCache.get(key);
-		if (hit) {
-			try { if (!hit.isNull()) return hit; } catch { }
-			itemPrefabCache.delete(key);
-		}
-		if (!PrefabGen) return null;
-		for (const n of itemNameVariants(key)) {
-			try {
-				const p = PrefabGen.method("GetItemPrefab", 1).invoke(Il2Cpp.string(n));
-				if (p && !p.isNull()) { itemPrefabCache.set(key, p); itemPrefabCache.set(n, p); return p; }
-			} catch { }
-		}
-		return null;
-	}
-
-	// One item, by id, whatever form of the name and overload the game wants.
-	function spawnItemNow(id: any, pos: any, rot: any = null, look: any = null): any {
+	// One item, by id, whatever form of the name the game expects.
+	function spawnItem(id: string, pos: any, rot: any = null, look: any = null): any {
 		if (!PrefabGen || !pos) return null;
 		if (!spawnBudget()) return null;
 		const rotation = rot ?? identityAC;
+		const bare = String(id).replace(/^item_prefab\//, "");
+		const names = bare.startsWith("item_") ? [bare, "item_prefab/" + bare] : [bare, "item_" + bare, "item_prefab/" + bare];
 		const src = itemSpawnSource();
 		const nil = nullRef();
-		const useLook = look ?? rolledLook();
-		const prefab = findItemPrefab(id);
-		let lastErr = "";
 
-		if (prefab) {
-			try {                                                     // the typed prefab path (returns the object)
+		for (const n of names) {
+			let prefab: any = null;
+			try {
+				const p = PrefabGen.method("GetItemPrefab", 1).invoke(Il2Cpp.string(n));
+				if (p && !p.isNull()) prefab = p;
+			} catch { }
+
+			if (prefab) {
+				try {                                                     // the typed, authoritative path
+					const r = PrefabGen.method("SpawnItem", 5)
+						.overload("AnimalCompany.GrabbableItemPrefab", "UnityEngine.Vector3", "UnityEngine.Quaternion", "Fusion.NetworkRunner.OnBeforeSpawned", "AnimalCompany.ItemSpawnSource")
+						.invoke(prefab, pos, rotation, nil, src);
+					if (r && !r.isNull()) { SP.ok++; queueLook(r, look ?? rolledLook()); return r; }
+				} catch { }
+				try {
+					const r = PrefabGen.method("SpawnItem", 4).invoke(prefab, pos, rotation, nil);
+					if (r && !r.isNull()) { SP.ok++; queueLook(r, look ?? rolledLook()); return r; }
+				} catch { }
+			}
+			try {                                                         // string path
 				const r = PrefabGen.method("SpawnItem", 5)
-					.overload("AnimalCompany.GrabbableItemPrefab", "UnityEngine.Vector3", "UnityEngine.Quaternion", "Fusion.NetworkRunner.OnBeforeSpawned", "AnimalCompany.ItemSpawnSource")
-					.invoke(prefab, pos, rotation, nil, src);
-				if (r && !r.isNull()) { SP.ok++; queueLook(r, useLook); return r; }
-			} catch (e) { lastErr = "" + e; }
-			for (const m of classMethodList(PrefabGen, "SpawnItem", 5)) {
-				try {
-					if (!String(m.parameters[0].type.name).includes("GrabbableItemPrefab")) continue;
-					const r = m.invoke(prefab, pos, rotation, nil, src);
-					if (r && !r.isNull()) { SP.ok++; queueLook(r, useLook); return r; }
-				} catch (e) { lastErr = "" + e; }
-			}
-			for (const m of classMethodList(PrefabGen, "SpawnItem", 4)) {
-				try {
-					const r = m.invoke(prefab, pos, rotation, nil);
-					if (r && !r.isNull()) { SP.ok++; queueLook(r, useLook); return r; }
-				} catch (e) { lastErr = "" + e; }
-			}
-		}
-
-		for (const n of itemNameVariants(id)) {
-			try {                                                     // async string path (void return)
-				PrefabGen.method("SpawnItemAsync", 5)
-					.overload("System.String", "UnityEngine.Vector3", "UnityEngine.Quaternion", "Fusion.NetworkObjectSpawnDelegate", "AnimalCompany.ItemSpawnSource")
+					.overload("System.String", "UnityEngine.Vector3", "UnityEngine.Quaternion", "Fusion.NetworkRunner.OnBeforeSpawned", "AnimalCompany.ItemSpawnSource")
 					.invoke(Il2Cpp.string(n), pos, rotation, nil, src);
-				SP.ok++; queueLook(null, useLook, pos);
-				return true;
-			} catch (e) { lastErr = "" + e; }
-			for (const m of classMethodList(PrefabGen, "SpawnItemAsync", 5)) {
-				try {
-					if (!String(m.parameters[0].type.name).endsWith("String")) continue;
-					if (!String(m.parameters[4].type.name).includes("ItemSpawnSource")) continue;
-					m.invoke(Il2Cpp.string(n), pos, rotation, nil, src);
-					SP.ok++; queueLook(null, useLook, pos);
-					return true;
-				} catch (e) { lastErr = "" + e; }
-			}
-			for (const m of classMethodList(PrefabGen, "SpawnItem", 5)) {
-				try {
-					if (!String(m.parameters[0].type.name).endsWith("String")) continue;
-					const r = m.invoke(Il2Cpp.string(n), pos, rotation, nil, src);
-					if (r && !r.isNull()) { SP.ok++; queueLook(r, useLook); return r; }
-				} catch (e) { lastErr = "" + e; }
-			}
-			for (const m of classMethodList(PrefabGen, "SpawnItem", 4)) {
-				try {
-					if (!String(m.parameters[0].type.name).endsWith("String")) continue;
-					const r = m.invoke(Il2Cpp.string(n), pos, rotation, nil);
-					if (r && !r.isNull()) { SP.ok++; queueLook(r, useLook); return r; }
-				} catch (e) { lastErr = "" + e; }
-			}
+				if (r && !r.isNull()) { SP.ok++; queueLook(r, look ?? rolledLook()); return r; }
+			} catch { }
+			try {
+				const r = PrefabGen.method("SpawnItem", 4).invoke(Il2Cpp.string(n), pos, rotation, nil);
+				if (r && !r.isNull()) { SP.ok++; queueLook(r, look ?? rolledLook()); return r; }
+			} catch (e) { SP.lastError = "" + e; }
 		}
-		if (lastErr) SP.lastError = lastErr.slice(0, 140);
 		SP.fail++;
 		return null;
-	}
-	function spawnItem(id: any, pos: any, rot: any = null, look: any = null): any {
-		return spawnItemNow(id, pos, rot, look);
 	}
 
 	// A world prefab (NetworkPrefabSheet entry) through Fusion, so every client sees it.
 	function netPrefabObj(name: string): any {
-		if (!name) return null;
-		const cached = SP.prefabCache.get(name);
-		if (cached) {
-			try { if (!cached.isNull()) return cached; } catch { }
+		if (SP.prefabCache.has(name)) {
+			const c = SP.prefabCache.get(name);
+			if (c && !c.isNull()) return c;
 			SP.prefabCache.delete(name);
 		}
 		// 1) the prefab sheet, which is what the game itself spawns from
@@ -3094,40 +2894,29 @@ Il2Cpp.perform(() => {
 			const sheet = acClass("AnimalCompany.NetworkPrefabSheet");
 			const refs = sheet.method("get_globalRefs").invoke();
 			if (refs && !refs.isNull()) {
-				try {
-					const no = refs.field(name).value;
-					if (no && !no.isNull()) { SP.prefabCache.set(name, no); return no; }
-				} catch { }
+				const no = refs.field(name).value;
+				if (no && !no.isNull()) { SP.prefabCache.set(name, no); return no; }
 			}
 		} catch { }
-		// 2) the runner's prefab table: exact tail first, then the best substring match
+		// 2) the runner's prefab table, exact name first
 		const run = fusRunner();
 		if (!run) return null;
 		try {
 			const src = run.field("_config").value.field("PrefabTable").value.field("_sources").value;
 			const count = src.method("get_Count").invoke() as number;
-			const want = String(name).toLowerCase();
-			let loose: any = null, looseScore = 0;
+			let loose: any = null;
 			for (let i = 0; i < count; i++) {
 				try {
 					const s = src.method("get_Item").invoke(i);
 					const desc = String(s.method("get_Description").invoke());
-					const low = desc.toLowerCase();
 					const tail = desc.split(" ").pop() ?? desc;
-					const tailName = tail.split("/").pop() ?? tail;
-					if (tail === name || tailName === name || low.endsWith("/" + want) || low.endsWith("/" + want + ".prefab") || low.endsWith(" " + want)) {
+					if (tail === name || desc.endsWith("/" + name) || desc.endsWith("/" + name + ".prefab")) {
 						const no = s.method("WaitForResult").invoke();
 						if (no && !no.isNull()) { SP.prefabCache.set(name, no); return no; }
 					}
-					if (want.length >= 4) {
-						const at = low.indexOf(want);
-						if (at >= 0) {
-							const score = want.length / Math.max(1, low.length);
-							if (score > looseScore) {
-								const no = s.method("WaitForResult").invoke();
-								if (no && !no.isNull()) { loose = no; looseScore = score; }
-							}
-						}
+					if (!loose && desc.toLowerCase().includes(name.toLowerCase())) {
+						const no = s.method("WaitForResult").invoke();
+						if (no && !no.isNull()) loose = no;
 					}
 				} catch { }
 			}
@@ -3156,7 +2945,7 @@ Il2Cpp.perform(() => {
 		}
 		return v;
 	}
-	function netSpawn(name: string, pos: any, rot: any = null, look: any = null): any {
+	function netSpawn(name: string, pos: any, rot: any): any {
 		if (!spawnBudget()) return null;
 		const run = fusRunner();
 		const no = netPrefabObj(name);
@@ -3165,27 +2954,20 @@ Il2Cpp.perform(() => {
 			let spawnM: any = null;
 			for (const ov of run.method("Spawn").overloads()) {
 				const p = ov.parameters;
-				if (ov.isGeneric || !p || p.length !== 6) continue;
-				if (!String(p[0].type.name).includes("NetworkObject")) continue;
+				if (ov.isGeneric || p.length !== 6) continue;
+				if (!String(p[0].type.name).includes("Fusion.NetworkObject")) continue;
 				if (!String(p[1].type.name).includes("Vector3")) continue;
-				if (!String(p[2].type.name).includes("Quaternion")) continue;
 				spawnM = ov; break;
 			}
-			if (!spawnM) { SP.lastError = "netSpawn: no 6-arg Spawn overload"; SP.fail++; return null; }
+			if (!spawnM) return null;
 			const pa = nullableOf(spawnM.parameters[1].type, flatValue(spawnM.parameters[1].type, pos), true);
 			const ra = nullableOf(spawnM.parameters[2].type, flatValue(spawnM.parameters[2].type, rot ?? identityAC), true);
 			const aa = nullableOf(spawnM.parameters[3].type, 0, false);
 			const oa = spawnM.parameters[4].type.class.isValueType ? zeroOf(spawnM.parameters[4].type) : nullRef();
 			const r = spawnM.bind(run).invoke(no, pa, ra, aa, oa, 0);
-			if (r && !r.isNull()) {
-				SP.ok++;
-				const use = look ?? rolledLook();
-				if (!lookEmpty(use)) queueLook(r, use);
-				return r;
-			}
-		} catch (e) { SP.lastError = "netSpawn: " + e; SP.fail++; return null; }
-		SP.fail++;
-		return null;
+			if (r && !r.isNull()) SP.ok++;
+			return r;
+		} catch (e) { SP.lastError = "" + e; SP.fail++; return null; }
 	}
 
 	/* ── mobs ─────────────────────────────────────────────────────────────
@@ -3217,44 +2999,8 @@ Il2Cpp.perform(() => {
 	let validatorOpen = false;
 	function mobValidatorBypass(): void {
 		if (validatorOpen) return;
-		validatorOpen = true;
-		try {
-			const cls = acClass("AnimalCompany.MobSpawnValidator");
-			if (!cls) return;
-			for (const m of classMethodList(cls, "IsMobAllowed", 1)) {
-				try { m.implementation = () => true; } catch { }
-			}
-			try { cls.method("IsMobAllowed", 1).implementation = () => true; } catch { }
-		} catch { /* class renamed between builds; the enum path still works */ }
-	}
-	let mobNetDelegate: any = undefined;
-	function mobSpawnDelegate(): any {
-		if (mobNetDelegate !== undefined) return mobNetDelegate;
-		mobNetDelegate = null;
-		try {
-			const cls = Il2Cpp.domain.assembly("Fusion.Runtime").image.class("Fusion.NetworkObjectSpawnDelegate");
-			const ref = cls.alloc();
-			mobNetDelegate = (Il2Cpp.reference ? Il2Cpp.reference(ref) : null) ?? ref;
-		} catch { mobNetDelegate = null; }
-		return mobNetDelegate;
-	}
-	let mobBeforeDelegate: any = undefined;
-	function mobBeforeSpawned(): any {
-		if (mobBeforeDelegate !== undefined) return mobBeforeDelegate;
-		mobBeforeDelegate = null;
-		try {
-			const runnerCls = Il2Cpp.domain.assembly("Fusion.Runtime").image.class("Fusion.NetworkRunner");
-			const cbCls = runnerCls && runnerCls.tryNested ? runnerCls.tryNested("OnBeforeSpawned") : null;
-			if (!cbCls || typeof Il2Cpp.delegate !== "function") return null;
-			const validator = acClass("AnimalCompany.MobSpawnValidator");
-			mobBeforeDelegate = Il2Cpp.delegate(cbCls, (_runner: any, no: any) => {
-				try {
-					if (!validator || !no) return;
-					validator.method("AddAllowMob", 1).invoke(no.method("get_Id").invoke());
-				} catch { }
-			});
-		} catch { mobBeforeDelegate = null; }
-		return mobBeforeDelegate;
+		try { acClass("AnimalCompany.MobSpawnValidator").method("IsMobAllowed", 1).implementation = () => true; validatorOpen = true; }
+		catch { /* class renamed between builds; the enum path still works */ }
 	}
 	function mobEnum(name: string): any {
 		try {
@@ -3265,73 +3011,29 @@ Il2Cpp.perform(() => {
 		} catch { }
 		return null;
 	}
-	function mobPrefabName(entry: { name: string; id: number }): string | null {
-		try {
-			const util = acClass("AnimalCompany.MobDataUtility");
-			if (!util) return null;
-			try {
-				const r = util.method("GetMobPrefabName", 1).invoke(entry.id);
-				const s = String(r?.content ?? r ?? "");
-				if (s && s !== "null" && s !== "?") return s;
-			} catch { }
-			try {
-				const r = util.method("GetMobPrefabName", 0).invoke();
-				const s = String(r?.content ?? r ?? "");
-				if (s && s !== "null" && s !== "?") return s;
-			} catch { }
-		} catch { }
-		return null;
-	}
-	function spawnMobNow(entry: { name: string; id: number }, pos: any, rot: any = null, look: any = null): any {
+	function spawnMobAt(entry: { name: string; id: number }, pos: any, rot: any = null): any {
 		if (!PrefabGen || !pos) return null;
-		if (!spawnBudget()) return null;
 		mobValidatorBypass();
 		const rotation = rot ?? identityAC;
-		const useLook = look ?? rolledLook();
-		const track = (r: any): any => {
-			if (r && !r.isNull()) {
-				MOBSTATE.tracked.push({ name: entry.name, id: entry.id, obj: r, pos, rot: rotation, at: timeNow() });
-				if (!lookEmpty(useLook)) queueLook(r, useLook);
-				SP.ok++;
-			}
-			return r;
-		};
 		const ev = mobEnum(entry.name);
 		if (ev !== null) {
-			const del = mobSpawnDelegate() ?? nullRef();
-			for (const m of classMethodList(PrefabGen, "SpawnMob", 5)) {
+			for (const argc of [5, 4]) {
 				try {
-					const r = m.invoke(ev, pos, rotation, del, Il2Cpp.string("mod"));
-					if (r && !r.isNull()) return track(r);
-				} catch (e) { SP.lastError = "mob " + entry.name + ": " + e; }
-			}
-			try {
-				const r = PrefabGen.method("SpawnMob", 5).invoke(ev, pos, rotation, del, Il2Cpp.string("mod"));
-				if (r && !r.isNull()) return track(r);
-			} catch (e) { SP.lastError = "mob " + entry.name + ": " + e; }
-			for (const m of classMethodList(PrefabGen, "SpawnMob", 4)) {
-				try {
-					const r = m.invoke(ev, pos, rotation, del);
-					if (r && !r.isNull()) return track(r);
+					const m = PrefabGen.method("SpawnMob", argc);
+					const r = argc === 5
+						? m.invoke(ev, pos, rotation, nullRef(), Il2Cpp.string("mod"))
+						: m.invoke(ev, pos, rotation, nullRef());
+					if (r && !r.isNull()) {
+						MOBSTATE.tracked.push({ name: entry.name, id: entry.id, obj: r, pos, rot: rotation, at: timeNow() });
+						SP.ok++;
+						return r;
+					}
 				} catch (e) { SP.lastError = "mob " + entry.name + ": " + e; }
 			}
 		}
-		const names: string[] = [];
-		const pname = mobPrefabName(entry);
-		if (pname) names.push(pname);
-		names.push(entry.name, "mob_prefab/" + entry.name, "mob_" + entry.name, entry.name + "Controller", "Mob" + entry.name);
-		for (const n of names) {
-			const r = netSpawn(n, pos, rotation, useLook);
-			if (r && !r.isNull()) {
-				MOBSTATE.tracked.push({ name: entry.name, id: entry.id, obj: r, pos, rot: rotation, at: timeNow() });
-				return r;
-			}
-		}
-		SP.fail++;
-		return null;
-	}
-	function spawnMobAt(entry: { name: string; id: number }, pos: any, rot: any = null, look: any = null): any {
-		return spawnMobNow(entry, pos, rot, look);
+		const r = netSpawn("mob_prefab/" + entry.name, pos, rotation) ?? netSpawn(entry.name, pos, rotation);
+		if (r) MOBSTATE.tracked.push({ name: entry.name, id: entry.id, obj: r, pos, rot: rotation, at: timeNow() });
+		return r;
 	}
 
 	/* ── platforms (ac.ts threw "Function not implemented" here) ─────────── */
@@ -3370,7 +3072,6 @@ Il2Cpp.perform(() => {
 		server: ref(true),
 		monitor: ref(true),
 		echo: ref(false),
-		loop: ref(false),
 		cache: new Map<string, any>(),
 		status: "" as string,
 		scanned: false,
@@ -3409,12 +3110,10 @@ Il2Cpp.perform(() => {
 			return SB.status;
 		}
 	}
-	// The managed array owns the bytes; keep a reference to it alive (returned
-	// as `keep`) rather than freeing anything - freeing GC memory was a crash.
-	function readBytes(path: string): { ptr: any; len: number; keep: any } | null {
+	function readBytes(path: string): { ptr: any; len: number } | null {
 		try {
-			const FileCls = Il2Cpp.corlib.class("System.IO.File");
-			const arr = FileCls.method("ReadAllBytes", 1).invoke(Il2Cpp.string(path));
+			const File = Il2Cpp.corlib.class("System.IO.File");
+			const arr = File.method("ReadAllBytes", 1).invoke(Il2Cpp.string(path));
 			if (!arr) return null;
 			const len = arr.length as number;
 			if (!len) return null;
@@ -3424,41 +3123,27 @@ Il2Cpp.perform(() => {
 				// array header: klass(ptr) + monitor(ptr) + bounds(ptr) + max_length(ptr)
 				base = arr.handle.add(Process.pointerSize * 4);
 			}
-			return { ptr: base, len, keep: arr };
+			return { ptr: base, len };
 		} catch (e) { SB.status = "read failed: " + e; return null; }
 	}
-	// RIFF/WAVE → interleaved float samples. PCM 8/16/24/32, float32,
-	// WAVE_FORMAT_EXTENSIBLE and any channel count.
+	// RIFF/WAVE → interleaved float samples. Handles PCM 8/16/24/32 and float32.
 	function decodeWav(ptr: any, len: number): { rate: number; channels: number; data: Float32Array } | null {
 		try {
 			const bytes = new Uint8Array(ptr.readByteArray(len) as ArrayBuffer);
-			if (bytes.length < 12) return null;
 			const dv = new DataView(bytes.buffer);
 			const tag = (o: number) => String.fromCharCode(bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]);
 			if (tag(0) !== "RIFF" || tag(8) !== "WAVE") return null;
-			const readFmt = (o: number, size: number): any => {
-				if (size < 16) return null;
-				const f: any = {
-					format: dv.getUint16(o + 8, true),
-					channels: dv.getUint16(o + 10, true),
-					rate: dv.getUint32(o + 12, true),
-					bits: dv.getUint16(o + 22, true),
-				};
-				if (f.format === 0xFFFE && size >= 40) {
-					// extensible: valid bits at +26, the real format tag is the first 2 bytes of the GUID at +32
-					const valid = dv.getUint16(o + 26, true);
-					if (valid) f.bits = valid;
-					f.format = dv.getUint16(o + 32, true) === 3 ? 3 : 1;
-				}
-				if (f.format !== 1 && f.format !== 3) return null;      // only PCM and IEEE float
-				if (!f.channels || f.channels > 8 || !f.rate) return null;
-				return f;
-			};
 			let o = 12, fmt: any = null, dataOff = -1, dataLen = 0;
 			while (o + 8 <= bytes.length) {
 				const id = tag(o), size = dv.getUint32(o + 4, true);
-				if (id === "fmt ") fmt = readFmt(o, size);
-				else if (id === "data") { dataOff = o + 8; dataLen = size; break; }
+				if (id === "fmt ") {
+					fmt = {
+						format: dv.getUint16(o + 8, true),
+						channels: dv.getUint16(o + 10, true),
+						rate: dv.getUint32(o + 12, true),
+						bits: dv.getUint16(o + 22, true),
+					};
+				} else if (id === "data") { dataOff = o + 8; dataLen = size; break; }
 				o += 8 + size + (size & 1);
 			}
 			if (!fmt || dataOff < 0) return null;
@@ -3467,7 +3152,6 @@ Il2Cpp.perform(() => {
 			const bytesPer = bits >> 3;
 			if (bytesPer < 1) { SB.status = "unsupported wav bit depth: " + bits; return null; }
 			const frames = Math.floor(dataLen / (bytesPer * ch));
-			if (!frames) return null;
 			const out = new Float32Array(frames * ch);
 			for (let f = 0; f < frames; f++) {
 				for (let c = 0; c < ch; c++) {
@@ -3496,6 +3180,7 @@ Il2Cpp.perform(() => {
 		const raw = readBytes(path);
 		if (!raw) return null;
 		const wav = decodeWav(raw.ptr, raw.len);
+		try { Il2Cpp.free(raw.ptr); } catch { }              // the bytes are copied into the clip; free them
 		if (!wav || !wav.data.length) { SB.status = "not a readable .wav: " + path; return null; }
 		try {
 			const frames = Math.floor(wav.data.length / wav.channels);
@@ -3524,7 +3209,6 @@ Il2Cpp.perform(() => {
 		if (!rec) return;
 		try { rec.method("set_SourceType", 1).invoke(0); } catch { }
 		try { rec.method("set_AudioClip", 1).invoke(null); } catch { }
-		try { rec.method("set_LoopAudioClip", 1).invoke(false); } catch { }
 		try { rec.method("set_DebugEchoMode", 1).invoke(!!SB.echo.v); } catch { }
 		try { rec.method("RestartRecording", 0).invoke(); } catch { }
 	}
@@ -3563,11 +3247,10 @@ Il2Cpp.perform(() => {
 			try {
 				rec.method("set_SourceType", 1).invoke(1);         // 1 = AudioClip
 				rec.method("set_AudioClip", 1).invoke(clip);
-				try { rec.method("set_LoopAudioClip", 1).invoke(!!SB.loop.v); } catch { }
 				rec.method("set_DebugEchoMode", 1).invoke(!!SB.echo.v);
 				rec.method("RestartRecording", 0).invoke();
-				SB.restoreAt = SB.loop.v ? 0 : Date.now() + Math.max(200, length * 1000) + 250;
-				SB.status = "playing to the room: " + file.split("/").pop() + (SB.loop.v ? " (loop)" : "");
+				SB.restoreAt = Date.now() + Math.max(200, length * 1000) + 250;
+				SB.status = "playing to the room: " + file.split("/").pop();
 			} catch (e) {
 				SB.status = "voice push failed: " + e;
 			} finally {
@@ -3867,30 +3550,16 @@ Il2Cpp.perform(() => {
 		if (RPC.guard.v) {
 			ui.indent(12);
 			ui.checkbox("block forced teleport", RPC.blockTeleport, "");
-			ui.checkbox("block forced scale / buff / stun", RPC.blockBuff, "");
+			ui.checkbox("block forced scale / buff", RPC.blockBuff, "");
 			ui.checkbox("block forced colour", RPC.blockColour, "");
 			ui.checkbox("block jelly effect", RPC.blockJelly, "");
-			ui.checkbox("block knockback / force", RPC.blockForce, "");
-			ui.checkbox("block hit / damage", RPC.blockHit, "");
 			ui.checkbox("block money changes", RPC.blockMoney, "also blocks legit gifts");
-			ui.checkbox("block name changes", RPC.blockName, "");
-			ui.checkbox("block item RPCs", RPC.blockItem, "");
 			ui.unindent(12);
 		}
-		ui.text("blocked so far: " + RPC.blocked + "  |  armed: " + RPC.armed.length, [0.7, 0.9, 0.7, 1]);
+		ui.text("blocked so far: " + RPC.blocked, [0.7, 0.9, 0.7, 1]);
 		ui.separator();
-		ui.text("RPC mods (outgoing)", [1, 0.8, 0.8, 1]);
-		if (ui.button("TP all to me")) {
-			const c = posOfT(headTAC());
-			if (c) notify("tp all: " + rpcAll((p) => p.method("RPC_Teleport").invoke(v3(c[0] + (Math.random() - 0.5), c[1] + 1.2, c[2] + (Math.random() - 0.5)))));
-		}
-		if (ui.button("Give all 1M nuts")) notify("money all: " + rpcAll((p) => p.method("RPC_AddPlayerMoney").invoke(1000000)));
-		if (ui.button("Jelly all")) notify("jelly all: " + rpcAll((p) => p.method("RPC_SetJellyEffect").invoke(5, 5)));
-		if (ui.button("Stun all")) notify("buff all: " + rpcAll((p) => p.method("RPC_ApplyBuff").invoke(1)));
-		ui.sameLine(); if (ui.button("Void all")) notify("void all: " + rpcAll((p) => p.method("RPC_Teleport").invoke(v3(0, -9999999, 0))));
-		ui.separator();
-		ui.text("lag gun and crash gun", [1, 0.8, 0.8, 1]);
-		ui.text("both fire while you hold right grip and aim at a player", [0.6, 0.6, 0.6, 1]);
+		ui.text("outgoing: lag and crash", [1, 0.8, 0.8, 1]);
+		ui.text("both only fire while you hold grip and aim at a player", [0.6, 0.6, 0.6, 1]);
 		if (ui.sliderInt("lag shoves per tick", HEAVY.lagBurst, 2, 40)) { }
 		if (ui.sliderFloat("lag interval (s)", HEAVY.lagRate, 0.1, 2)) { }
 		if (ui.sliderInt("crash objects", HEAVY.crashBurst, 10, 200)) { }
@@ -3899,278 +3568,41 @@ Il2Cpp.perform(() => {
 		if (ui.button("crash whoever I aim at")) { const p = gunPlayer(); if (p) crashGun(p); else notify("no one under the crosshair"); }
 	}
 
-	/* ── chat commands ────────────────────────────────────────────────────
-	   typed on the in-menu keyboard, or said in game chat with a . ! or /
-	   prefix (chat senders are hooked when a chat class matches).
-	     spawn <item> [xN] [scale S]   - spawn an item (any item id or words)
-	     scale <n> / hue <n> / sat <n> - fixed look for spawns
-	     rand on|off                   - random hue / sat / scale per spawn
-	     bot add [name] | clear | follow | orbit | freeze | idle | tp
-	     bot scale <n> | say <name> | item <item> | list
-	     fly on|off | stick on|off | esp on|off | invisible on|off
-	     sound <clip> | stop | speed <n> | noclip | help
-	   ─────────────────────────────────────────────────────────────────── */
-
-	const CMD = { text: "", history: [] as string[], last: "", chat: "", hooked: false };
-
-	function findItemByName(q: string): string | null {
-		const raw = String(q ?? "").trim().toLowerCase().replace(/\s+/g, "_").replace(/^item_prefab\//, "");
-		if (!raw) return null;
-		const tries = [raw, "item_" + raw, raw.replace(/^item_/, "")];
-		for (const t of tries) for (const it of ITEMS) if (it.toLowerCase() === t) return it;
-		for (const t of tries) for (const it of ITEMS) if (it.toLowerCase().indexOf(t) >= 0) return it;
-		for (const t of tries) if (findItemPrefab(t)) return t;
-		return null;
-	}
-	function runCommand(input: string): string {
-		const src = String(input ?? "").trim();
-		if (!src) return "empty command";
-		const words = src.replace(/^[.!\/]/, "").trim().split(/\s+/);
-		const cmd = (words.shift() ?? "").toLowerCase();
-		const rest = words.join(" ");
-		let out = "";
-		try {
-			if (cmd === "help" || cmd === "?") {
-				out = "spawn <item> [xN] [scale S] | scale <n> | hue <n> | sat <n> | rand on/off | bot add|clear|follow|orbit|freeze|idle|tp|scale <n>|say <name>|item <item>|list | fly on/off | stick on/off | esp on/off | invisible on/off | sound <clip> | stop | speed <n> | noclip";
-			} else if (cmd === "spawn" || cmd === "s" || cmd === "item") {
-				const toks = rest.split(/\s+/).filter(Boolean);
-				let count = 1, scaleN: number | null = null;
-				for (let i = toks.length - 1; i >= 0; i--) {
-					const m = /^x(\d+)$/i.exec(toks[i]);
-					if (m) { count = Math.max(1, Math.min(200, parseInt(m[1], 10))); toks.splice(i, 1); continue; }
-					const sc = /^scale[:=]?(-?\d+(?:\.\d+)?)$/i.exec(toks[i]);
-					if (sc) { scaleN = parseFloat(sc[1]); toks.splice(i, 1); }
-				}
-				const item = findItemByName(toks.join(" "));
-				if (!item) { out = "no item matches \"" + rest + "\""; }
-				else {
-					const look = rolledLook();
-					if (scaleN !== null) look.scale = scaleN;
-					const p = posOfT(handT(true)) ?? posOfT(headTAC());
-					if (!p) out = "no position yet";
-					else {
-						for (let i = 0; i < count; i++) {
-							const jook = { hue: look.hue, sat: look.sat, scale: look.scale };
-							SPQ.push({ kind: "item", id: item, pos: v3(p[0] + (Math.random() - 0.5) * 0.25 * count, p[1], p[2] + (Math.random() - 0.5) * 0.25 * count), rot: identityAC, look: jook, tries: 0 });
-						}
-						out = "queued " + count + "x " + item + (scaleN !== null ? " @ scale " + scaleN : "");
-					}
-				}
-			} else if (cmd === "scale") {
-				const n = parseFloat(rest);
-				if (isNaN(n)) out = "scale <n>";
-				else { LOOK.randomScale.v = false; LOOK.useScale.v = true; LOOK.scale.v = Math.round(n); out = "spawn scale = " + n; }
-			} else if (cmd === "hue") {
-				const n = parseFloat(rest);
-				if (isNaN(n)) out = "hue <n>";
-				else { LOOK.randomHue.v = false; LOOK.useHue.v = true; LOOK.hue.v = Math.round(n); out = "spawn hue = " + n; }
-			} else if (cmd === "sat") {
-				const n = parseFloat(rest);
-				if (isNaN(n)) out = "sat <n>";
-				else { LOOK.randomSat.v = false; LOOK.useSat.v = true; LOOK.sat.v = Math.round(n); out = "spawn sat = " + n; }
-			} else if (cmd === "rand" || cmd === "random") {
-				const on = /^(on|1|true|yes)$/i.test(rest);
-				LOOK.randomHue.v = LOOK.randomSat.v = LOOK.randomScale.v = on;
-				if (on) { LOOK.useHue.v = LOOK.useSat.v = LOOK.useScale.v = false; }
-				out = "random colour/scale " + (on ? "on" : "off");
-			} else if (cmd === "bot" || cmd === "bots" || cmd === "clone" || cmd === "clones") {
-				const sub = (words.shift() ?? "").toLowerCase();
-				const arg = words.join(" ");
-				if (sub === "" || sub === "add" || sub === "spawn") {
-					const p = posOfT(headTAC());
-					if (!p) out = "no position";
-					else {
-						const b = botSpawnAt(v3(p[0], p[1] + 0.2, p[2]), null, arg || "");
-						out = b ? "bot " + arg + " spawned" : "bot spawn failed";
-					}
-				} else if (sub === "clear" || sub === "remove") { clearBots(); out = "bots cleared"; }
-				else if (sub === "follow" || sub === "orbit" || sub === "freeze" || sub === "idle") {
-					for (const b of BOTS.list) b.mode = sub;
-					out = "bots: " + sub;
-				} else if (sub === "tp") { out = "tp'd " + botTeleportHere() + " bot(s)"; }
-				else if (sub === "scale") {
-					const n = parseFloat(arg);
-					if (isNaN(n)) out = "bot scale <n>";
-					else { for (const b of BOTS.list) botScale(b, n); out = "bot scale = " + n; }
-				} else if (sub === "say" || sub === "name") {
-					if (!arg) out = "bot say <name>";
-					else { for (const b of BOTS.list) { b.name = arg; botShowName(b); } out = "bot name = " + arg; }
-				} else if (sub === "item") {
-					const item = findItemByName(arg);
-					if (!item) out = "no item matches \"" + arg + "\"";
-					else if (!BOTS.list.length) out = "no bots";
-					else {
-						let made = 0;
-						for (const b of BOTS.list) {
-							const q = posOfT(b.tf);
-							if (q && spawnItemNow(item, v3(q[0], q[1] + 1.0, q[2]))) made++;
-						}
-						out = "bots spawned " + made + "x " + item;
-					}
-				} else if (sub === "list") { out = BOTS.list.length + " bots (" + BOTS.list.map((b) => b.name).join(", ") + ")"; }
-				else out = "bot add|clear|follow|orbit|freeze|idle|tp|scale <n>|say <name>|item <item>|list";
-			} else if (cmd === "fly") {
-				const want = !/\b(off|0|false|no)\b/i.test(rest);
-				if (/stick/i.test(rest)) { FLY.stick.v = want; out = "joystick fly " + (want ? "on" : "off"); }
-				else { AC.fly.v = want; if (!want && FLY.on) { FLY.on = false; flyGuard(false); } out = "fly " + (want ? "on" : "off"); }
-			} else if (cmd === "stick") {
-				const on = /^(on|1|true|yes)$/i.test(rest);
-				FLY.stick.v = on; out = "joystick fly " + (on ? "on" : "off");
-			} else if (cmd === "esp") {
-				const on = /^(on|1|true|yes)$/i.test(rest);
-				ESP.on.v = on; out = "esp " + (on ? "on" : "off");
-			} else if (cmd === "invisible" || cmd === "invis") {
-				const on = /^(on|1|true|yes)$/i.test(rest);
-				INVIS.on.v = on; out = "invisible " + (on ? "on" : "off");
-			} else if (cmd === "speed") {
-				const n = parseFloat(rest);
-				if (isNaN(n)) out = "speed <n>";
-				else {
-					FLY.speed.v = Math.max(2, Math.min(40, n));
-					FCAM.speed.v = Math.max(1, Math.min(30, n));
-					out = "speed = " + n;
-				}
-			} else if (cmd === "sound" || cmd === "play") {
-				if (!SB.files.length) sbRefresh();
-				const want = rest.toLowerCase();
-				if (!want) { out = sbPlay(); }
-				else {
-					let idx = -1;
-					for (let i = 0; i < SB.files.length; i++) if (SB.files[i].toLowerCase().indexOf(want) >= 0) { idx = i; break; }
-					if (idx < 0) out = "no clip matches \"" + rest + "\"";
-					else { SB.index = idx; out = sbPlay(SB.files[idx]); }
-				}
-			} else if (cmd === "stop") { sbStop(); out = "soundboard stopped"; }
-			else if (cmd === "noclip") { AC.noclip.v = !AC.noclip.v; out = "noclip " + (AC.noclip.v ? "on" : "off"); }
-			else out = "unknown command \"" + cmd + "\" - try help";
-		} catch (e) { out = "command error: " + e; }
-		CMD.last = out;
-		CMD.history.push(src);
-		if (CMD.history.length > 12) CMD.history.shift();
-		notify("cmd: " + out);
-		return out;
-	}
-	function hookChat(): string {
-		if (CMD.hooked) return CMD.chat;
-		CMD.hooked = true;
-		const found: string[] = [];
-		if (!acImg) return "";
-		try {
-			const classes: any[] = [];
-			for (const k of acImg.classes) {
-				try { const n = String(k.name); if (/chat/i.test(n)) classes.push(k); } catch { }
-			}
-			for (const k of classes) {
-				for (const m of k.methods) {
-					try {
-						const mn = String(m.name);
-						if (m.isStatic || m.isAbstract) continue;
-						if (!/send|chat|message|say|talk/i.test(mn)) continue;
-						const ps = m.parameters;
-						if (!ps || ps.length < 1) continue;
-						let strAt = -1;
-						for (let i = 0; i < ps.length; i++) if (String(ps[i].type.name).endsWith("String")) { strAt = i; break; }
-						if (strAt < 0) continue;
-						const label = k.name + "." + mn + "/" + ps.length;
-						m.implementation = function (this: any, ...args: any[]) {
-							try {
-								const a = args[strAt];
-								const s = a && a.content !== undefined ? String(a.content) : (typeof a === "string" ? a : "");
-								if (s && /^[.!\/]/.test(s.trim())) runCommand(s);
-							} catch { }
-							try { return m.invokeRaw(this, ...args); } catch { }
-							try { return m.invokeRaw(this, args); } catch { }
-							return undefined;
-						};
-						if (found.indexOf(label) < 0) found.push(label);
-					} catch { }
-				}
-			}
-		} catch { }
-		CMD.chat = found.join(", ");
-		if (found.length) acLog("chat commands hooked: " + CMD.chat);
-		return CMD.chat;
-	}
-	const KEYS = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z",
-		"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "_", "-", "."];
-	let BOT_SCALE: { v: number } = ref(1);
-	let SPAWN_COUNT: { v: number } = ref(1);
-
-	function tabKeyboard(ui: any): void {
-		ui.text("command: " + (CMD.text || "(type below)"), [1, 0.9, 0.7, 1]);
-		if (ui.button("run")) { runCommand(CMD.text); CMD.text = ""; }
-		ui.sameLine(); if (ui.button("back")) { CMD.text = CMD.text.slice(0, -1); }
-		ui.sameLine(); if (ui.button("space")) { if (CMD.text.length < 90) CMD.text += " "; }
-		ui.sameLine(); if (ui.button("clear")) { CMD.text = ""; }
+	function tabClones(ui: any): void {
+		ui.text("clones spawn as real networked players, so the room sees them", [0.7, 0.85, 1, 1]);
+		ui.text("alive: " + cloneCount(), [1, 0.9, 0.7, 1]);
 		ui.separator();
-		for (let i = 0; i < KEYS.length; i++) {
-			if (i % 13 !== 0) ui.sameLine();
-			if (ui.button(KEYS[i], 30)) { if (CMD.text.length < 90) CMD.text += KEYS[i]; }
-		}
-		ui.separator();
-		if (ui.button("spawn item_apple")) { runCommand("spawn item_apple"); }
-		ui.sameLine(); if (ui.button("bot add")) { runCommand("bot add"); }
-		ui.sameLine(); if (ui.button("bot follow")) { runCommand("bot follow"); }
-		ui.sameLine(); if (ui.button("bot clear")) { runCommand("bot clear"); }
-		ui.text("last: " + (CMD.last || "-"), [0.7, 0.9, 0.7, 1]);
-		if (CMD.chat) ui.text("chat hooked: " + CMD.chat, [0.6, 0.6, 0.6, 1]);
-		else ui.text("chat hook: none found - use this keyboard", [0.6, 0.6, 0.6, 1]);
-	}
-
-	function tabBots(ui: any): void {
-		ui.text("bots are real networked players (Fusion spawn), the room sees them", [0.7, 0.85, 1, 1]);
-		ui.text("alive: " + botCount(), [1, 0.9, 0.7, 1]);
-		ui.separator();
-		if (ui.button("bot add (at me)")) { const c = posOfT(headTAC()); if (c) botSpawnAt(v3(c[0], c[1] + 0.2, c[2])); }
+		if (ui.button("spawn 1 at my feet")) { if (cloneAt(posOfT(headTAC()))) notify("clone up"); }
 		if (ui.button("ring of 8")) spawnCloneRing(8, 2.5);
 		ui.sameLine(); if (ui.button("line of 20")) spawnCloneLine(20, 1.2);
 		if (ui.button("ring of 20")) spawnCloneRing(20, 4);
 		ui.separator();
-		ui.text("behaviour (all bots)", [0.9, 0.9, 1, 1]);
-		if (ui.button("follow")) for (const b of BOTS.list) b.mode = "follow";
-		ui.sameLine(); if (ui.button("orbit")) for (const b of BOTS.list) b.mode = "orbit";
-		ui.sameLine(); if (ui.button("freeze")) for (const b of BOTS.list) b.mode = "freeze";
-		ui.sameLine(); if (ui.button("idle")) for (const b of BOTS.list) b.mode = "idle";
-		if (ui.button("tp bots to me")) notify("tp'd " + botTeleportHere());
-		if (ui.sliderFloat("bot scale", BOT_SCALE, 0.2, 3)) { for (const b of BOTS.list) botScale(b, BOT_SCALE.v); }
-		if (ui.button("clear bots")) clearBots();
+		ui.checkbox("orbit clones around me", CLONES.orbit, "30 Hz position drive");
+		ui.checkbox("clones follow my position", CLONES.follow, "all of them, on top of each other");
+		if (ui.button("clear clones")) clearClones();
 		ui.separator();
-		ui.text("commands (also in game chat with . prefix)", [0.9, 0.9, 1, 1]);
-		tabKeyboard(ui);
-		ui.separator();
-		ui.text("a bot count over ~20 will cost you frames, that is the", [0.6, 0.6, 0.6, 1]);
+		ui.text("a clone count over ~30 will cost you frames, that is the", [0.6, 0.6, 0.6, 1]);
 		ui.text("game rendering them, not this mod", [0.6, 0.6, 0.6, 1]);
 	}
-	function tabClones(ui: any): void { tabBots(ui); }
 
 	function tabSpawn(ui: any): void {
-		ui.text("spawning", [1, 0.85, 0.6, 1]);
-		ui.text("item: " + currentItem() + "   count " + SPAWN_COUNT.v, [1, 0.85, 0.6, 1]);
+		ui.text("item: " + currentItem(), [1, 0.85, 0.6, 1]);
 		ui.sameLine(); if (ui.button("-##item")) cycleItem(-1); ui.sameLine(); if (ui.button("+##item")) cycleItem(1);
 		ui.sameLine(); if (ui.button("spawn at hand")) spawnItem(currentItem(), posOfT(handT(true)), get3(handT(true), "get_rotation"));
-		if (ui.button("spawn at feet")) { const c = posOfT(headTAC()); if (c) spawnItem(currentItem(), v3(c[0], c[1], c[2])); }
-		if (ui.sliderInt("count", SPAWN_COUNT, 1, 50)) { }
-		if (ui.button("spawn N in front")) {
-			const c = posOfT(headTAC());
-			if (c) {
-				const n = Math.max(1, Math.min(50, SPAWN_COUNT.v));
-				for (let i = 0; i < n; i++) queueSpawn("item", currentItem(), v3(c[0] + (Math.random() - 0.5) * 1.5, c[1] + 0.5, c[2] + (Math.random() - 0.5) * 1.5));
-				notify("queued " + n + "x " + currentItem());
-			}
-		}
+
 		if (ui.combo("Item", ITEMS_INDEX, ITEMS)) { AC.itemIndex = ITEMS_INDEX.v; }
-		ui.text("look: " + lookSummary(), [0.8, 0.8, 1, 1]);
+
 		ui.separator();
 		ui.text("prefab: " + (prefabName() || "(sheet empty)"), [0.7, 0.85, 1, 1]);
 		ui.sameLine(); if (ui.button("-##pf")) cyclePrefab(-1); ui.sameLine(); if (ui.button("+##pf")) cyclePrefab(1);
 		ui.sameLine(); if (ui.button("spawn here")) netSpawn(prefabName(), posOfT(headTAC()), identityAC);
-		if (ui.button("prefab ring of 8")) prefabRing(8, 2.5);
-		ui.sameLine(); if (ui.button("mob ring of 6")) mobRing(6, 2.5);
+
 		ui.separator();
 		ui.text("mob: " + currentMob().name + "  (id " + currentMob().id + ")", [1, 0.75, 0.8, 1]);
 		ui.sameLine(); if (ui.button("-##mob")) cycleMob(-1); ui.sameLine(); if (ui.button("+##mob")) cycleMob(1);
 		ui.sameLine(); if (ui.button("spawn")) spawnMobAt(currentMob(), posOfT(handT(true)));
 		if (ui.combo("Mob", MOB_INDEX, MOBS.map((m) => m.name))) AC.mobIndex = MOB_INDEX.v;
+
 		ui.separator();
 		if (ui.collapsingHeader("spread", false)) {
 			ui.indent(12);
@@ -4179,7 +3611,6 @@ Il2Cpp.perform(() => {
 			if (ui.button("sphere of 48")) sphereSpawn(48, 2.4);
 			ui.sameLine(); if (ui.button("4x4 above head")) gridSpawn(4, 4, 0.5, 2.0);
 			if (ui.button("rain 24 from 12m up")) rainSpawn(24, 12);
-			ui.text("spreads queue, 4 spawns a frame - nothing gets dropped", [0.6, 0.6, 0.6, 1]);
 			ui.unindent(12);
 		}
 		if (ui.collapsingHeader("guns", false)) {
@@ -4191,7 +3622,7 @@ Il2Cpp.perform(() => {
 			ui.checkbox("Spiral of the selected prefab", AC.spiral, "a tower, once");
 			ui.unindent(12);
 		}
-		ui.text("room: " + SP.ok + " spawned, " + SP.fail + " failed, " + SPQ.length + " queued", [0.7, 0.7, 0.7, 1]);
+		ui.text("hand / room: " + SP.ok + " spawned, " + SP.fail + " failed", [0.7, 0.7, 0.7, 1]);
 		if (SP.lastError) ui.text("last error: " + SP.lastError.slice(0, 90), [1, 0.55, 0.55, 1]);
 	}
 
@@ -4203,79 +3634,58 @@ Il2Cpp.perform(() => {
 		if (!c) return;
 		for (let i = 0; i < n; i++) {
 			const a = (i / n) * Math.PI * 2;
-			queueSpawn("item", currentItem(), v3(c[0] + Math.cos(a) * r, c[1], c[2] + Math.sin(a) * r));
+			spawnItem(currentItem(), v3(c[0] + Math.cos(a) * r, c[1], c[2] + Math.sin(a) * r));
 		}
-		notify("queued " + n + " in a ring");
+		notify("spawned " + n);
 	}
 	function lineSpawn(n: number, gap: number): void {
 		const c = posOfT(headTAC());
 		if (!c) return;
-		for (let i = 0; i < n; i++) queueSpawn("item", currentItem(), v3(c[0] + (i - (n - 1) / 2) * gap, c[1], c[2]));
-		notify("queued " + n + " in a line");
+		for (let i = 0; i < n; i++) spawnItem(currentItem(), v3(c[0] + (i - (n - 1) / 2) * gap, c[1], c[2]));
+		notify("spawned " + n);
 	}
 	function sphereSpawn(n: number, r: number): void {
 		const c = posOfT(headTAC());
 		if (!c) return;
 		for (let i = 0; i < n; i++) {
 			const phi = Math.acos(1 - 2 * (i + 0.5) / n), th = Math.PI * (1 + Math.sqrt(5)) * i;
-			queueSpawn("item", currentItem(), v3(c[0] + r * Math.sin(phi) * Math.cos(th), c[1] + r * Math.cos(phi), c[2] + r * Math.sin(phi) * Math.sin(th)));
+			spawnItem(currentItem(), v3(c[0] + r * Math.sin(phi) * Math.cos(th), c[1] + r * Math.cos(phi), c[2] + r * Math.sin(phi) * Math.sin(th)));
 		}
-		notify("queued " + n + " in a sphere");
+		notify("spawned " + n);
 	}
 	function gridSpawn(w: number, h: number, gap: number, up: number): void {
 		const c = posOfT(headTAC());
 		if (!c) return;
 		for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) {
-			queueSpawn("item", currentItem(), v3(c[0] + (x - w / 2) * gap, c[1] + up, c[2] + (y - h / 2) * gap));
+			spawnItem(currentItem(), v3(c[0] + (x - w / 2) * gap, c[1] + up, c[2] + (y - h / 2) * gap));
 		}
-		notify("queued " + (w * h));
+		notify("spawned " + (w * h));
 	}
 	function rainSpawn(n: number, height: number): void {
 		const c = posOfT(headTAC());
 		if (!c) return;
 		for (let i = 0; i < n; i++) {
-			queueSpawn("item", currentItem(), v3(c[0] + (Math.random() - 0.5) * 8, c[1] + height + Math.random() * 6, c[2] + (Math.random() - 0.5) * 8));
+			spawnItem(currentItem(), v3(c[0] + (Math.random() - 0.5) * 8, c[1] + height + Math.random() * 6, c[2] + (Math.random() - 0.5) * 8));
 		}
-		notify("queued " + n + " raining");
-	}
-	function prefabRing(n: number, r: number): void {
-		const c = posOfT(headTAC());
-		if (!c) return;
-		for (let i = 0; i < n; i++) {
-			const a = (i / n) * Math.PI * 2;
-			queueSpawn("prefab", prefabName(), v3(c[0] + Math.cos(a) * r, c[1], c[2] + Math.sin(a) * r), identityAC);
-		}
-		notify("queued " + n + " prefabs in a ring");
-	}
-	function mobRing(n: number, r: number): void {
-		const c = posOfT(headTAC());
-		if (!c) return;
-		for (let i = 0; i < n; i++) {
-			const a = (i / n) * Math.PI * 2;
-			queueSpawn("mob", currentMob(), v3(c[0] + Math.cos(a) * r, c[1], c[2] + Math.sin(a) * r), identityAC);
-		}
-		notify("queued " + n + " mobs in a ring");
+		notify("raining " + n);
 	}
 
 	/* ── mod tabs ────────────────────────────────────────────────────────── */
 
 	function tabMovement(ui: any): void {
 		ui.text("flying", [1, 0.85, 0.6, 1]);
-		if (ui.checkbox("Fly (hold right primary)", AC.fly, "gravity off, velocity driven - you do not fall")) { if (!AC.fly.v && FLY.on) { FLY.on = false; flyGuard(false); } }
-		if (ui.checkbox("Joystick fly", FLY.stick, "left stick flies you, triggers up / down - stays on until unticked")) { if (!FLY.stick.v && FLY.on) { FLY.on = false; flyGuard(false); } }
-		if (ui.checkbox("Hover (no fall when you let go)", FLY.hover, "keep floating until right secondary drops you")) { }
+		if (ui.checkbox("Fly (hold right primary)", AC.fly, "steers with the sticks, no gravity")) { if (!AC.fly.v && FLY.on) { FLY.on = false; flyGuard(false); } }
+		if (ui.checkbox("Joystick fly", FLY.stick, "sticks alone fly you, no button")) { }
 		if (ui.sliderFloat("fly speed", FLY.speed, 2, 40)) { }
 		if (ui.sliderFloat("vertical speed", FLY.vertical, 0.2, 4)) { }
-		ui.text("triggers: right up / left down  |  right secondary drops you", [0.6, 0.6, 0.6, 1]);
+		ui.text("trigger up, left trigger down while flying", [0.6, 0.6, 0.6, 1]);
 		ui.separator();
 		ui.text("free cam", [1, 0.85, 0.6, 1]);
 		if (ui.checkbox("Free cam", FCAM.on, "detached camera, body stays put")) { if (!FCAM.on.v) freeCamExit(); }
-		if (ui.checkbox("Right stick looks (free cam)", FCAM.look, "otherwise the view turns with your head")) { }
 		if (ui.sliderFloat("free cam speed", FCAM.speed, 1, 30)) { }
 		if (FCAM.active && ui.button("snap back")) freeCamExit();
 		ui.separator();
-		ui.text("invisible", [1, 0.85, 0.6, 1]);
-		if (ui.checkbox("Invisible rig", INVIS.on, "hides your rig renderers - camera and body are not moved")) { }
+		if (ui.checkbox("Invisible", INVIS.on, "body parked under the map, camera untouched")) { }
 		if (ui.checkbox("Ragdoll-ish (freeze velocity)", AC.freezeVel, "kills your momentum every frame")) { }
 		ui.separator();
 		if (ui.checkbox("Noclip (right trigger)", AC.noclip, "head collisions off while held")) { }
@@ -4320,12 +3730,6 @@ Il2Cpp.perform(() => {
 		ui.separator();
 		if (ui.button("Name: discord invite")) setMyName("gg/EkvqKq6q3V");
 		if (ui.button("Name: N5o")) setMyName("N5o Menu");
-		if (ui.button("Name: ur fucking mom")) setMyName("ur fucking mom");
-		if (ui.button("Name: TOMOHAWK")) setMyName("TOMOHAWK");
-		if (ui.button("Name: GRANNY")) setMyName("GRANNY");
-		if (ui.button("Name: GRANOLA")) setMyName("GRANOLA");
-		if (ui.button("Name: symbols")) setMyName("!^%&^$&^*$%*^%");
-		if (ui.button("Name: N5o Menu")) setMyName("N5o Menu");
 		ui.separator();
 		if (ui.button("Unlock all (spoof developer)")) { try { unlockAll(); notify("unlocked"); } catch (e) { notify("failed: " + e); } }
 		if (ui.button("Give me 100M nuts")) {
@@ -4348,7 +3752,6 @@ Il2Cpp.perform(() => {
 		ui.indent(12);
 		ui.checkbox("show names", ESP.names, "");
 		ui.checkbox("show distance", ESP.distance, "");
-		ui.checkbox("box brackets", ESP.box, "wrap the tag in [ ] so it reads as ESP");
 		ui.checkbox("only whitelisted players", ESP.onlyTargets, "hide everyone else");
 		if (ui.sliderInt("refresh Hz", ESP.rate, 2, 30)) { }
 		if (ui.sliderInt("max distance (m)", espMaxDist, 20, 500)) ESP.maxDist = espMaxDist.v;
@@ -4417,7 +3820,6 @@ Il2Cpp.perform(() => {
 		ui.separator();
 		if (ui.checkbox("Push to the server (voice)", SB.server, "routes the clip through your voice recorder, so everyone hears it")) { }
 		if (ui.checkbox("Monitor locally", SB.monitor, "you hear it too")) { }
-		if (ui.checkbox("Loop clip", SB.loop, "keep the mic on the clip until you hit stop")) { }
 		if (ui.checkbox("Voice echo debug", SB.echo, "")) { }
 		if (ui.sliderFloat("volume", SB.volume, 0, 2)) { }
 		ui.separator();
@@ -5098,13 +4500,7 @@ Il2Cpp.perform(() => {
 		ui.text("Physics: " + (Physics ? "ok" : "MISSING"), ok(Physics));
 		ui.text("AudioClip: " + (AudioClipCls ? "ok" : "MISSING"), ok(AudioClipCls));
 		ui.text("voice recorder: " + (recorder() ? "ok" : "not in a room"), ok(recorder()));
-		ui.text("runner: " + (fusRunner() ? "ok" : "not in a room"), ok(fusRunner()));
-		ui.text("item prefab lookup: " + (findItemPrefab(currentItem()) ? "ok" : "not found"), ok(findItemPrefab(currentItem())));
-		ui.text("spawns ok/fail: " + SP.ok + " / " + SP.fail + "  |  queued: " + SPQ.length);
-		ui.text("bots: " + cloneCount() + "  |  esp labels: " + ESP.labels.size + "  |  blocked RPCs: " + RPC.blocked);
-		ui.text("look: " + lookSummary(), [0.8, 0.8, 1, 1]);
-		ui.text("chat hook: " + (CMD.chat || "none"), CMD.chat ? C.Text : C.TextDisabled);
-		if (SP.lastError) ui.text("last error: " + SP.lastError.slice(0, 90), [1, 0.55, 0.55, 1]);
+		ui.text("spawns ok/fail: " + SP.ok + " / " + SP.fail);
 		if (ui.button("dump diagnostics to log")) acLog(acDiag());
 	}
 
@@ -5184,24 +4580,21 @@ Il2Cpp.perform(() => {
 		const ry = Math.abs(IN.ry) > dz ? IN.ry : 0;
 
 		// "Fly" is hold-right-primary (as the checkbox says); joystick fly is
-		// sticks-only. Hover keeps the mode engaged after the button is let go
-		// (gravity stays off, velocity is driven) - right secondary drops you.
-		const holdFly = AC.fly.v && !FLY.stick.v && IN.rp;
-		const stickFly = FLY.stick.v;
-		const hoverFly = AC.fly.v && FLY.hover.v && FLY.on;
-		const wantFly = holdFly || stickFly || hoverFly;
-		if (FLY.on && IN.rs) { FLY.on = false; flyGuard(false); notify("fly off"); }
-		else if (wantFly) {
+		// sticks-only. Either way the body is velocity driven, not teleported.
+		const holdFly = AC.fly.v && IN.rp;
+		const stickFly = FLY.stick.v && (lx !== 0 || ly !== 0 || ry !== 0);
+		const wantFly = holdFly || stickFly;
+		if (wantFly) {
 			if (!FLY.on) { FLY.on = true; flyGuard(true); }
 			const dir: number[] = [
 				flat[0] * ly + rightFlat[0] * lx,
 				0,
 				flat[2] * ly + rightFlat[2] * lx,
 			];
-			const vert = (IN.rt ? 1 : 0) - (IN.lt ? 1 : 0) + (FLY.stick.v ? ry : 0);
-			flyTick(dir, vert);
-		} else if (FLY.on) {
-			FLY.on = false; flyGuard(false);
+			const vert = (IN.rt ? FLY.vertical.v : 0) - (IN.lt ? FLY.vertical.v : 0);
+			flyTick(dir, vert + ry);
+		} else {
+			if (FLY.on) { FLY.on = false; flyGuard(false); }
 		}
 
 		if (AC.noclip.v) {
@@ -5432,174 +4825,125 @@ Il2Cpp.perform(() => {
 		for (const p of allPlayers()) {
 			const key = (() => { try { return String(p.handle); } catch { return "x"; } })();
 			seen.add(key);
-			const e = espLabel(key);
-			if (!e) continue;
-			if (ESP.onlyTargets.v && !wlHas(p)) { try { e.go.method("SetActive").invoke(false); } catch { } continue; }
+			if (ESP.onlyTargets.v && !wlHas(p)) continue;
 			const t = p.method("get_transform").invoke();
 			const wp = posOfT(t);
-			if (!wp) { try { e.go.method("SetActive").invoke(false); } catch { } continue; }
+			if (!wp) continue;
 			const d = Math.hypot(wp[0] - cp[0], wp[1] - cp[1], wp[2] - cp[2]);
-			if (d > ESP.maxDist) { try { e.go.method("SetActive").invoke(false); } catch { } continue; }
+			if (d > ESP.maxDist) { espDrop(key); continue; }
+			const e = espLabel(key);
+			if (!e) continue;
 			const name = playerName(p);
-			if (ESP.box.v) {
-				const base = (ESP.names.v ? name : "") + (ESP.distance.v ? (ESP.names.v ? "  " : "") + Math.round(d) + "m" : "");
-				const line = base ? "[" + base + "]" : "";
-				if (e.txt && e.tag !== line) { try { e.txt.method("set_text", 1).invoke(Il2Cpp.string(line)); } catch { } e.tag = line; }
-			} else {
-				const line = (ESP.names.v ? name : "") + (ESP.distance.v ? (ESP.names.v ? "  " : "") + Math.round(d) + "m" : "");
-				if (e.txt && e.tag !== line) { try { e.txt.method("set_text", 1).invoke(Il2Cpp.string(line)); } catch { } e.tag = line; }
-			}
+			const line = (ESP.names.v ? name : "") + (ESP.distance.v ? (ESP.names.v ? "  " : "") + Math.round(d) + "m" : "");
+			if (e.txt && e.tag !== line) { try { e.txt.method("set_text", 1).invoke(Il2Cpp.string(line)); } catch { } e.tag = line; }
 			espPlace(e.tr, v3(wp[0], wp[1] + 0.35, wp[2]), cp, cf);
 			try { e.go.method("SetActive").invoke(true); } catch { }
 		}
 		for (const k of Array.from(ESP.labels.keys())) if (!seen.has(k)) espDrop(k);
 	}
-	/* ── bots / clones ────────────────────────────────────────────────────
-	   Bots are real networked NetPlayers spawned through Fusion's Spawn with
-	   the runner's own player prefab, so the server and every client in the
-	   room see them like a player. They copy your rigData so they pose like
-	   you, can be moved (follow / orbit / freeze), renamed, scaled and told
-	   to spawn items - from the menu or with chat commands.               */
+	/* ── clones ────────────────────────────────────────────────────────────
+	   ac.ts cloned NetPlayer through the runner's 6-arg Spawn by hand-building
+	   Nullable<T> field arrays. That worked only sometimes, and the clones it
+	   did make fought the game over rig data. This one helper does the spawn
+	   once, correctly typed, and every clone feature uses it.               */
 
-	const BOTS = {
-		list: [] as { np: any; tf: any; name: string; mode: string; angle: number; off: number[]; scale: number; at: number }[],
-		spawnMethod: undefined as any,
-		prefab: undefined as any,
-		driveAt: 0,
-		rigAt: 0,
-	};
-	function botSpawnMethod(run: any): any {
-		if (BOTS.spawnMethod !== undefined) return BOTS.spawnMethod;
-		BOTS.spawnMethod = null;
-		try {
-			let list: any[] = [];
-			try { list = run.class.methods; } catch { }
-			if (!list || !list.length) list = classMethodList(run.class, "Spawn", 6);
-			for (const m of list) {
-				try {
-					if (m.name !== "Spawn" || m.parameterCount !== 6 || m.isGeneric) continue;
-					const p = m.parameters;
-					if (!p || !String(p[0].type.name).includes("NetworkObject")) continue;
-					BOTS.spawnMethod = m; break;
-				} catch { }
-			}
-		} catch { }
-		return BOTS.spawnMethod;
-	}
-	function botPrefab(run: any): any {
-		if (BOTS.prefab !== undefined) {
-			let live = false;
-			try { live = !!BOTS.prefab && !BOTS.prefab.isNull(); } catch { live = false; }
-			if (live) return BOTS.prefab;
-			BOTS.prefab = undefined;
-		}
-		BOTS.prefab = null;
+	function spawnNetPlayerAt(pos: any, rot: any): any {
+		const run = fusRunner();
+		if (!run || !PrefabGen) return null;
+		// 1) the prefab the runner actually carries for players
+		let prefab: any = null;
 		try {
 			const src = run.field("_config").value.field("PrefabTable").value.field("_sources").value;
-			const count = src.method("get_Count").invoke() as number;
-			let fallback: any = null;
-			for (let i = 0; i < count; i++) {
+			const n = src.method("get_Count").invoke() as number;
+			for (let i = 0; i < n; i++) {
 				try {
 					const s = src.method("get_Item").invoke(i);
-					const desc = String(s.method("get_Description").invoke());
-					if (desc.indexOf("NetworkedPlayer") >= 0 || desc.indexOf("NetPlayer") >= 0) {
-						const no = s.method("WaitForResult").invoke();
-						if (no && !no.isNull()) { BOTS.prefab = no; return no; }
-					}
-					if (!fallback && desc.indexOf("Player") >= 0) {
-						const no = s.method("WaitForResult").invoke();
-						if (no && !no.isNull()) fallback = no;
+					const d = String(s.method("get_Description").invoke());
+					if (d.indexOf("NetworkPlayer") >= 0 || d.indexOf("NetPlayer") >= 0) {
+						const o = s.method("WaitForResult").invoke();
+						if (o && !o.isNull()) { prefab = o; break; }
 					}
 				} catch { }
 			}
-			if (fallback) BOTS.prefab = fallback;
-		} catch (e) { SP.lastError = "bot prefab: " + e; }
-		return BOTS.prefab;
+		} catch (e) { acLog("clone prefab lookup: " + e); }
+		if (!prefab) { notify("clone: no player prefab in the runner table"); return null; }
+
+		let localRef: any = null;
+		try { localRef = run.method("get_LocalPlayer").invoke(); } catch { }
+
+		// 2) the 6-arg Spawn, with the parameter types read off the overload
+		let spawnM: any = null;
+		try {
+			for (const ov of run.method("Spawn").overloads()) {
+				const p = ov.parameters;
+				if (ov.isGeneric || p.length !== 6) continue;
+				if (!String(p[0].type.name).includes("Fusion.NetworkObject")) continue;
+				spawnM = ov; break;
+			}
+		} catch { }
+		if (!spawnM) { notify("clone: no usable Spawn overload"); return null; }
+
+		try {
+			const pa = nullableOf(spawnM.parameters[1].type, flatValue(spawnM.parameters[1].type, pos ?? identityAC), true);
+			const ra = nullableOf(spawnM.parameters[2].type, flatValue(spawnM.parameters[2].type, rot ?? identityAC), true);
+			const aa = nullableOf(spawnM.parameters[3].type, flatValue(spawnM.parameters[3].type, localRef), localRef != null);
+			const oa = spawnM.parameters[4].type.class.isValueType ? zeroOf(spawnM.parameters[4].type) : nullRef();
+			const obj = spawnM.bind(run).invoke(prefab, pa, ra, aa, oa, 0);
+			if (!obj || obj.isNull()) { notify("clone: spawn returned null"); return null; }
+			SP.ok++;
+			return obj;
+		} catch (e) {
+			SP.lastError = "clone: " + e;
+			notify("clone failed: " + e);
+			return null;
+		}
 	}
 	function netPlayerOf(obj: any): any {
 		if (!obj || !NetPlayerCls) return null;
-		try { if (String(obj.class.name) === "NetPlayer") return obj; } catch { }
-		for (const m of ["GetComponent", "GetComponentInChildren", "GetComponentInParent"]) {
+		try {
+			const np = obj.method("GetComponent", 1).inflate(NetPlayerCls).invoke();
+			return np && !np.isNull() ? np : null;
+		} catch { return null; }
+	}
+
+	const CLONES = {
+		list: [] as { np: any; tf: any; pos: any; rot: any }[],
+		orbit: ref(false), follow: ref(false), angle: 0,
+		lastAt: 0,
+	};
+	function cloneCount(): number { return CLONES.list.length; }
+	function clearClones(): void {
+		for (const c of CLONES.list) {
 			try {
-				const np = obj.method(m, 1).inflate(NetPlayerCls).invoke();
-				if (np && !np.isNull()) return np;
+				const go = c.np.method("get_gameObject").invoke();
+				if (go && !go.isNull()) destroy(go);
 			} catch { }
 		}
-		return null;
+		CLONES.list = [];
+		notify("clones cleared");
 	}
-	function botShowName(b: { np: any; name: string }): void {
-		try { b.np.method("set_displayName").invoke(Il2Cpp.string(b.name)); } catch { }
-		try { b.np.field("cache_displayName").value = Il2Cpp.string(b.name); } catch { }
-		try { selfRpc(() => b.np.method("RPC_SetPlayerName").invoke(Il2Cpp.string(b.name))); } catch { }
-	}
-	function botSpawnAt(pos: any, rot: any = null, name: string = ""): any {
-		const run = fusRunner();
-		if (!run) { notify("bot: not in a room yet"); return null; }
-		const prefab = botPrefab(run);
-		if (!prefab) { notify("bot: no player prefab in the runner table"); return null; }
-		const m = botSpawnMethod(run);
-		if (!m) { notify("bot: no 6-arg Spawn overload"); return null; }
-		try {
-			let localRef: any = null;
-			try { localRef = run.method("get_LocalPlayer").invoke(); } catch { }
-			const pa = nullableOf(m.parameters[1].type, flatValue(m.parameters[1].type, pos ?? identityAC), true);
-			const ra = nullableOf(m.parameters[2].type, flatValue(m.parameters[2].type, rot ?? identityAC), true);
-			const aa = nullableOf(m.parameters[3].type, flatValue(m.parameters[3].type, localRef), localRef != null);
-			const oa = m.parameters[4].type.class.isValueType ? zeroOf(m.parameters[4].type) : nullRef();
-			const obj = m.bind(run).invoke(prefab, pa, ra, aa, oa, 0);
-			if (!obj || obj.isNull()) { notify("bot: spawn returned null"); return null; }
-			const np = netPlayerOf(obj);
-			if (!np) { notify("bot: spawned object has no NetPlayer"); return null; }
-			const tf = obj.method("get_transform").invoke();
-			const entry = { np, tf, name: name || ("bot" + (BOTS.list.length + 1)), mode: "idle", angle: 0, off: [0, 0, 0], scale: 0, at: frameTickNo };
-			BOTS.list.push(entry);
-			botShowName(entry);
-			SP.ok++;
-			return entry;
-		} catch (e) { SP.lastError = "bot: " + e; notify("bot spawn failed: " + e); return null; }
-	}
-	function botCount(): number { return BOTS.list.length; }
-	function botAlive(b: any): boolean {
-		try { if (!b || !b.np) return false; if (b.np.isNull()) return false; } catch { return false; }
-		return true;
-	}
-	function botDrop(b: any): void {
-		try {
-			const go = b.np.method("get_gameObject").invoke();
-			if (go && !go.isNull()) destroy(go);
-		} catch { }
-	}
-	function clearBots(): void {
-		for (const b of BOTS.list) botDrop(b);
-		BOTS.list = [];
-		notify("bots cleared");
-	}
-	function clearClones(): void { clearBots(); }
-	function cloneCount(): number { return BOTS.list.length; }
-	function applyLocalRig(b: any): void {
+	function cloneAt(pos: any, rot: any = null, copyRig = true): any {
+		const obj = spawnNetPlayerAt(pos, rot ?? (rig.head ? get3(rig.head, "get_rotation") : identityAC));
+		if (!obj) return null;
+		const np = netPlayerOf(obj);
+		if (!np) return null;
 		const me = myNetPlayer();
-		if (!me) return;
-		try { const r = me.method("get_rigData", 0).invoke(); if (r && !r.isNull()) b.np.method("set_rigData", 1).invoke(r); } catch { }
-		try { const v = me.method("get_playerVolume", 0).invoke(); if (v && !v.isNull()) b.np.method("set_playerVolume", 1).invoke(v); } catch { }
-		for (const f of ["head", "handLeft", "handRight"]) {
+		if (copyRig && me) {
+			// one frame late: the components come up after the spawn returns
+			SP.pending.push({ obj, look: null, frame: frameTickNo });
 			try {
-				const mine = me.field(f).value, theirs = b.np.field(f).value;
-				if (mine && !mine.isNull() && theirs && !theirs.isNull()) {
-					theirs.method("set_position", 1).invoke(mine.method("get_position", 0).invoke());
-					theirs.method("set_rotation", 1).invoke(mine.method("get_rotation", 0).invoke());
-				}
+				const rigData = me.method("get_rigData", 0).invoke();
+				if (rigData && !rigData.isNull()) np.method("set_rigData", 1).invoke(rigData);
+			} catch { }
+			try {
+				const vol = me.method("get_playerVolume", 0).invoke();
+				if (vol && !vol.isNull()) np.method("set_playerVolume", 1).invoke(vol);
 			} catch { }
 		}
-	}
-	function botScale(b: any, n: number): void {
-		const k = Math.max(0.1, Math.min(20, n));
-		b.scale = k;
-		try { b.tf.method("set_localScale", 1).invoke(v3(k, k, k)); } catch { }
-	}
-	function cloneAt(pos: any, rot: any = null, copyRig: boolean = true): any {
-		const b = botSpawnAt(pos, rot ?? (rig.head ? get3(rig.head, "get_rotation") : identityAC));
-		void copyRig;
-		return b;
+		try { np.method("set_isInvincible").invoke(true); } catch { }
+		const entry = { np, tf: obj.method("get_transform").invoke(), pos, rot };
+		CLONES.list.push(entry);
+		return entry;
 	}
 	function spawnCloneRing(n: number, r: number): void {
 		const c = posOfT(headTAC());
@@ -5607,74 +4951,51 @@ Il2Cpp.perform(() => {
 		let made = 0;
 		for (let i = 0; i < n; i++) {
 			const a = (i / n) * Math.PI * 2;
-			if (botSpawnAt(v3(c[0] + Math.cos(a) * r, c[1], c[2] + Math.sin(a) * r))) made++;
+			if (cloneAt(v3(c[0] + Math.cos(a) * r, c[1], c[2] + Math.sin(a) * r))) made++;
 		}
-		notify("bots: " + made + "/" + n);
+		notify("clones: " + made + "/" + n);
 	}
 	function spawnCloneLine(n: number, gap: number): void {
 		const c = posOfT(headTAC());
 		if (!c) return;
 		let made = 0;
 		for (let i = 0; i < n; i++) {
-			if (botSpawnAt(v3(c[0] + (i - (n - 1) / 2) * gap, c[1], c[2]))) made++;
+			if (cloneAt(v3(c[0] + (i - (n - 1) / 2) * gap, c[1], c[2]))) made++;
 		}
-		notify("bots: " + made + "/" + n);
+		notify("clones: " + made + "/" + n);
 	}
-	function botTeleportHere(): number {
+	function runClones(): void {
+		if (!CLONES.list.length) return;
+		if (timeAC - CLONES.lastAt < 1 / 30) return;
+		CLONES.lastAt = timeAC;
 		const c = posOfT(headTAC());
-		if (!c) return 0;
-		let n = 0;
-		for (let i = 0; i < BOTS.list.length; i++) {
-			const b = BOTS.list[i];
-			const a = (i / Math.max(1, BOTS.list.length)) * Math.PI * 2;
-			try { b.tf.method("set_position", 1).invoke(v3(c[0] + Math.cos(a) * 1.2, c[1], c[2] + Math.sin(a) * 1.2)); n++; } catch { }
+		if (!c) return;
+		if (CLONES.orbit.v) {
+			CLONES.angle = (CLONES.angle + 90 * dtAC) % 360;
+			for (let i = 0; i < CLONES.list.length; i++) {
+				const a = (CLONES.angle + (360 / CLONES.list.length) * i) * Math.PI / 180;
+				try { CLONES.list[i].tf.method("set_position", 1).invoke(v3(c[0] + Math.cos(a) * 2, c[1], c[2] + Math.sin(a) * 2)); } catch { }
+			}
+		} else if (CLONES.follow.v) {
+			for (const cl of CLONES.list) {
+				try { cl.tf.method("set_position", 1).invoke(v3(c[0], c[1], c[2])); } catch { }
+			}
 		}
-		return n;
 	}
-	function runBots(): void {
-		if (!BOTS.list.length) return;
-		const now = timeAC;
-		if (now < BOTS.driveAt) return;
-		BOTS.driveAt = now + 0.05;                               // 20 Hz, cheap
-		const me = posOfT(headTAC());
-		const refreshRig = now >= BOTS.rigAt;
-		if (refreshRig) BOTS.rigAt = now + 0.25;
-		const keep: typeof BOTS.list = [];
-		for (let i = 0; i < BOTS.list.length; i++) {
-			const b = BOTS.list[i];
-			if (!botAlive(b)) continue;
-			if (refreshRig) applyLocalRig(b);
-			try {
-				if (b.mode === "follow" && me) {
-					const a = (i / Math.max(1, BOTS.list.length)) * Math.PI * 2 + now;
-					b.tf.method("set_position", 1).invoke(v3(me[0] + Math.cos(a) * 1.4, me[1], me[2] + Math.sin(a) * 1.4));
-				} else if (b.mode === "orbit" && me) {
-					b.angle = (b.angle + 70 * dtAC) % 360;
-					const a = (b.angle + (360 / Math.max(1, BOTS.list.length)) * i) * Math.PI / 180;
-					b.tf.method("set_position", 1).invoke(v3(me[0] + Math.cos(a) * 2, me[1] + 0.1, me[2] + Math.sin(a) * 2));
-				}
-			} catch { }
-			keep.push(b);
-		}
-		BOTS.list = keep;
-	}
-	function runClones(): void { runBots(); }
 
 	/* ── invisible, flying and free cam all live together below ───────────── */
 
 	const FLY = {
 		stick: ref(false), hold: ref(true), speed: ref(9), vertical: ref(1),
-		hover: ref(true),
 		on: false, saved: null as any,
 	};
 	const FCAM = {
-		on: ref(false), speed: ref(6), active: false, look: ref(true),
-		view: null as any, cam: null as any, savedPos: null as any, savedRot: null as any,
+		on: ref(false), speed: ref(6), active: false,
+		view: null as any, saved: false, savedPos: null as any, savedRot: null as any,
 	};
 	const INVIS = {
 		on: ref(false), active: false,
-		rends: [] as { r: any; was: boolean }[],
-		root: null as any,
+		savedBody: null as any, savedRot: null as any, savedColl: null as any,
 	};
 
 	/* ── flying ────────────────────────────────────────────────────────────
@@ -5685,83 +5006,60 @@ Il2Cpp.perform(() => {
 
 	function rigidbodyOf(): any {
 		// the instance field first (that is what the game's own code uses),
-		// then the collider's attached body, then a GetComponent sweep
-		const inst = acInst();
-		for (const f of ["_playerRigidBody", "playerRigidBody", "_rigidBody", "rigidbody", "rigidBody", "_playerRigidbody"]) {
-			const rb = acField(inst, f);
-			if (rb && !rb.isNull()) return rb;
-		}
-		const bc = acField(inst, "bodyCollider");
-		if (bc && RigidbodyCls) {
-			for (const m of ["get_attachedRigidbody", "get_attachedRigidBody", "get_attached_rigidbody"]) {
-				try { const rb = bc.method(m, 0).invoke(); if (rb && !rb.isNull()) return rb; } catch { }
-			}
-			for (const m of ["GetComponent", "GetComponentInParent", "GetComponentInChildren"]) {
+		// then the collider's attached body, then nothing - never a stale cache
+		try {
+			const direct = acField(acInst(), "_playerRigidBody");
+			if (direct && !direct.isNull()) return direct;
+		} catch { }
+		try {
+			const bc = acField(acInst(), "bodyCollider");
+			if (!bc) return null;
+			for (const m of ["get_attachedRigidbody", "get_attachedRigidBody"]) {
 				try {
-					const rb = bc.method(m, 1).inflate(RigidbodyCls).invoke();
-					if (rb && !rb.isNull()) return rb;
+					const rig = bc.method(m, 0).invoke();
+					if (rig && !rig.isNull()) return rig;
 				} catch { }
 			}
-		}
-		if (inst && RigidbodyCls) {
-			for (const m of ["GetComponent", "GetComponentInChildren", "GetComponentInParent"]) {
-				try {
-					const rb = inst.method(m, 1).inflate(RigidbodyCls).invoke();
-					if (rb && !rb.isNull()) return rb;
-				} catch { }
-			}
-		}
+		} catch { }
 		return null;
-	}
-	function rbVel(rb: any, v: any): void {
-		try { rb.method("set_linearVelocity", 1).invoke(v); } catch { }
 	}
 	function flyGuard(enable: boolean): void {
 		const rb = rigidbodyOf();
+		if (!rb) return;
+		if (enable && !FLY.saved) {
+			FLY.saved = {
+				rb,
+				gravity: (() => { try { return rb.method("get_useGravity", 0).invoke(); } catch { return true; } })(),
+				constraints: (() => { try { return rb.method("get_constraints", 0).invoke(); } catch { return null; } })(),
+			};
+		}
 		if (enable) {
-			if (!FLY.saved) {
-				FLY.saved = { rb, gravity: true, constraints: 0 };
-				if (rb) {
-					try { FLY.saved.gravity = !!rb.method("get_useGravity", 0).invoke(); } catch { }
-					try { const c = rb.method("get_constraints", 0).invoke(); if (c !== null && c !== undefined) FLY.saved.constraints = c; } catch { }
-				}
-			}
-			if (rb) {
-				try { rb.method("set_useGravity", 1).invoke(false); } catch { }
-				try { rb.method("set_constraints", 1).invoke(0); } catch { }
-				rbVel(rb, v3(0, 0, 0));
-			}
-		} else {
-			if (rb) rbVel(rb, v3(0, 0, 0));            // no leftover momentum when the mode ends
-			if (FLY.saved) {
-				const s = FLY.saved;
-				FLY.saved = null;
-				const r = rb ?? s.rb;
-				if (r) {
-					try { r.method("set_useGravity", 1).invoke(!!s.gravity); } catch { }
-					try { r.method("set_constraints", 1).invoke(s.constraints); } catch { }
-				}
-			}
+			try { rb.method("set_useGravity", 1).invoke(false); } catch { }
+			try { rb.method("set_constraints", 1).invoke(0); } catch { }
+		} else if (FLY.saved && FLY.saved.rb) {
+			try { FLY.saved.rb.method("set_useGravity", 1).invoke(FLY.saved.gravity); } catch { }
+			try { if (FLY.saved.constraints !== null) FLY.saved.rb.method("set_constraints", 1).invoke(FLY.saved.constraints); } catch { }
+			FLY.saved = null;
 		}
 	}
 	function flyTick(dir: number[] | null, up: number): void {
 		const rb = rigidbodyOf();
 		const sp = FLY.speed.v;
-		const vy = up * FLY.vertical.v;
-		const v = v3(dir ? dir[0] * sp : 0, vy * sp, dir ? dir[2] * sp : 0);
+		const v = dir ? v3(dir[0] * sp, (dir[1] + up) * sp, dir[2] * sp) : v3(0, up * sp, 0);
 		if (rb) {
-			// gravity off + velocity set every frame: no drift, no sag, no falling
-			try { rb.method("set_useGravity", 1).invoke(false); } catch { }
-			rbVel(rb, v);
-			return;
+			// zero first: leftover momentum between frames is what made it sag
+			try { rb.method("set_linearVelocity", 1).invoke(v3(0, 0, 0)); } catch { }
+			try { rb.method("set_linearVelocity", 1).invoke(v); return; } catch { }
 		}
-		const body = bodyT() ?? (acInst() ? asTf(acInst()) : null);
+		// no rigidbody access on this build: move the body collider itself,
+		// which keeps the physics collider (and so the camera) with you
+		const body = bodyT();
 		const p = posOfT(body);
 		if (!body || !p) return;
 		try {
 			body.method("set_position", 1).invoke(v3(
 				p[0] + (dir ? dir[0] * sp * dtAC : 0),
-				p[1] + vy * sp * dtAC,
+				p[1] + (dir ? (dir[1] + up) * sp * dtAC : up * sp * dtAC),
 				p[2] + (dir ? dir[2] * sp * dtAC : 0),
 			));
 		} catch { }
@@ -5780,68 +5078,43 @@ Il2Cpp.perform(() => {
 			return v && !v.isNull() ? v : null;
 		} catch { return null; }
 	}
-	function camTransformOfView(): any {
-		const v = FCAM.view ?? playerView();
-		if (!v) return null;
-		try { const c = v.field("_cameraTransform").value; if (c && !c.isNull()) return c; } catch { }
-		for (const n of ["cameraTransform", "_camera"]) { try { const c = v.field(n).value; if (c && !c.isNull()) return c; } catch { } }
-		for (const m of ["get_cameraTransform", "get_CameraTransform", "get_transform"]) { try { const c = v.method(m, 0).invoke(); if (c && !c.isNull()) return c; } catch { } }
-		return null;
-	}
 	function freeCamEnter(): void {
 		const v = playerView();
-		if (!v) return;                                    // retried from runFreeCam every frame
+		if (!v) { notify("free cam: no player view yet"); FCAM.on.v = false; return; }
 		FCAM.view = v;
-		const cam = camTransformOfView();
-		if (!cam) { FCAM.cam = null; return; }
-		FCAM.cam = cam;
-		FCAM.savedPos = posOfT(cam);
-		FCAM.savedRot = (() => { try { return cam.method("get_rotation", 0).invoke(); } catch { return null; } })();
+		const camField = (() => { try { const c = v.field("_cameraTransform").value; return c && !c.isNull() ? c : null; } catch { return null; } })();
+		if (!camField) { notify("free cam: no camera transform"); FCAM.on.v = false; return; }
+		FCAM.savedPos = posOfT(camField);
+		FCAM.savedRot = (() => { try { return camField.method("get_rotation", 0).invoke(); } catch { return null; } })();
 		FCAM.active = true;
-		notify("free cam on - sticks move, right stick looks, trigger up, left trigger down");
+		notify("free cam on - sticks to move, trigger up, grip down");
 	}
 	function freeCamExit(): void {
-		FCAM.on.v = false;
 		if (!FCAM.active) return;
 		FCAM.active = false;
-		const cam = (FCAM.cam && !FCAM.cam.isNull()) ? FCAM.cam : camTransformOfView();
+		const cam = (() => { try { return FCAM.view.field("_cameraTransform").value; } catch { return null; } })();
 		if (cam && !cam.isNull()) {
 			if (FCAM.savedPos) { try { cam.method("set_position", 1).invoke(v3(FCAM.savedPos[0], FCAM.savedPos[1], FCAM.savedPos[2])); } catch { } }
 			if (FCAM.savedRot) { try { cam.method("set_rotation", 1).invoke(FCAM.savedRot); } catch { } }
 		}
-		FCAM.cam = null; FCAM.savedPos = null; FCAM.savedRot = null;
+		FCAM.on.v = false;
 		notify("free cam off");
-	}
-	function rotAxis(v: number[], axis: number[], ang: number): number[] {
-		const k = norm(axis), c = Math.cos(ang), s = Math.sin(ang);
-		const kv = cross(k, v), kd = dot(k, v) * (1 - c);
-		return [v[0] * c + kv[0] * s + k[0] * kd, v[1] * c + kv[1] * s + k[1] * kd, v[2] * c + kv[2] * s + k[2] * kd];
 	}
 	function runFreeCam(): void {
 		if (FCAM.on.v && !FCAM.active) freeCamEnter();
-		if (!FCAM.on.v) { if (FCAM.active) freeCamExit(); return; }
 		if (!FCAM.active) return;
-		const cam = (FCAM.cam && !FCAM.cam.isNull()) ? FCAM.cam : camTransformOfView();
-		if (!cam || cam.isNull()) return;
+		if (!FCAM.on.v) { freeCamExit(); return; }
+		const cam = (() => { try { return FCAM.view.field("_cameraTransform").value; } catch { return null; } })();
+		if (!cam || cam.isNull()) { FCAM.active = false; return; }
 		const p = posOfT(cam);
 		if (!p) return;
 		const dz = 0.15;
 		const lx = Math.abs(IN.lx) > dz ? IN.lx : 0;
 		const ly = Math.abs(IN.ly) > dz ? IN.ly : 0;
-		let f = norm(get3(cam, "get_forward") ?? [0, 0, 1]);
-		if (FCAM.look.v) {
-			const yaw = -IN.rx * 90 * dtAC, pitch = -IN.ry * 60 * dtAC;
-			if (Math.abs(yaw) > 1e-4) f = norm(rotAxis(f, [0, 1, 0], yaw));
-			if (Math.abs(pitch) > 1e-4) {
-				const rightNow = norm(cross([0, 1, 0], f));
-				f = norm(rotAxis(f, rightNow, pitch));
-			}
-			const b = basisFacing(f);
-			try { cam.method("set_rotation", 1).invoke(qt(quatFromBasis(b.r, b.u, b.f))); } catch { }
-		}
+		const f = norm(get3(cam, "get_forward") ?? [0, 0, 1]);
 		const r = norm(get3(cam, "get_right") ?? [1, 0, 0]);
 		const sp = FCAM.speed.v * dtAC;
-		const up = (IN.rt ? 1 : 0) - (IN.lt ? 1 : 0);
+		const up = (IN.rt ? 1 : 0) - (IN.lg ? 1 : 0);
 		const nx = p[0] + (f[0] * ly + r[0] * lx) * sp;
 		const ny = p[1] + (f[1] * ly + up) * sp;
 		const nz = p[2] + (f[2] * ly + r[2] * lx) * sp;
@@ -5851,77 +5124,67 @@ Il2Cpp.perform(() => {
 	/* ── invisible ─────────────────────────────────────────────────────────
 	   The ac.ts version wrote [0, -99999, 0] into the player-view camera and
 	   then tried to put it back from headCollider, which the body had already
-	   moved out from under. This one never moves the rig or the camera: the
-	   renderers on your rig are switched off (and stay off) until you toggle
-	   it back, and each renderer's original enabled state is restored.      */
+	   moved out from under. Here the body collider is parked, the camera keeps
+	   tracking your head so the world stays put, and the exact saved pose and
+	   collider states are restored on the way out.                          */
 
-	function rigRootT(): any {
-		const inst = acInst();
-		if (!inst) return null;
-		try { return inst.method("get_transform", 0).invoke(); } catch { return null; }
-	}
-	function rigRenderers(root: any): any[] {
-		const out: any[] = [];
-		if (!root) return out;
-		const collect = (arr: any) => {
-			try {
-				const n = arr ? arr.length : 0;
-				for (let i = 0; i < n && i < 400; i++) { const c = arr.get(i); if (c && !c.isNull()) out.push(c); }
-			} catch { }
-		};
-		for (const argc of [2, 1]) {
-			try {
-				const m = TransformCls.method("GetComponentsInChildren", argc);
-				const b = bindTo(m, root);
-				if (b) {
-					collect(argc === 2 ? b.invoke(Renderer.type.object, true) : b.invoke(Renderer.type.object));
-					if (out.length) return out;
-				}
-			} catch { }
-		}
-		try {
-			const g = TransformCls.method("GetComponentsInChildren", 1);
-			if (g && g.inflate) { const b = bindTo(g.inflate(Renderer), root); if (b) { collect(b.invoke(true)); if (out.length) return out; } }
-		} catch { }
-		return out;
-	}
 	function invisOn(): void {
 		if (INVIS.active) return;
-		const root = rigRootT();
-		if (!root) { notify("invisible: no rig yet"); INVIS.on.v = false; return; }
-		INVIS.root = root;
-		INVIS.rends = [];
-		for (const r of rigRenderers(root)) {
-			let was = true;
-			try { was = !!r.method("get_enabled", 0).invoke(); } catch { }
-			INVIS.rends.push({ r, was });
-			try { r.method("set_enabled", 1).invoke(false); } catch { }
-		}
+		const body = bodyT();
+		if (!body) { notify("invisible: no body transform"); INVIS.on.v = false; return; }
+		INVIS.savedBody = posOfT(body);
+		INVIS.savedRot = (() => { try { return body.method("get_rotation", 0).invoke(); } catch { return null; } })();
+		INVIS.savedColl = [];
+		try {
+			const bc = acField(acInst(), "bodyCollider");
+			const hc = acField(acInst(), "headCollider");
+			for (const c of [bc, hc]) {
+				if (!c) continue;
+				const en = (() => { try { return c.method("get_enabled", 0).invoke(); } catch { return null; } })();
+				const trig = (() => { try { return c.method("get_isTrigger", 0).invoke(); } catch { return null; } })();
+				INVIS.savedColl.push({ c, en, trig });
+				try { c.method("set_enabled", 1).invoke(false); } catch { }
+				try { c.method("set_isTrigger", 1).invoke(true); } catch { }
+			}
+		} catch { }
 		INVIS.active = true;
-		if (!INVIS.rends.length) notify("invisible: no renderers found on the rig");
 	}
 	function invisOff(): void {
 		if (!INVIS.active) return;
 		INVIS.active = false;
-		for (const e of INVIS.rends) {
-			try { if (e.was) e.r.method("set_enabled", 1).invoke(true); } catch { }
+		const body = bodyT();
+		if (body && INVIS.savedBody) {
+			try { body.method("set_position", 1).invoke(v3(INVIS.savedBody[0], INVIS.savedBody[1], INVIS.savedBody[2])); } catch { }
+			if (INVIS.savedRot) { try { body.method("set_rotation", 1).invoke(INVIS.savedRot); } catch { } }
 		}
-		INVIS.rends = [];
-		INVIS.root = null;
+		for (const s of (INVIS.savedColl ?? [])) {
+			try { if (s.en !== null) s.c.method("set_enabled", 1).invoke(s.en); } catch { }
+			try { if (s.trig !== null) s.c.method("set_isTrigger", 1).invoke(s.trig); } catch { }
+		}
+		INVIS.savedColl = null;
+		const rb = rigidbodyOf();
+		if (rb) { try { rb.method("set_linearVelocity", 1).invoke(v3(0, 0, 0)); } catch { } }
 	}
 	function identityRotation(): any { return (() => { try { return Quaternion.method("get_identity", 0).invoke(); } catch { return identityAC; } })(); }
 	function runInvisible(): void {
 		if (INVIS.on.v && !INVIS.active) invisOn();
 		if (!INVIS.on.v && INVIS.active) invisOff();
 		if (!INVIS.active) return;
-		// the rig never moves and the camera is never touched - that was what
-		// used to drag you under the map. The renderers just stay off.
-		for (const e of INVIS.rends) {
-			try {
-				if (!alive2(e.r)) continue;
-				if (e.was && e.r.method("get_enabled", 0).invoke() === true) e.r.method("set_enabled", 1).invoke(false);
-			} catch { }
-		}
+		const body = bodyT();
+		if (body) { try { body.method("set_position", 1).invoke(v3(-99999, -99999, -99999)); } catch { } }
+		try {
+			const view = playerView();
+			if (view) {
+				const camT = view.field("_cameraTransform").value;
+				if (camT && !camT.isNull()) {
+					const h = posOfT(headTAC());
+					if (h) {
+						try { camT.method("set_position", 1).invoke(v3(h[0], h[1], h[2])); } catch { }
+						try { camT.method("set_rotation", 1).invoke(get3(headTAC(), "get_rotation") ?? identityRotation()); } catch { }
+					}
+				}
+			}
+		} catch { }
 	}
 
 	/* ── game-side hooks: the toggles above are only real once these land ── */
@@ -6053,61 +5316,38 @@ Il2Cpp.perform(() => {
 		guard: ref(false),
 		blockTeleport: ref(true), blockBuff: ref(true), blockColour: ref(true),
 		blockJelly: ref(true), blockMoney: ref(false),
-		blockForce: ref(true), blockHit: ref(true),
-		blockItem: ref(false), blockName: ref(false),
 		blocked: 0, installed: false, armed: [] as string[],
 	};
-	function rpcRule(name: string): (() => boolean) | null {
-		const n = String(name).toLowerCase();
-		if (n.indexOf("teleport") >= 0) return () => RPC.blockTeleport.v;
-		if (n.indexOf("jelly") >= 0) return () => RPC.blockJelly.v;
-		if (n.indexOf("color") >= 0 || n.indexOf("colour") >= 0) return () => RPC.blockColour.v;
-		if (n.indexOf("money") >= 0 || n.indexOf("wallet") >= 0) return () => RPC.blockMoney.v;
-		if (n.indexOf("buff") >= 0 || n.indexOf("scale") >= 0 || n.indexOf("stun") >= 0) return () => RPC.blockBuff.v;
-		if (n.indexOf("force") >= 0 || n.indexOf("knock") >= 0) return () => RPC.blockForce.v;
-		if (n.indexOf("hit") >= 0 || n.indexOf("damage") >= 0) return () => RPC.blockHit.v;
-		if (n.indexOf("item") >= 0) return () => RPC.blockItem.v;
-		if (n.indexOf("name") >= 0) return () => RPC.blockName.v;
-		return null;
-	}
 	function rpcGuardInstall(): void {
 		if (RPC.installed) return;
 		RPC.installed = true;
 		const NP = NetPlayerCls;
 		if (!NP) { acLog("RPC guard: no NetPlayer"); return; }
-		// every RPC_* method on NetPlayer is hooked; the rule table decides
-		// which ones are blocked, so new RPCs are covered without a dump.
-		let names: string[] = [];
-		try { for (const m of NP.methods) if (/^RPC_/.test(String(m.name)) && names.indexOf(m.name) < 0) names.push(m.name); } catch { }
-		if (!names.length) names = ["RPC_Teleport", "RPC_ApplyBuff", "RPC_SetColorHSV", "RPC_SetJellyEffect", "RPC_AddPlayerMoney", "RPC_AddForce"];
-		for (const nm of names) {
-			const rule = rpcRule(nm);
-			if (!rule) continue;
+		const rules: { name: string; on: () => boolean }[] = [
+			{ name: "RPC_Teleport", on: () => RPC.blockTeleport.v },
+			{ name: "RPC_ApplyBuff", on: () => RPC.blockBuff.v },
+			{ name: "RPC_SetColorHSV", on: () => RPC.blockColour.v },
+			{ name: "RPC_SetJellyEffect", on: () => RPC.blockJelly.v },
+			{ name: "RPC_AddPlayerMoney", on: () => RPC.blockMoney.v },
+		];
+		for (const r of rules) {
 			let ols: any[] = [];
-			try { ols = NP.method(nm).overloads(); } catch { continue; }
+			try { ols = NP.method(r.name).overloads(); } catch { continue; }
 			for (const ov of ols) {
 				try {
 					ov.implementation = function (this: any, ...args: any[]) {
-						if (RPC.guard.v && selfRpcDepth === 0 && rule()) { RPC.blocked++; return undefined; }
+						if (RPC.guard.v && selfRpcDepth === 0 && r.on()) { RPC.blocked++; return undefined; }
 						// invokeRaw's calling convention differs between builds:
 						// some take the args spread, some take one array
 						try { return ov.invokeRaw(this, ...args); } catch { }
 						try { return ov.invokeRaw(this, args); } catch { }
 						return undefined;
 					};
+					if (RPC.armed.indexOf(r.name) < 0) RPC.armed.push(r.name);
 				} catch { }
 			}
-			if (RPC.armed.indexOf(nm) < 0) RPC.armed.push(nm);
 		}
-		acLog("RPC guard armed: " + RPC.armed.length + " (" + (RPC.armed.slice(0, 12).join(", ") || "nothing") + ")");
-	}
-	function rpcAll(fn: (p: any) => void): number {
-		let n = 0;
-		for (const p of allPlayers()) {
-			if (!p || !mayHit(p)) continue;
-			try { selfRpc(() => fn(p)); n++; } catch { }
-		}
-		return n;
+		acLog("RPC guard armed: " + (RPC.armed.join(", ") || "nothing matched"));
 	}
 	function installRpcGuard(): void { rpcGuardInstall(); }
 
@@ -6283,7 +5523,6 @@ Il2Cpp.perform(() => {
 		acSetTime();
 		frameTickNo++;
 		pollInput();
-		runSpawnQueue();
 		flushLooks();
 		runGuns();
 		runRapidFire();
@@ -6309,55 +5548,28 @@ Il2Cpp.perform(() => {
 			" PC=" + !!PCCls + " GTP=" + !!GTPlayerCls + " Physics=" + !!Physics +
 			" AudioClip=" + !!AudioClipCls + " Microphone=" + !!MicrophoneCls + " Fusion=" + !!asmFusion);
 		lines.push("runner=" + !!fusRunner() + " recorder=" + !!recorder() + " prefabs=" + prefabNames().length);
-		lines.push("spawns ok=" + SP.ok + " fail=" + SP.fail + " queued=" + SPQ.length + " looks=" + LOOKQ.length + (SP.lastError ? " last=" + SP.lastError : ""));
-		lines.push("bots=" + BOTS.list.length + " botPrefab=" + !!botPrefab(fusRunner()) + " spawnMethod=" + !!botSpawnMethod(fusRunner()));
-		lines.push("clones=" + BOTS.list.length + " esp=" + (ESP.on.v ? ESP.labels.size : 0) + " pressed=" + buttonsClicked);
-		lines.push("fly=" + (AC.fly.v ? "on" : "off") + "/stick=" + (FLY.stick.v ? "on" : "off") + " rb=" + !!rigidbodyOf() + " fcam=" + FCAM.active + " invis=" + INVIS.active + "/" + INVIS.rends.length);
-		lines.push("rpc guard=" + RPC.guard.v + " armed=" + RPC.armed.length + " blocked=" + RPC.blocked + " chat=" + (CMD.chat || "none"));
+		lines.push("spawns ok=" + SP.ok + " fail=" + SP.fail + (SP.lastError ? " last=" + SP.lastError : ""));
+		lines.push("clones=" + CLONES.list.length + " esp=" + (ESP.on.v ? ESP.labels.size : 0) + " pressed=" + buttonsClicked);
 		lines.push("soundboard dir=" + SB.dir + " files=" + SB.files.length + " status=" + SB.status);
 		return lines.join("\n");
 	}
 
 	/* ── menu shell ──────────────────────────────────────────────────────── */
 
-	function tabHome(ui: any): void {
-		ui.text(MENU_TITLE + "  " + MENU_VERSION, [1, 0.85, 0.6, 1]);
-		ui.text("fps " + fps.toFixed(0) + "  |  spawns " + SP.ok + "  |  bots " + botCount() + "  |  queued " + SPQ.length, [0.8, 0.9, 0.8, 1]);
-		ui.separator();
-		ui.text("quick toggles", [0.9, 0.9, 1, 1]);
-		if (ui.checkbox("Fly (hold right primary)", AC.fly, "")) { if (!AC.fly.v && FLY.on) { FLY.on = false; flyGuard(false); } }
-		if (ui.checkbox("Joystick fly", FLY.stick, "")) { if (!FLY.stick.v && FLY.on) { FLY.on = false; flyGuard(false); } }
-		if (ui.checkbox("Free cam", FCAM.on, "")) { if (!FCAM.on.v) freeCamExit(); }
-		if (ui.checkbox("Invisible rig", INVIS.on, "")) { }
-		if (ui.checkbox("ESP + name tags", ESP.on, "")) { }
-		if (ui.checkbox("RPC guard", RPC.guard, "")) { if (RPC.guard.v) rpcGuardInstall(); }
-		ui.separator();
-		ui.text("mods", [0.9, 0.9, 1, 1]);
-		if (ui.button("spawn selected item")) spawnItem(currentItem(), posOfT(handT(true)), get3(handT(true), "get_rotation"));
-		ui.sameLine(); if (ui.button("bot add")) { const c = posOfT(headTAC()); if (c) botSpawnAt(v3(c[0], c[1] + 0.2, c[2])); }
-		ui.sameLine(); if (ui.button("clear bots")) clearBots();
-		ui.separator();
-		ui.text("tabs: Spawn items + spreads, Mobs, Bots + commands, Guns, RPC", [0.6, 0.6, 0.6, 1]);
-		ui.text("(guard, lag gun, crash gun), Move (fly, free cam, invisible), Player,", [0.6, 0.6, 0.6, 1]);
-		ui.text("Visual (ESP + name tags), Looks (random colour/scale), Sound, Info", [0.6, 0.6, 0.6, 1]);
-		if (ui.button("diagnostics to log")) acLog(acDiag());
-	}
-
 	function acDrawMenu(ui: any): void {
 		buttonsClicked++;
 		if (!ui.begin("anine / ac suite")) return;
 		ui.beginTabBar("ac_tabs");
-		if (ui.tabItem("Home")) tabHome(ui);
 		if (ui.tabItem("Spawn")) tabSpawn(ui);
 		if (ui.tabItem("Mobs")) tabMobs(ui);
-		if (ui.tabItem("Bots")) tabBots(ui);
+		if (ui.tabItem("Clones")) tabClones(ui);
 		if (ui.tabItem("Guns")) tabGuns(ui);
 		if (ui.tabItem("RPC")) tabRpc(ui);
-		if (ui.tabItem("Move")) tabMovement(ui);
 		if (ui.tabItem("Player")) tabPlayer(ui);
-		if (ui.tabItem("Visual")) tabVisualEsp(ui);
+		if (ui.tabItem("Movement")) tabMovement(ui);
 		if (ui.tabItem("Looks")) tabLook(ui);
-		if (ui.tabItem("Sound")) tabSoundboard(ui);
+		if (ui.tabItem("Visual")) tabVisualEsp(ui);
+		if (ui.tabItem("Soundboard")) tabSoundboard(ui);
 		if (ui.tabItem("More")) tabExtra(ui);
 		if (ui.tabItem("All")) tabAll(ui);
 		if (ui.tabItem("Info")) tabInfo(ui);
@@ -6375,14 +5587,10 @@ Il2Cpp.perform(() => {
 	try {
 		hardenPlayer();
 	} catch (e) { acLog("hook install failed: " + e); }
-	try {
-		hookChat();
-	} catch (e) { acLog("chat hook failed: " + e); }
 
 	(globalThis as any).acTick = acTick;
 	(globalThis as any).acDrawMenu = acDrawMenu;
 	(globalThis as any).acDiag = acDiag;
-	(globalThis as any).acCmd = (s: string) => runCommand(s);
 	(globalThis as any).acPlay = (path?: string) => sbPlay(path);
 	(globalThis as any).acSounds = () => { sbRefresh(); return SB.files.join("\n"); };
 	(globalThis as any).acSpawn = (id: string, n = 1) => {
