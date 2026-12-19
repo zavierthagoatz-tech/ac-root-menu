@@ -2599,12 +2599,10 @@ function getBoolFeatureMethod(device: any): any {
                 try {
                     const result = PrefabGen.method("SpawnMob", 5).invoke(resolved, pos, rot ?? identityQuaternion, spawnDelegate, Il2Cpp.string("mod"));
                     if (result && !result.isNull?.()) return trackSpawnedMob(result);
-                    return null;
                 } catch(_) {}
                 try {
                     const result = PrefabGen.method("SpawnMob", 4).invoke(resolved, pos, rot ?? identityQuaternion, spawnDelegate);
                     if (result && !result.isNull?.()) return trackSpawnedMob(result);
-                    return null;
                 } catch(_) {}
             }
         } catch(e) {
@@ -17051,13 +17049,28 @@ new ButtonInfo({
         } catch (_) {}
         return out;
     }
+    let szRoutineBtn: any = null;
+    // the Bot Builder "Routine: N step(s)" button is built once; without this its label
+    // stayed at 0 steps forever
+    function szRecipeLabel(): void {
+        try {
+            if (!szRoutineBtn) return;
+            const t = "Routine: " + SZ.recipe.length + " step(s)";
+            if (szRoutineBtn.buttonText !== t) {
+                szRoutineBtn.buttonText = t;
+                try { rebuildButtonMap(); } catch (_) {}
+            }
+        } catch (_) {}
+    }
     function szRecipeAdd(act: string, arg: string = ""): void {
         SZ.recipe.push({ act, arg });
         if (SZ.recipe.length > 60) SZ.recipe.shift();
+        szRecipeLabel();
         sendNotification("step " + SZ.recipe.length + ": " + act + (arg ? " " + arg : ""), false);
     }
     function szRecipeClear(): void {
         SZ.recipe = []; SZ.recipeRun = null;
+        szRecipeLabel();
         sendNotification("routine cleared", false);
     }
     function szRecipeSave(slot: number): void {
@@ -17074,6 +17087,7 @@ new ButtonInfo({
             const steps = szRecipeDecode(str);
             if (!steps.length) { sendNotification("slot " + slot + " is empty", false); return; }
             SZ.recipe = steps; SZ.recipeRun = null;
+            szRecipeLabel();
             sendNotification("loaded slot " + slot + " (" + steps.length + " steps)", false);
         } catch (e) { sendNotification("load failed: " + e, false); }
     }
@@ -18605,7 +18619,11 @@ new ButtonInfo({
     function szBuildBotBuilder(): any[] {
         const out: any[] = [];
         out.push(new ButtonInfo({ buttonText: "Back to Bots", isTogglable: false, method: () => { currentCategory = 29; currentPage = 0; }, toolTip: "Back to Bots" }));
-        out.push(new ButtonInfo({ buttonText: "Routine: " + SZ.recipe.length + " step(s)", isTogglable: false, method: () => { sendNotification(szRecipeShow(), false); }, toolTip: "Show the current routine" }));
+        {
+            const rb = new ButtonInfo({ buttonText: "Routine: " + SZ.recipe.length + " step(s)", isTogglable: false, method: () => { sendNotification(szRecipeShow(), false); }, toolTip: "Show the current routine" });
+            szRoutineBtn = rb;
+            out.push(rb);
+        }
         out.push(new ButtonInfo({ buttonText: "Add Wave", isTogglable: false, method: () => { szRecipeAdd("wave"); }, toolTip: "Bot waves" }));
         out.push(new ButtonInfo({ buttonText: "Add Jump", isTogglable: false, method: () => { szRecipeAdd("jump"); }, toolTip: "Bot jumps" }));
         out.push(new ButtonInfo({ buttonText: "Add Spin", isTogglable: false, method: () => { szRecipeAdd("spin"); }, toolTip: "Bot spins in place" }));
@@ -18622,7 +18640,7 @@ new ButtonInfo({
         out.push(new ButtonInfo({ buttonText: "Add Scale 0.5", isTogglable: false, method: () => { szRecipeAdd("scale", "0.5"); }, toolTip: "Bot shrinks to 0.5x" }));
         out.push(new ButtonInfo({ buttonText: "Add Spawn Item", isTogglable: false, method: () => { szRecipeAdd("spawn", selectedItemId); }, toolTip: "Bot spawns the selected item" }));
         out.push(new ButtonInfo({ buttonText: "Add Wait 1s", isTogglable: false, method: () => { szRecipeAdd("wait", "1"); }, toolTip: "Bot waits 1 second" }));
-        out.push(new ButtonInfo({ buttonText: "Undo Step", isTogglable: false, method: () => { SZ.recipe.pop(); sendNotification(szRecipeShow(), false); }, toolTip: "Remove the last step" }));
+        out.push(new ButtonInfo({ buttonText: "Undo Step", isTogglable: false, method: () => { SZ.recipe.pop(); szRecipeLabel(); sendNotification(szRecipeShow(), false); }, toolTip: "Remove the last step" }));
         out.push(new ButtonInfo({ buttonText: "Clear Routine", isTogglable: false, method: () => { szRecipeClear(); }, toolTip: "Empty the routine" }));
         out.push(new ButtonInfo({ buttonText: "Save Slot 1", isTogglable: false, method: () => { szRecipeSave(1); }, toolTip: "Save routine to slot 1 (survives restarts)" }));
         out.push(new ButtonInfo({ buttonText: "Load Slot 1", isTogglable: false, method: () => { szRecipeLoad(1); }, toolTip: "Load routine from slot 1" }));
