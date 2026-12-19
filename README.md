@@ -27,11 +27,20 @@ when none is found). The bot prefab is resolved from the local/remote players'
 prefab-table match; the look (equipped animal + cosmetics) is copied from your
 own `NetPlayer` in Fusion's `OnBeforeSpawned` and again after spawn, the game's
 own rig/cosmetic methods are called on the bot, and its renderers are forced
-on — "Bot Status" shows the prefab name and the look/renderer counts, "Bot Look
-Refresh" re-applies it. The bot's own player components cannot steal the
+on — "Bot Status" shows the prefab name, the bot's child/renderer counts, the
+clone's renderer count and whether the mic is live, "Bot Look Refresh"
+re-applies it. Because the game gives a non-player NetPlayer no animal body, a
+real player's visible model (a remote player's if someone else is in the room,
+otherwise your own) is copied onto the bot as a stand-in: it is parented to the
+bot, posed with it, has its scripts/colliders removed and is only visible on
+your screen until the networked avatar shows up. The bot's own player components cannot steal the
 `GorillaLocomotion` / `PlayerController` singletons from the local player (the
 previous value is restored, which is what used to lift the player up), its
 colliders are off for the first 1.2 s and any spawn velocity is cleared.
+The bot also hears your real microphone: Photon Voice's Recorder
+`IsCurrentlyTransmitting` / level meter is watched while "Bot Hears Mic
+(voice)" is ticked — when you finish talking the bot turns to you, answers out
+loud (its own voice reply) and waves or nods.
 One press of "Spawn Bot" spawns one bot: the rebuilt menu cannot fire the same
 button again until the hand leaves the button (the hand reference's collider is
 a trigger, and every label cube's collider is destroyed, which is what made the
@@ -39,7 +48,8 @@ menu shove the player around). Chat
 messages from you are answered by the bot — every message gets a reply
 (questions, greetings, commands), spoken with a synthesized bot voice and
 written back into chat when the chat sender can be captured (HUD toast
-otherwise); commands like "can you spawn this item", "spawn a bot", "bot come
+otherwise); the chat hook looks at every chat/message class in the assembly and
+picks the message parameter (not the sender name). Commands like "can you spawn this item", "spawn a bot", "bot come
 here", "go do something", "bot wave", "make it jump" run the action and the bot
 answers "On it." Idle bots have their own mind (Bot Mind toggle): after a short
 greet delay they wander a step at a time, wave, jump, spin or talk on their own;

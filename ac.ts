@@ -16412,6 +16412,68 @@ new ButtonInfo({
         }
         return szBotVoice(b, use, loop);
     }
+    // ── hearing the real microphone ─────────────────────────────────────────
+    // Photon Voice's Recorder is the game's own mic path: IsCurrentlyTransmitting
+    // flips while you talk (voice detection / push-to-talk). When speech ends the
+    // bot turns to you, answers out loud and gives a little gesture.
+    let szMicWasTalk = false, szMicTalkStart = 0, szMicReplyAt = 0;
+    function szMicTalking(): boolean {
+        try {
+            const rec = szVoiceRec();
+            if (!rec || rec.isNull?.()) return false;
+            try { if (rec.method("get_IsCurrentlyTransmitting", 0).invoke() === true) return true; } catch (_) {}
+            try {
+                const lm = rec.method("get_LevelMeter", 0).invoke();
+                if (lm && !lm.isNull?.()) {
+                    let amp = 0;
+                    try { amp = Number(lm.method("get_CurrentAvgAmp", 0).invoke()) || 0; } catch (_) {}
+                    if (!amp) { try { amp = Number(lm.method("get_CurrentPeakAmp", 0).invoke()) || 0; } catch (_) {} }
+                    if (amp > 0.02) return true;
+                }
+            } catch (_) {}
+        } catch (_) {}
+        return false;
+    }
+    function szBotsMicTick(wall: number): void {
+        if (!SZ.bots.length) { szMicWasTalk = false; return; }
+        if (!szBtn("Bot Hears Mic (voice)")) { szMicWasTalk = false; return; }
+        // the soundboard borrows the local recorder to play clips - that is not speech
+        if (SZ.wav.restoreAt && Date.now() < SZ.wav.restoreAt) { szMicWasTalk = false; return; }
+        const talking = szMicTalking();
+        if (talking) {
+            if (!szMicWasTalk) szMicTalkStart = wall;
+            szMicWasTalk = true;
+            // turn to face whoever is talking
+            try {
+                const b = SZ.bots[0];
+                if (b) {
+                    const hp = szArr(szHeadPos());
+                    const bp = szArr(b.tf.method("get_position").invoke());
+                    const dx = hp[0] - bp[0], dz = hp[2] - bp[2], dl = Math.hypot(dx, dz);
+                    if (dl > 0.05) b.tf.method("set_rotation").invoke(szLookQuat([dx / dl, 0, dz / dl], [0, 1, 0]));
+                }
+            } catch (_) {}
+            return;
+        }
+        if (!szMicWasTalk) return;
+        szMicWasTalk = false;
+        try {
+            const len = wall - szMicTalkStart;
+            if (len < 300) return;                       // a click or a blip, not speech
+            if (wall - szMicReplyAt < 1800) return;
+            szMicReplyAt = wall;
+            const b = SZ.bots[0];
+            if (!b) return;
+            try {
+                const hp = szArr(szHeadPos());
+                const bp = szArr(b.tf.method("get_position").invoke());
+                const dx = hp[0] - bp[0], dz = hp[2] - bp[2], dl = Math.hypot(dx, dz);
+                if (dl > 0.05) b.tf.method("set_rotation").invoke(szLookQuat([dx / dl, 0, dz / dl], [0, 1, 0]));
+            } catch (_) {}
+            try { szBotDo(b, Math.random() < 0.5 ? "wave" : "nod"); } catch (_) {}
+            try { szBotSay(b, szPickReply(SZ_REPLIES.hear, b.name), true); } catch (_) {}
+        } catch (_) {}
+    }
     function szBotMove(b: any, pos: any, rpc: boolean = true): void {
         try { b.tf.method("set_position").invoke(pos); } catch (_) {}
         if (rpc) {
@@ -16439,9 +16501,20 @@ new ButtonInfo({
             try { t.method("set_rotation").invoke(szLookQuat([Math.sin(yaw), 0, Math.cos(yaw)], [0, 1, 0])); } catch (_) {}
         };
         const pick = (names: string[]) => { for (const n of names) { try { const t = b.np.field(n).value; if (t && !t.isNull?.()) return t; } catch (_) {} } return null; };
-        try { setT(pick(["head", "headTop", "headTransform", "headCollider"]), [base[0], base[1] + up, base[2]]); } catch (_) {}
-        try { setT(pick(["handRight", "rightHand", "rightHandTransform", "handRightTransform"]), [base[0] + rx * shoulder, base[1] + up * 0.72, base[2] + rz * shoulder + fwd]); } catch (_) {}
-        try { setT(pick(["handLeft", "leftHand", "leftHandTransform", "handLeftTransform"]), [base[0] - rx * shoulder, base[1] + up * 0.72, base[2] - rz * shoulder + fwd]); } catch (_) {}
+        const headP = [base[0], base[1] + up, base[2]];
+        const rP = [base[0] + rx * shoulder, base[1] + up * 0.72, base[2] + rz * shoulder + fwd];
+        const lP = [base[0] - rx * shoulder, base[1] + up * 0.72, base[2] - rz * shoulder + fwd];
+        try { setT(pick(["head", "headTop", "headTransform", "headCollider"]), headP); } catch (_) {}
+        try { setT(pick(["handRight", "rightHand", "rightHandTransform", "handRightTransform"]), rP); } catch (_) {}
+        try { setT(pick(["handLeft", "leftHand", "leftHandTransform", "handLeftTransform"]), lP); } catch (_) {}
+        // the local stand-in model (see szBotBuildVisual) is posed the same way
+        try {
+            if (b.vis) {
+                setT(b.vis.head, headP);
+                setT(b.vis.handR, rP);
+                setT(b.vis.handL, lP);
+            }
+        } catch (_) {}
     }
     function szBotCopyFromLocal(b: any): void {
         let localNP = null;
@@ -16504,7 +16577,16 @@ new ButtonInfo({
             let onBot = false;
             try {
                 const g = cur.method("get_gameObject").invoke();
-                onBot = !!g && !g.isNull?.() && !!botGo && !botGo.isNull?.() && g.handle.equals(botGo.handle);
+                if (g && !g.isNull?.() && botGo && !botGo.isNull?.()) {
+                    if (g.handle.equals(botGo.handle)) onBot = true;
+                    else {
+                        const gt = g.method("get_transform").invoke();
+                        const bt = botGo.method("get_transform").invoke();
+                        if (gt && bt && !gt.isNull?.() && !bt.isNull?.()) {
+                            try { onBot = !!gt.method("IsChildOf", 1).invoke(bt); } catch (_) {}
+                        }
+                    }
+                }
             } catch (_) {}
             if (!onBot) return false;
             saved.f.value = saved.v;
@@ -16532,16 +16614,22 @@ new ButtonInfo({
                         const n = String(f.name);
                         if (seen[n]) continue;
                         seen[n] = true;
-                        if (!/(rig|cosmetic|avatar|outfit|animal|skin|equip|colou?r|hue|sat|volume)/i.test(n)) continue;
-                        if (/^_?(hand|head|voice|netObj|network|playerid)/i.test(n)) continue;
+                        if (!/(rig|cosmetic|avatar|outfit|animal|skin|equip|colou?r|hue|sat|volume|look|item|body|wear|hat|accessor|style|model|visual|character|pet|face|eye)/i.test(n)) continue;
+                        if (/^_?(hand|head|voice|netObj|network|playerid|display|name)/i.test(n)) continue;
                         let tn = "";
                         try { tn = String(f.type?.name ?? ""); } catch (_) {}
                         if (SZ_BOT_LOOK_SKIP.test(tn)) continue;
                         const v = localNP.field(n).value;
                         if (v === undefined) continue;
                         if (v && v.isNull?.()) continue;
-                        b.np.field(n).value = v;
-                        applied++;
+                        // the setter first: a [Networked] property only replicates (and only
+                        // reaches the game's own change handlers) through its setter
+                        let wrote = false;
+                        const cap = n.charAt(0).toUpperCase() + n.slice(1);
+                        for (const setter of ["set_" + n, "set_" + cap]) {
+                            try { b.np.method(setter, 1).invoke(v); wrote = true; applied++; break; } catch (_) {}
+                        }
+                        if (!wrote) { try { b.np.field(n).value = v; applied++; } catch (_) {} }
                     } catch (_) {}
                 }
             }
@@ -16600,6 +16688,117 @@ new ButtonInfo({
         } catch (_) {}
         b.lookApplied = applied;
         return applied;
+    }
+    // A spawned NetPlayer carries no animal body: the game only puts the avatar (the
+    // equipped animal + cosmetics) on real players. As a stand-in that is always visible,
+    // copy a real player's visible model - a remote player if someone else is in the room,
+    // otherwise your own - onto the bot. The copy is only a model: its player/network
+    // scripts and colliders are removed, and it is parented to the bot and posed with it.
+    function szBotFindVisualSource(): any {
+        try {
+            for (const p of szObjectsOf(NetPlayer)) {
+                if (!p || p.isNull?.()) continue;
+                if (szIsBot(p)) continue;
+                try { if (szSameObj(p, szLocalNP())) continue; } catch (_) {}
+                const go = p.method("get_gameObject").invoke();
+                if (!go || go.isNull?.()) continue;
+                const rType = images["UnityEngine.CoreModule"].class("UnityEngine.Renderer").type;
+                const arr = go.method("GetComponentsInChildren", 2).invoke(rType, true);
+                if (arr && Number(arr.length) > 0) return p;
+            }
+        } catch (_) {}
+        try { const me = szLocalNP(); if (me && !me.isNull?.()) return me; } catch (_) {}
+        return null;
+    }
+    function szBotBuildVisual(b: any): number {
+        try {
+            if (!b || !b.botGo || b.botGo.isNull?.()) return 0;
+            if (b.vis && b.vis.go && !b.vis.go.isNull?.()) return b.vis.rends || 0;
+            const src = szBotFindVisualSource();
+            if (!src || src.isNull?.()) return 0;
+            const srcGo = src.method("get_gameObject").invoke();
+            if (!srcGo || srcGo.isNull?.()) return 0;
+            try { if (srcGo.handle.equals(b.botGo.handle)) return 0; } catch (_) {}
+            let beforeLocal: any = null;
+            try { beforeLocal = szLocalNP(); } catch (_) {}
+            const clone = Object.method("Instantiate", 1).invoke(srcGo);
+            if (!clone || clone.isNull?.()) return 0;
+            const vis: any = { go: clone, head: null, handR: null, handL: null, rends: 0 };
+            // the copy's own head / hand bones (it is a full player copy until the
+            // player + network scripts below are removed)
+            try {
+                const cnp = getComponent(clone, NetPlayer);
+                if (cnp && !cnp.isNull?.()) {
+                    const pick = (names: string[]) => { for (const n of names) { try { const t = cnp.field(n).value; if (t && !t.isNull?.()) return t; } catch (_) {} } return null; };
+                    vis.head = pick(["head", "headTop", "headTransform"]);
+                    vis.handR = pick(["handRight", "rightHand", "rightHandTransform"]);
+                    vis.handL = pick(["handLeft", "leftHand", "leftHandTransform"]);
+                }
+            } catch (_) {}
+            // remove every script that would make the copy act like another player:
+            // all MonoBehaviours (NetPlayer, PlayerController, GorillaLocomotion, ...)
+            // plus audio/camera/network/voice components. Only the model stays.
+            try {
+                const compType = images["UnityEngine.CoreModule"].class("UnityEngine.Component").type;
+                const comps = clone.method("GetComponentsInChildren", 2).invoke(compType, true);
+                const n = Number(comps?.length) || 0;
+                const kill: any[] = [];
+                for (let i = 0; i < n; i++) {
+                    try {
+                        const c = comps.get(i);
+                        const cn = String(c.class?.name ?? "");
+                        let isMono = false;
+                        try {
+                            for (const k of c.class.hierarchy()) {
+                                if (String(k.name) === "UnityEngine.MonoBehaviour") { isMono = true; break; }
+                            }
+                        } catch (_) {}
+                        if (isMono || /NetPlayer|Network|Audio|Camera|Recorder|Voice|Photon/.test(cn)) kill.push(c);
+                    } catch (_) {}
+                }
+                for (const c of kill) { try { Destroy(c); } catch (_) {} }
+            } catch (_) {}
+            try { if (b.gtpSaved) szBotStaticRestore(GTPlayerClass, b.gtpSaved, b.botGo); } catch (_) {}
+            try { if (b.pcSaved) szBotStaticRestore(PCClass, b.pcSaved, b.botGo); } catch (_) {}
+            // no colliders: the stand-in model must never push the player
+            try {
+                const colType = images["UnityEngine.PhysicsModule"].class("UnityEngine.Collider").type;
+                const cols = clone.method("GetComponentsInChildren", 2).invoke(colType, true);
+                const n = Number(cols?.length) || 0;
+                for (let i = 0; i < n; i++) { try { cols.get(i).method("set_enabled").invoke(false); } catch (_) {} }
+            } catch (_) {}
+            try {
+                const ct = clone.method("get_transform").invoke();
+                ct.method("SetParent").invoke(b.tf, false);
+                ct.method("set_localPosition").invoke(szV3(0, 0, 0));
+                ct.method("set_localRotation").invoke(szFreshQuat(0, 0, 0, 1));
+                ct.method("set_localScale").invoke(szV3(1, 1, 1));
+                try { clone.method("SetActive").invoke(true); } catch (_) {}
+            } catch (_) {}
+            try {
+                const rType = images["UnityEngine.CoreModule"].class("UnityEngine.Renderer").type;
+                const arr = clone.method("GetComponentsInChildren", 2).invoke(rType, true);
+                const n = Number(arr?.length) || 0;
+                vis.rends = n;
+                for (let i = 0; i < n; i++) { try { const r = arr.get(i); r.method("set_enabled").invoke(true); } catch (_) {} }
+            } catch (_) {}
+            // the copy's NetPlayer woke up during Instantiate: put the real local player
+            // back in the static slot and keep our cached reference on it
+            try {
+                const cur = szStaticAny(NetPlayer, ["localPlayer", "LocalPlayer"]);
+                if (beforeLocal && cur && !szSameObj(cur, beforeLocal)) {
+                    for (const f of ["localPlayer", "LocalPlayer", "_localPlayer", "<LocalPlayer>k__BackingField"]) {
+                        try { const fd = NetPlayer.field(f); if (fd.isStatic) { fd.value = beforeLocal; break; } } catch (_) {}
+                    }
+                }
+            } catch (_) {}
+            try {
+                if (beforeLocal && !beforeLocal.isNull?.()) { szLocalNPC = beforeLocal; szLocalNPCAt = Date.now(); }
+                else szLocalNPC = null;
+            } catch (_) {}
+            b.vis = vis;
+            return vis.rends;
+        } catch (_) { return 0; }
     }
     let szBotBeforeSpawnDel: any = null;
     // Fusion's OnBeforeSpawned runs on the fresh object before it is enabled/registered.
@@ -16676,6 +16875,7 @@ new ButtonInfo({
                 colliders: null as any[] | null, collidersOnAt: 0,
                 lookAt: 0, lookStep: 0, lookApplied: 0, rendCount: 0,
                 gtpSaved, pcSaved, botGo,
+                vis: null as any, visTries: 0, talk: false, talkAt: 0,
             };
             SZ.bots.push(entry);
             szBotOwn(entry);                  // state authority: other clients receive its moves
@@ -16938,6 +17138,7 @@ new ButtonInfo({
         if (refresh) SZ.botRigAt = now + 0.15;
         const wall = Date.now();
         const s2 = Math.sin(now * 8);
+        try { szBotsMicTick(wall); } catch (_) {}
         for (let i = SZ.bots.length - 1; i >= 0; i--) {
             const b = SZ.bots[i];
             try {
@@ -16968,6 +17169,17 @@ new ButtonInfo({
                         b.lookAt = wall + (b.lookStep === 1 ? 900 : 2500);
                         if (b.lookStep > 1) { try { szBotLook(b); } catch (_) {} }
                     }
+                    // still no visible body: copy a real player's model onto the bot
+                    if (!b.vis && (b.visTries || 0) < 5) {
+                        b.visTries = (b.visTries || 0) + 1;
+                        try {
+                            if (szBotBuildVisual(b) > 0) {
+                                try { szBotPose(b, rig, vol, handR, handL, headC); } catch (_) {}
+                                try { szBotStaticRestore(GTPlayerClass, b.gtpSaved, b.botGo); } catch (_) {}
+                                try { szBotStaticRestore(PCClass, b.pcSaved, b.botGo); } catch (_) {}
+                            }
+                        } catch (_) {}
+                    }
                 }
                 if (b.voiceUntil && wall >= b.voiceUntil) szBotVoiceRestore(b);
                 let act = "";
@@ -16979,13 +17191,16 @@ new ButtonInfo({
                 if (act === "wave" || act === "dance") {
                     try {
                         const hc = b.np.field("head").value, hr = b.np.field("handRight").value;
-                        if (hc && !hc.isNull?.() && hr && !hr.isNull?.()) {
+                        const vhr = b.vis ? b.vis.handR : null;
+                        if (hc && !hc.isNull?.() && ((hr && !hr.isNull?.()) || (vhr && !vhr.isNull?.()))) {
                             const hp = szArr(hc.method("get_position").invoke());
                             const up = szArr(hc.method("get_up").invoke());
                             const rt = szArr(hc.method("get_right").invoke());
                             const fx = szArr(hc.method("get_forward").invoke());
                             const wv = 0.28 + s2 * 0.14;
-                            hr.method("set_position").invoke(szV3(hp[0] + rt[0] * wv + fx[0] * 0.22 + up[0] * 0.28, hp[1] + rt[1] * wv + fx[1] * 0.22 + up[1] * 0.28, hp[2] + rt[2] * wv + fx[2] * 0.22 + up[2] * 0.28));
+                            const wp = szV3(hp[0] + rt[0] * wv + fx[0] * 0.22 + up[0] * 0.28, hp[1] + rt[1] * wv + fx[1] * 0.22 + up[1] * 0.28, hp[2] + rt[2] * wv + fx[2] * 0.22 + up[2] * 0.28);
+                            if (hr && !hr.isNull?.()) { try { hr.method("set_position").invoke(wp); } catch (_) {} }
+                            if (vhr && !vhr.isNull?.()) { try { vhr.method("set_position").invoke(wp); } catch (_) {} }
                         }
                     } catch (_) {}
                 }
@@ -17374,6 +17589,7 @@ new ButtonInfo({
         where: ["Right here, next to you.", "Over here. Look for my name tag.", "Wherever you left me."],
         when: ["Whenever you say.", "In a sec.", "Right now."],
         yesno: ["Yeah, pretty much.", "Yep.", "Probably.", "Nah.", "I think so."],
+        hear: ["I hear you. What do you need?", "Yeah? I'm listening.", "I heard that — what can I do for you?", "Talk to me. What do you want me to do?", "Got you. What's up?"],
         generic: ["Got it — I hear you.", "That's wild.", "Hmm, okay.", "I'm listening.", "Word.", "For real?", "Let me think about that.", "Sure.", "Fair enough.", "I'm with you."],
     };
     function szPickReply(list: string[], name: string): string {
@@ -17455,14 +17671,21 @@ new ButtonInfo({
                         try {
                             const mn = String(m.name);
                             if (m.isStatic) continue;
-                            if (/^set_/i.test(mn)) continue;          // setters (displayName, text...) are not chat events
-                            if (!/send|chat|message|say|talk|receive|recv|add|show|display|handle|push|post|broadcast/i.test(mn)) continue;
+                            if (/^(set_|get_)/i.test(mn)) continue;          // setters (displayName, text...) are not chat events
+                            if (!/send|submit|chat|message|say|talk|recv|receive|broadcast|post|typed|command|console/i.test(mn)) continue;
                             const ps = m.parameters;
                             if (!ps || ps.length < 1) continue;
                             let strAt = -1;
-                            for (let pi = 0; pi < ps.length; pi++) if (String(ps[pi].type.name).indexOf("String") >= 0) { strAt = pi; break; }
+                            // prefer the message parameter when there is more than one string
+                            // (a "sender name, message" pair would otherwise read the name)
+                            for (let pi = 0; pi < ps.length; pi++) {
+                                const pn = String(ps[pi].name || "").toLowerCase();
+                                if (String(ps[pi].type.name).indexOf("String") < 0) continue;
+                                if (/msg|message|text|content|body|chat|input|command/.test(pn)) { strAt = pi; break; }
+                                if (strAt < 0) strAt = pi;
+                            }
                             if (strAt < 0) continue;
-                            const sender = isSender && /send|say|talk|submit|post/i.test(mn);
+                            const sender = isSender && /send|say|talk|submit|post|typed|command/i.test(mn);
                             if (sender && !SZ.chat.m) {
                                 SZ.chat.m = m; SZ.chat.argc = ps.length; SZ.chat.strAt = strAt;
                                 // prebuild typed zero args so the send call never passes a number where a pointer/struct goes
@@ -17504,7 +17727,7 @@ new ButtonInfo({
                     for (let ci = 0; ci < classes.length; ci++) {
                         const k = classes[ci];
                         try {
-                            if (!/chat/i.test(String(k.name))) continue;
+                            if (!/chat|message|communication/i.test(String(k.name))) continue;
                             hooked.add(k); hookClass(k, String(k.name), true);
                         } catch (_) {}
                     }
@@ -18259,10 +18482,26 @@ new ButtonInfo({
             let pn = "";
             try { if (pf) pn = String(pf.method("get_name", 0).invoke()); } catch (_) {}
             const b0 = SZ.bots[0];
-            const extra = b0 ? (" | look " + (b0.lookApplied || 0) + " rend " + (b0.rendCount || 0)) : "";
-            sendNotification(SZ.bots.length + " bot(s) | room " + (szInRoom() ? "yes" : "no (" + szRoomDetail + ")") + " runner " + (r ? "ok" : "none") + " prefab " + (pf ? "found" + (pn ? " " + pn : "") : "none") + " Spawns " + sm.length + extra, false);
-        }, toolTip: "Show bot lookup state: room, runner, prefab, overloads, look" }));
-        out.push(new ButtonInfo({ buttonText: "Bot Look Refresh", isTogglable: false, method: () => { let n = 0; for (const b of SZ.bots) { try { if (szBotLook(b) > 0) n++; } catch (_) {} } sendNotification(n ? "re-applied the look on " + n + " bot(s)" : "no bot to refresh", false); }, toolTip: "Copies your animal/cosmetics onto the bots again and turns their renderers on" }));
+            let extra = "";
+            if (b0) {
+                let kids = 0;
+                try { kids = Number(b0.tf.method("get_childCount", 0).invoke()) || 0; } catch (_) {}
+                extra = " | kids " + kids + " rend " + (b0.rendCount || 0) + " clone " + ((b0.vis && b0.vis.rends) || 0) + " look " + (b0.lookApplied || 0);
+            }
+            const mic = szMicTalking() ? "mic on" : "mic off";
+            sendNotification(SZ.bots.length + " bot(s) | room " + (szInRoom() ? "yes" : "no (" + szRoomDetail + ")") + " runner " + (r ? "ok" : "none") + " prefab " + (pf ? "found" + (pn ? " " + pn : "") : "none") + " Spawns " + sm.length + extra + " | " + mic, false);
+        }, toolTip: "Show bot lookup state: room, runner, prefab, overloads, model, mic" }));
+        out.push(new ButtonInfo({ buttonText: "Bot Look Refresh", isTogglable: false, method: () => {
+            let n = 0;
+            for (const b of SZ.bots) {
+                try {
+                    if (szBotLook(b) > 0) n++;
+                    if (!b.vis) { try { szBotBuildVisual(b); } catch (_) {} }
+                } catch (_) {}
+            }
+            sendNotification(n ? "re-applied the look on " + n + " bot(s)" : "no bot to refresh", false);
+        }, toolTip: "Copies your animal/cosmetics onto the bots again, turns their renderers on and rebuilds the visible model" }));
+        out.push(new ButtonInfo({ buttonText: "Bot Hears Mic (voice)", isTogglable: true, enabled: true, method: () => {}, toolTip: "The bot listens to your real mic and answers out loud when you talk" }));
         out.push(new ButtonInfo({ buttonText: "Bot Dump (console)", isTogglable: false, method: () => { const t = szBotDump(); sendNotification("bot dump -> console (NetPlayer methods, Spawn overloads)", false); }, toolTip: "Writes the real NetPlayer API and Spawn overloads to the log - send me that if the bot still fails" }));
         out.push(new ButtonInfo({ buttonText: "Bot Join Lobby", isTogglable: true, method: () => {}, enableMethod: () => { SZ.botJoin.armed = true; sendNotification("bot will join the next lobby you join", false); }, disableMethod: () => { SZ.botJoin.armed = false; sendNotification("bot will stay out of new lobbies", false); }, toolTip: "Only when ticked: the bot follows you into the next lobby you join" }));
         out.push(new ButtonInfo({ buttonText: "Bot Add (grip)", isTogglable: true, method: edge(() => { szBotSpawnFront(""); }), toolTip: "Hold grip: spawn a fake networked player in front of you" }));
