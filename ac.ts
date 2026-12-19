@@ -1766,22 +1766,22 @@ function installAntiRpcBlockHooks() {
 
         // Block force scale / stun
         const applyBuff = NetPlayer.method("RPC_ApplyBuff");
-        applyBuff.implementation = function (args: any) {
+        applyBuff.implementation = function (this: any, ...args: any[]) {
             if (antiRpcBlock && shouldBlock(this)) {
                 console.log("[AntiRPC] Blocked force buff/scale");
                 return;
             }
-            return applyBuff.invokeRaw(this, args);
+            return applyBuff.invokeRaw(this.handle, ...args);
         };
 
         // Block forced teleport
         const rpcTeleport = NetPlayer.method("RPC_Teleport");
-        rpcTeleport.implementation = function (args: any) {
+        rpcTeleport.implementation = function (this: any, ...args: any[]) {
             if (antiRpcBlock && shouldBlock(this)) {
                 console.log("[AntiRPC] Blocked forced teleport");
                 return;
             }
-            return rpcTeleport.invokeRaw(this, args);
+            return rpcTeleport.invokeRaw(this.handle, ...args);
         };
 
         console.log("[AntiRPC] Basic hooks installed successfully");
@@ -1821,7 +1821,9 @@ function installAntiRpcBlockHooks() {
     const NullableDef = Il2Cpp.corlib.class("System.Nullable`1"); // Generic Nullable<T>
     const Int32Type = Il2Cpp.corlib.class("System.Int32");       // The T in Nullable<T>
     const null2 = NullableDef.inflate(Int32Type);          // Nullable<Int32>
-    const NULL = Il2Cpp.reference(SystemObject.alloc());
+    // A real null for old PrefabGen.SpawnItem(4) / delegate params. Il2Cpp.reference() is a
+    // pointer-to-slot (out/ref), which the native side treats as garbage, not null.
+    const NULL = ptr(0);
 
     const Thread = Il2Cpp.corlib.class("System.Threading.Thread");
     const Vector3 = UnityEngineCore.class("UnityEngine.Vector3");
@@ -3963,7 +3965,8 @@ let physicsRaycastOutVec5: any = null;
                     ? physicsRaycastOutVec4.invoke(rayStartPosition, Direction, hitBuf, 512.0)
                     : physicsRaycastOutVec5.invoke(rayStartPosition, Direction, hitBuf, 512.0, layerMask);
                 if (didHit) {
-                    const hitRef = Il2Cpp.reference(hitBuf);
+                    // hitBuf is the raw RaycastHit out buffer - read it as a value type
+                    const hitRef = new Il2Cpp.ValueType(hitBuf, RaycastHit.type);
                     const hitPoint = hitRef.method("get_point").invoke();
                     const distance = Vector3.method("Distance").invoke(hitPoint, StartPosition) as number;
                     if (distance >= 0.08) finalRay = hitRef;
@@ -9345,7 +9348,20 @@ new ButtonInfo({
                             try {
                                 const m = machines.get(i);
                                 if (!m || m.handle.isNull()) continue;
-                                m.method("RPC_AddPlayerMoneyToAll").invoke(100000000, [], Il2Cpp.reference(Il2Cpp.domain.assembly("Fusion.Runtime").image.class("Fusion.RpcInfo").alloc()));
+                                const rpcB = m.method("RPC_AddPlayerMoneyToAll");
+                                let rpcM: any = null;
+                                for (const ov of rpcB.overloads()) {
+                                    if (ov.parameterCount >= 1 && /Int32|Int64|Single|Double/i.test(String(ov.parameters[0].type.name))) {
+                                        rpcM = ov.bind(m);
+                                        if (ov.parameterCount === 1) break;
+                                    }
+                                }
+                                if (rpcM) {
+                                    // fill any trailing params (RpcInfo / optional) with type zeros
+                                    const rpcArgs: any[] = [100000000];
+                                    for (let pi = 1; pi < rpcM.parameterCount; pi++) rpcArgs.push(szMakeZero(rpcM.parameters[pi].type));
+                                    rpcM.invoke(...rpcArgs);
+                                }
                             } catch(e) {}
                         }
                         sendNotification("Gave money from all machines!", false);
@@ -9366,7 +9382,17 @@ new ButtonInfo({
                             try {
                                 const m = machines.get(i);
                                 if (!m || m.handle.isNull()) continue;
-                                m.method("RPC_StartItemSelling").invoke(0.0);
+                                const startB = m.method("RPC_StartItemSelling");
+                                let startM: any = null; let startArgs: any[] = [];
+                                for (const ov of startB.overloads()) {
+                                    if (ov.parameterCount === 0) { startM = ov.bind(m); startArgs = []; break; }
+                                    if (!startM) {
+                                        startM = ov.bind(m);
+                                        startArgs = [0.0];
+                                        for (let pi = 1; pi < ov.parameterCount; pi++) startArgs.push(szMakeZero(ov.parameters[pi].type));
+                                    }
+                                }
+                                if (startM) startM.invoke(...startArgs);
                             } catch(e) {}
                         }
                     } catch(e) {}
@@ -16242,14 +16268,14 @@ new ButtonInfo({
                             m.implementation = function (...args: any[]) {
                                 try {
                                     if (!SZ.chat.sending) {
-                                        if (sender) SZ.chat.inst = this;
+                                        if (sender) SZ.chat.inst = (this && this.handle) ? this.handle : this;
                                         const a = args[strAt];
                                         const s = a && a.content !== undefined ? String(a.content) : (typeof a === "string" ? a : "");
                                         if (s && !szChatSeen(s)) szChatInput(s, sender);
                                     }
                                 } catch (_) {}
+                                try { return m.invokeRaw((this && this.handle) ? this.handle : this, ...args); } catch (_) {}
                                 try { return m.invokeRaw(this, ...args); } catch (_) {}
-                                try { return m.invokeRaw(this, args); } catch (_) {}
                             };
                         } catch (_) {}
                     }
@@ -16814,8 +16840,9 @@ new ButtonInfo({
                         try {
                             ov.implementation = function (...args: any[]) {
                                 if (SZ.rpc.guard && shouldBlock(this)) { SZ.rpc.blocked++; return; }
+                                // implementation blocks get an Il2Cpp.Object as `this`; raw invoke needs the handle
+                                try { return ov.invokeRaw(this.handle, ...args); } catch (_) {}
                                 try { return ov.invokeRaw(this, ...args); } catch (_) {}
-                                try { return ov.invokeRaw(this, args); } catch (_) {}
                             };
                             SZ.rpc.armed++;
                         } catch (_) {}
@@ -16980,10 +17007,24 @@ new ButtonInfo({
     } catch (e) { console.error("[sz] category build:", e); }
 
     // ── OVRInput fallback (menu + buttons still work if XR InputDevices is dead) ──
-    const szOvr = { tried: false, ok: false, get: null as any, one: 1, two: 2, l: 1, r: 2, grip: 0, trig: 0 };
+    const szOvr = { tried: false, ok: false, get: null as any, one: 1, two: 2, l: 1, r: 2, grip: 0x4000, trig: 0x2000 };
     function szOvrSetup(): boolean {
         if (szOvr.tried) return szOvr.ok;
         szOvr.tried = true; szOvr.ok = false;
+        // Enum static fields read back as an Il2Cpp.ValueType; Number() on those is NaN,
+        // so pull value__ out of it (the bridge's toFridaValue does the same).
+        const enumField = (k: any, n: string, fb: number): number => {
+            try {
+                const v: any = k.field(n).value;
+                let raw: any = v;
+                if (v && typeof v === "object" && typeof v.field === "function" && v.type?.class?.isEnum) {
+                    try { raw = v.field("value__").value; } catch (_) {}
+                }
+                const num = Number(raw);
+                if (!isNaN(num)) return num;
+            } catch (_) {}
+            return fb;
+        };
         try {
             for (const a of Il2Cpp.domain.assemblies) {
                 try {
@@ -16996,10 +17037,10 @@ new ButtonInfo({
                             if (!/Button$/.test(String(m.parameters[0].type.name))) continue;
                             const bc = m.parameters[0].type.class;
                             const cc = m.parameters[1].type.class;
-                            const bf = (n: string, fb: number) => { try { const v = Number(bc.field(n).value); if (!isNaN(v)) return v; } catch (_) {} return fb; };
-                            const cf = (n: string, fb: number) => { try { const v = Number(cc.field(n).value); if (!isNaN(v)) return v; } catch (_) {} return fb; };
+                            const bf = (n: string, fb: number) => enumField(bc, n, fb);
+                            const cf = (n: string, fb: number) => enumField(cc, n, fb);
                             szOvr.one = bf("One", 1); szOvr.two = bf("Two", 2);
-                            szOvr.grip = bf("PrimaryHandTrigger", 0); szOvr.trig = bf("PrimaryIndexTrigger", 0);
+                            szOvr.grip = bf("PrimaryHandTrigger", 0x4000); szOvr.trig = bf("PrimaryIndexTrigger", 0x2000);
                             szOvr.l = cf("LTouch", 1); szOvr.r = cf("RTouch", 2);
                             get = m; break;
                         } catch (_) {}
