@@ -2642,15 +2642,31 @@ function getBoolFeatureMethod(device: any): any {
             return (v && !v.isNull?.()) ? v : null;
         } catch (_) { return null; }
     };
-    const getPlayerScaleNumber = (): number => {
+    // playerScale is a property: probe the common backing field / property spellings
+    // instead of assuming one auto-property name (a miss threw every frame while on)
+    function szGetPlayerScale(): number {
         try {
             const gtp = getGTPlayer();
             if (!gtp) return 1.0;
-            const v = gtp.field("<playerScale>k__BackingField").value;
-            if (typeof v === "number" && Number.isFinite(v)) return v;
+            for (const n of ["<playerScale>k__BackingField", "playerScale", "_playerScale", "scale"]) {
+                try { const v = gtp.field(n).value; if (typeof v === "number" && Number.isFinite(v)) return v; } catch (_) {}
+            }
+            try { const v = gtp.method("get_playerScale", 0).invoke(); if (typeof v === "number" && Number.isFinite(v)) return v; } catch (_) {}
         } catch (_) {}
         return 1.0;
-    };
+    }
+    function szSetPlayerScale(v: number): boolean {
+        try {
+            const gtp = getGTPlayer();
+            if (!gtp) return false;
+            for (const n of ["<playerScale>k__BackingField", "playerScale", "_playerScale", "scale"]) {
+                try { const fd = gtp.field(n); if (typeof fd.value === "number") { fd.value = v; return true; } } catch (_) {}
+            }
+            try { gtp.method("set_playerScale", 1).invoke(v); return true; } catch (_) {}
+        } catch (_) {}
+        return false;
+    }
+    const getPlayerScaleNumber = (): number => szGetPlayerScale();
     const safeInvoke = (obj: any, methodName: string, ...args: any[]) => {
         try {
             if (!obj || obj.isNull()) return null;
@@ -6386,16 +6402,16 @@ new ButtonInfo({
             new ButtonInfo({
                 buttonText: "Size Changer",
                 disableMethod: () => {
-                    { const _gtp = getGTPlayer(); if (_gtp) _gtp.field("<playerScale>k__BackingField").value = 1; }
+                    szSetPlayerScale(1);
                     //getTransform(LocalRig).method("set_localScale").invoke(Vector3.field("one").value.method("op_Multiply").invoke(LocalRig.field("NativeScale").value));
                 },
                 method: () => {
                     if (rightTrigger) {
-                        { const _gtp = getGTPlayer(); if (_gtp) _gtp.field("<playerScale>k__BackingField").value += 0.01; }
+                        szSetPlayerScale(szGetPlayerScale() + 0.01);
                         //getTransform(LocalRig).method("set_localScale").invoke(Vector3.field("one").value.method("op_Multiply").invoke(LocalRig.field("NativeScale").value));
                     }
                     if (leftTrigger) {
-                        { const _gtp = getGTPlayer(); if (_gtp) _gtp.field("<playerScale>k__BackingField").value -= 0.01; }
+                        szSetPlayerScale(szGetPlayerScale() - 0.01);
                         //getTransform(LocalRig).method("set_localScale").invoke(Vector3.field("one").value.method("op_Multiply").invoke(LocalRig.field("NativeScale").value));
                     }
                 },
