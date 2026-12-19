@@ -16496,8 +16496,12 @@ new ButtonInfo({
     // hand positions (as this used to) put the bot's head inside your head - it looked
     // like the bot was not there at all.
     function szBotPose(b: any, rig: any, vol: any, handR: any, handL: any, headC: any): void {
-        if (rig) try { b.np.method("set_rigData").invoke(rig); } catch (_) {}
-        if (vol) try { b.np.method("set_playerVolume").invoke(vol); } catch (_) {}
+        // the rig/volume are [Networked] properties: setting them marks the bot dirty and
+        // replicates to the whole room. Pose refreshes run at ~7 Hz, so only push the data
+        // when it has had time to matter instead of every pose tick.
+        const wallNow = Date.now();
+        if (rig && wallNow - (b.rigAt || 0) > 2000) { b.rigAt = wallNow; try { b.np.method("set_rigData").invoke(rig); } catch (_) {} }
+        if (vol && wallNow - (b.volAt || 0) > 5000) { b.volAt = wallNow; try { b.np.method("set_playerVolume").invoke(vol); } catch (_) {} }
         let base = [0, 0, 0], yaw = 0;
         try { base = szArr(b.tf.method("get_position").invoke()); } catch (_) { return; }
         try { const e = b.tf.method("get_eulerAngles").invoke(); yaw = (Number(e.field("y").value) || 0) * Math.PI / 180; } catch (_) {}
