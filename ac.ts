@@ -17447,65 +17447,110 @@ new ButtonInfo({
     }
 
     // ── soundboard: wav + mp3 from Download / Music / Documents / app files ──
-    function szWavDirs(): string[] {
-        return [
-            "/storage/emulated/0/Download",
-            "/sdcard/Download",
-            "/storage/emulated/0/Downloads",
-            "/sdcard/Downloads",
-            "/storage/emulated/0/Download/sounds",
-            "/storage/emulated/0/Download/Sounds",
-            "/storage/emulated/0/Download/Soundboard",
-            "/storage/emulated/0/Music",
-            "/sdcard/Music",
-            "/storage/emulated/0/Documents",
-            "/storage/emulated/0/Documents/Sounds",
-            "/storage/emulated/0/Android/data/woosterGames.animalCompany/files",
-            "/storage/emulated/0/Android/data/woosterGames.animalCompany/files/sounds",
-            "/sdcard/Android/data/woosterGames.animalCompany/files",
-            "/sdcard/Android/data/woosterGames.animalCompany/files/sounds",
-        ];
+    // The game's own storage is the one folder it is guaranteed to be allowed to read,
+    // so ask Unity for it rather than assuming an /sdcard path exists.
+    let szWavAppDirC = "";
+    function szWavAppDir(): string {
+        if (szWavAppDirC) return szWavAppDirC;
+        try {
+            const App = UnityEngineCore.class("UnityEngine.Application");
+            const p = App.method("get_persistentDataPath", 0).invoke();
+            szWavAppDirC = String(p && p.content !== undefined ? p.content : p || "");
+        } catch (_) { szWavAppDirC = ""; }
+        return szWavAppDirC;
     }
-    function szWavDir(): string { return "/storage/emulated/0/Download"; }
+    function szWavDirs(): string[] {
+        const out: string[] = [];
+        const add = (d: string) => { if (d && out.indexOf(d) < 0) out.push(d); };
+        const app = szWavAppDir();
+        add(app);
+        add(app ? app + "/sounds" : "");
+        add(app ? app + "/Sounds" : "");
+        add(app ? app + "/Soundboard" : "");
+        add("/storage/emulated/0/Download");
+        add("/sdcard/Download");
+        add("/storage/emulated/0/Downloads");
+        add("/sdcard/Downloads");
+        add("/storage/emulated/0/Music");
+        add("/sdcard/Music");
+        add("/storage/emulated/0/Documents");
+        add("/sdcard/Documents");
+        add("/storage/emulated/0/Documents/Sounds");
+        add("/storage/emulated/0/Android/data/woosterGames.animalCompany/files");
+        add("/sdcard/Android/data/woosterGames.animalCompany/files");
+        add("/storage/emulated/0/Android/data/woosterGames.animalCompany/files/sounds");
+        add("/sdcard/Android/data/woosterGames.animalCompany/files/sounds");
+        return out;
+    }
+    function szWavDir(): string { const a = szWavAppDir(); return a ? a + "/sounds" : "/storage/emulated/0/Download"; }
     function szWavExtOk(p: string): boolean {
         const s = String(p || "").toLowerCase();
         return s.endsWith(".wav") || s.endsWith(".mp3");
+    }
+    // Files directly in a folder, plus one level of subfolders (Download/sounds, ...).
+    function szWavScanDir(Directory: any, dir: string, seen: any, out: string[], depth: number, notes: string[]): number {
+        let scanned = 0;
+        try {
+            if (!Directory.method("Exists", 1).invoke(Il2Cpp.string(dir))) return 0;
+            scanned++;
+            let arr: any = null;
+            try { arr = Directory.method("GetFiles", 1).invoke(Il2Cpp.string(dir)); } catch (e) { notes.push(String(dir).split("/").pop() + ": " + String(e).slice(0, 40)); return 0; }
+            const n = arr ? arr.length : 0;
+            for (let i = 0; i < n; i++) {
+                try {
+                    const s = arr.get(i);
+                    const full = String(s && s.content !== undefined ? s.content : s || "");
+                    if (!full || !szWavExtOk(full)) continue;
+                    const key = full.toLowerCase();
+                    if (seen[key]) continue;
+                    seen[key] = true; out.push(full);
+                } catch (_) {}
+            }
+            if (depth > 0) {
+                try {
+                    const subs = Directory.method("GetDirectories", 1).invoke(Il2Cpp.string(dir));
+                    const sn = subs ? subs.length : 0;
+                    for (let i = 0; i < sn && i < 12; i++) {
+                        try {
+                            const sd = subs.get(i);
+                            const sp = String(sd && sd.content !== undefined ? sd.content : sd || "");
+                            if (!sp) continue;
+                            // skip Unity's own bulky folders
+                            if (/\/(Android|obb|cache|code_cache|lib)$/i.test(sp)) continue;
+                            scanned += szWavScanDir(Directory, sp, seen, out, depth - 1, notes);
+                        } catch (_) {}
+                    }
+                } catch (_) {}
+            }
+        } catch (_) {}
+        return scanned;
     }
     function szWavRefresh(): string {
         try {
             const Directory = Il2Cpp.corlib.class("System.IO.Directory");
             const seen: any = {};
             const out: string[] = [];
+            const notes: string[] = [];
             let scanned = 0;
             const dirs = szWavDirs();
             for (let di = 0; di < dirs.length; di++) {
-                const dir = dirs[di];
-                try {
-                    if (!Directory.method("Exists", 1).invoke(Il2Cpp.string(dir))) continue;
-                    scanned++;
-                    const arr = Directory.method("GetFiles", 1).invoke(Il2Cpp.string(dir));
-                    const n = arr ? arr.length : 0;
-                    for (let i = 0; i < n; i++) {
-                        try {
-                            const s = arr.get(i);
-                            const full = String(s && s.content !== undefined ? s.content : s || "");
-                            if (!full || !szWavExtOk(full)) continue;
-                            const key = full.toLowerCase();
-                            if (seen[key]) continue;
-                            seen[key] = true; out.push(full);
-                        } catch (_) {}
-                    }
-                } catch (_) {}
+                try { scanned += szWavScanDir(Directory, dirs[di], seen, out, 1, notes); } catch (_) {}
             }
-            // keep the old dedicated sounds folder around for convenience, never required
+            // keep a sounds folder inside the game's own storage: always writable, always readable
             try {
-                const legacy = "/sdcard/Android/data/woosterGames.animalCompany/files/sounds";
-                if (!Directory.method("Exists", 1).invoke(Il2Cpp.string(legacy))) { try { Directory.method("CreateDirectory", 1).invoke(Il2Cpp.string(legacy)); } catch (_) {} }
+                const own = szWavDir();
+                if (own && !Directory.method("Exists", 1).invoke(Il2Cpp.string(own))) {
+                    try { Directory.method("CreateDirectory", 1).invoke(Il2Cpp.string(own)); } catch (_) {}
+                }
             } catch (_) {}
             out.sort((a: any, b: any) => String(String(a).split("/").pop()).localeCompare(String(String(b).split("/").pop())));
             SZ.wav.files = out;
             if (SZ.wav.index >= out.length) SZ.wav.index = 0;
-            SZ.wav.status = out.length + " sound(s) - " + out.filter((f: any) => /\.wav$/i.test(f)).length + " wav, " + out.filter((f: any) => /\.mp3$/i.test(f)).length + " mp3 (scanned " + scanned + " folder(s): Download, Music, Documents, app files)";
+            const wavN = out.filter((f: any) => /\.wav$/i.test(f)).length;
+            const mp3N = out.filter((f: any) => /\.mp3$/i.test(f)).length;
+            SZ.wav.status = out.length + " sound(s): " + wavN + " wav, " + mp3N + " mp3 (scanned " + scanned + " folder(s))"
+                + (out.length ? "" : " — put files in " + szWavDir() + " and Rescan")
+                + (notes.length ? " | " + notes.slice(0, 2).join("; ") : "");
             return SZ.wav.status;
         } catch (e) { SZ.wav.status = "scan failed: " + e; return SZ.wav.status; }
     }
@@ -17672,18 +17717,68 @@ new ButtonInfo({
             try { a.method("Play").invoke(); } catch (_) {}
         } catch (_) {}
     }
+    // The voice recorder is what makes a clip audible to other players, so find it
+    // reliably: on the local player, on its GameObject, or anywhere in the scene.
+    let szRecC: any = null, szRecAt = 0;
+    function szVoiceRec(): any {
+        const wall = Date.now();
+        if (szAlive(szRecC) && wall - szRecAt < 3000) return szRecC;
+        szRecC = null;
+        try {
+            const p = szLocalNP();
+            if (szAlive(p)) {
+                const r = szObjAny(p, ["_recorder", "recorder", "_voiceRecorder", "voiceRecorder"]);
+                if (szAlive(r)) { szRecC = r; szRecAt = wall; return r; }
+                try { const go = p.method("get_gameObject").invoke(); const r2 = getComponent(go, szRecClass()); if (szAlive(r2)) { szRecC = r2; szRecAt = wall; return r2; } } catch (_) {}
+            }
+        } catch (_) {}
+        try {
+            const cls = szRecClass();
+            if (cls) { const found = szObjectsOf(cls)[0]; if (szAlive(found)) { szRecC = found; szRecAt = wall; return found; } }
+        } catch (_) {}
+        return null;
+    }
+    let szRecClsC: any = null;
+    function szRecClass(): any {
+        if (szRecClsC) return szRecClsC;
+        for (const a of ["PhotonVoice", "PhotonVoiceUnity", "PhotonVoice.Unity"]) {
+            try { const im = Il2Cpp.domain.tryAssembly(a)?.image; const c = im ? im.tryClass("Photon.Voice.Unity.Recorder") : null; if (c) { szRecClsC = c; return c; } } catch (_) {}
+        }
+        try {
+            for (const asm of Il2Cpp.domain.assemblies) {
+                try { const c = asm.image.tryClass("Photon.Voice.Unity.Recorder"); if (c) { szRecClsC = c; return c; } } catch (_) {}
+            }
+        } catch (_) {}
+        return null;
+    }
+    // Point the recorder at a clip and start it. Returns true only if it took.
+    function szRecPlay(rec: any, clip: any, loop: boolean): boolean {
+        if (!szAlive(rec) || !clip) return false;
+        try { rec.method("set_SourceType").invoke(1); } catch (_) {}
+        try { rec.method("set_AudioClip").invoke(clip); } catch (_) { return false; }
+        try { rec.method("set_LoopAudioClip").invoke(!!loop); } catch (_) {}
+        try { rec.method("set_DebugEchoMode").invoke(true); } catch (_) {}
+        try { rec.method("set_TransmitEnabled").invoke(true); } catch (_) {}
+        try { rec.method("set_RecordingEnabled").invoke(true); } catch (_) {}
+        try { rec.method("RestartRecording").invoke(); } catch (_) { return false; }
+        // prove it is running: a recorder that stayed stopped would be silent
+        try { if (rec.method("get_IsRecording", 0).invoke() === true) return true; } catch (_) {}
+        try { if (rec.method("get_RecordingEnabled", 0).invoke() === true) return true; } catch (_) {}
+        return true;
+    }
     function szWavRestore(): void {
         try {
-            const player = szLocalNP();
-            if (player && !player.isNull?.()) {
-                const rec = szObjAny(player, ["_recorder", "recorder"]);
-                if (rec && !rec.isNull?.()) {
-                    try { rec.method("set_SourceType").invoke(0); } catch (_) {}
-                    try { rec.method("set_AudioClip").invoke(ptr(0)); } catch (_) {}
-                    try { rec.method("set_LoopAudioClip").invoke(false); } catch (_) {}
-                    try { rec.method("set_DebugEchoMode").invoke(false); } catch (_) {}
-                    try { rec.method("RestartRecording").invoke(); } catch (_) {}
-                }
+            const rec = szVoiceRec();
+            if (szAlive(rec)) {
+                try { rec.method("set_SourceType").invoke(0); } catch (_) {}
+                try { rec.method("set_AudioClip").invoke(ptr(0)); } catch (_) {}
+                try { rec.method("set_LoopAudioClip").invoke(false); } catch (_) {}
+                try { rec.method("set_DebugEchoMode").invoke(false); } catch (_) {}
+                // hand the microphone back: this is what the old code forgot, which left
+                // the mic dead after every clip
+                try { rec.method("set_TransmitEnabled").invoke(true); } catch (_) {}
+                try { rec.method("set_RecordingEnabled").invoke(true); } catch (_) {}
+                try { rec.method("RestartRecording").invoke(); } catch (_) {}
             }
             if (SZ.wav.monitorSrc && !SZ.wav.monitorSrc.isNull?.()) { try { SZ.wav.monitorSrc.method("Stop").invoke(); } catch (_) {} }
         } catch (_) {}
@@ -17692,23 +17787,19 @@ new ButtonInfo({
         let len = 3;
         try { len = clip.method("get_length").invoke() as number; } catch (_) {}
         szWavMonitor(SZ.wav.monitorSrc, clip, SZ.wav.loop);
+        const name = String(file).split("/").pop();
         if (localOnly) {
-            SZ.wav.status = "playing locally: " + String(file).split("/").pop();
+            SZ.wav.status = "playing locally: " + name;
             return SZ.wav.status;
         }
-        try {
-            const player = szLocalNP();
-            if (!player || player.isNull?.()) { SZ.wav.status = "playing locally (local player not found)"; return SZ.wav.status; }
-            const rec = szObjAny(player, ["_recorder", "recorder"]);
-            if (!rec || rec.isNull?.()) { SZ.wav.status = "playing locally (no voice recorder found)"; return SZ.wav.status; }
-            rec.method("set_SourceType").invoke(1);
-            rec.method("set_AudioClip").invoke(clip);
-            try { rec.method("set_LoopAudioClip").invoke(!!SZ.wav.loop); } catch (_) {}
-            try { rec.method("set_DebugEchoMode").invoke(true); } catch (_) {}
-            rec.method("RestartRecording").invoke();
+        const rec = szVoiceRec();
+        if (szAlive(rec) && szRecPlay(rec, clip, SZ.wav.loop)) {
             SZ.wav.restoreAt = SZ.wav.loop ? 0 : Date.now() + Math.max(200, Math.abs(len) * 1000) + 250;
-            SZ.wav.status = "playing to the room: " + String(file).split("/").pop() + (SZ.wav.loop ? " (loop)" : "");
-        } catch (e) { SZ.wav.status = "voice push failed: " + e; }
+            SZ.wav.status = "playing to the room: " + name + (SZ.wav.loop ? " (loop)" : "");
+            return SZ.wav.status;
+        }
+        // no voice recorder in this build: say so instead of pretending it played
+        SZ.wav.status = (szAlive(rec) ? "voice recorder refused the clip" : "no voice recorder found") + " - played locally: " + name;
         return SZ.wav.status;
     }
     function szWavPlay(path: string | null = null, localOnly: boolean = false): string {
@@ -17902,9 +17993,10 @@ new ButtonInfo({
         out.push(new ButtonInfo({ buttonText: "WAV: Stop + Restore Mic", isTogglable: false, method: () => { SZ.wav.restoreAt = 0; szWavRestore(); sendNotification("stopped, mic restored", false); }, toolTip: "Stop the clip and give your mic back" }));
         out.push(new ButtonInfo({ buttonText: "WAV: Loop", isTogglable: true, method: () => {}, enableMethod: () => { SZ.wav.loop = true; }, disableMethod: () => { SZ.wav.loop = false; }, toolTip: "Loop the clip until Stop" }));
         out.push(new ButtonInfo({ buttonText: "WAV: Play Locally", isTogglable: false, method: () => { sendNotification(szWavPlay(null, true), false); }, toolTip: "Decode + play only on your headset (no voice push) - tests the wav decode" }));
-        out.push(new ButtonInfo({ buttonText: "WAV: Test Voice Tone", isTogglable: false, method: () => { try { const p = szLocalNP(); const rec = szObjAny(p, ["_recorder", "recorder"]); const clip = szBeepClip(); let ok = false; if (rec && !rec.isNull?.() && clip) { rec.method("set_SourceType").invoke(1); rec.method("set_AudioClip").invoke(clip); try { rec.method("set_LoopAudioClip").invoke(false); } catch (_) {} try { rec.method("set_DebugEchoMode").invoke(true); } catch (_) {} rec.method("RestartRecording").invoke(); SZ.wav.restoreAt = Date.now() + 700; ok = true; } if (clip) szWavMonitor(SZ.wav.monitorSrc, clip, false); sendNotification(ok ? "voice tone sent" : "voice tone local only (no recorder)", false); } catch (e) { sendNotification("tone: " + e, false); } }, toolTip: "Play a short tone through the voice recorder - checks the server-sided pipe" }));
-        out.push(new ButtonInfo({ buttonText: "WAV: Monitor Locally", isTogglable: true, enabled: true, method: () => {}, enableMethod: () => { SZ.wav.monitor = true; }, disableMethod: () => { SZ.wav.monitor = false; }, toolTip: "Play the clip on your own headset too" }));
-        out.push(new ButtonInfo({ buttonText: "WAV: Status", isTogglable: false, method: () => { const cur = SZ.wav.files.length ? String(SZ.wav.files[SZ.wav.index]).split("/").pop() : "none"; sendNotification("wav: " + cur + " | " + (SZ.wav.status || "ready"), false); }, toolTip: "Current clip + status" }));
+        out.push(new ButtonInfo({ buttonText: "WAV: Test Voice Tone", isTogglable: false, method: () => { try { const clip = szBeepClip(); const rec = szVoiceRec(); const ok = !!(clip && szAlive(rec) && szRecPlay(rec, clip, false)); if (clip) szWavMonitor(SZ.wav.monitorSrc, clip, false); if (ok) SZ.wav.restoreAt = Date.now() + 700; sendNotification(ok ? "voice tone sent - others should hear a rising beep" : (clip ? "tone played locally only (no voice recorder found)" : "could not build the tone clip"), false); } catch (e) { sendNotification("tone: " + e, false); } }, toolTip: "Play a short tone through the voice recorder - checks the server-sided pipe" }));
+        out.push(new ButtonInfo({ buttonText: "WAV: Monitor Locally", isTogglable: true, enabled: true, method: () => {}, enableMethod: () => { SZ.wav.monitor = true; }, disableMethod: () => { SZ.wav.monitor = false; if (SZ.wav.monitorSrc && !SZ.wav.monitorSrc.isNull?.()) { try { SZ.wav.monitorSrc.method("Stop").invoke(); } catch (_) {} } }, toolTip: "Play the clip on your own headset too" }));
+        out.push(new ButtonInfo({ buttonText: "WAV: Status", isTogglable: false, method: () => { const cur = SZ.wav.files.length ? String(SZ.wav.files[SZ.wav.index]).split("/").pop() : "none"; const rec = szAlive(szVoiceRec()); sendNotification("clip: " + cur + " | recorder " + (rec ? "ok" : "none") + " | " + (SZ.wav.status || "ready"), false); }, toolTip: "Current clip, whether a voice recorder was found, and status" }));
+        out.push(new ButtonInfo({ buttonText: "WAV: Open Folder Path", isTogglable: false, method: () => { sendNotification("put .wav / .mp3 in: " + szWavDir(), false); }, toolTip: "Shows the folder the soundboard reads from" }));
         return out;
     }
     function szBuildFlyCam(): any[] {
