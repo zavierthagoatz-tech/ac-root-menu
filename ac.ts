@@ -5763,38 +5763,33 @@ method: () => {
                 toolTip: "Changes the saturation. Hold right grip to go up"
             }),
             new ButtonInfo({
-                buttonText: "Custom Scale Held Item",
-                method: () => {
-                    try {
-                        const player = szLocalNP();
-                        if (!player)
-                            return;
-                        const interactor = player.method("GetHandInteractor", 1).invoke(0);
-                        if (!interactor)
-                            return;
-                        const itemAnchor = interactor.field("_itemAnchor").value;
-                        if (!itemAnchor)
-                            return;
-                        const grabbable = itemAnchor.method("get_grabbableObject").invoke();
-                        if (!grabbable)
-                            return;
-                        if (rightGrab) {
-                            scaleVal++;
-                            if (scaleVal > 127)
-                                scaleVal = -127;
+                buttonText: "Scale Held Item (live)",
+                method: (() => {
+                    // edge-triggered: this used to add 1 every frame (~90/s), so one tap
+                    // wrapped scaleVal round the whole -127..127 range
+                    let pR = false, pL = false;
+                    return () => {
+                        try {
+                            const player = szLocalNP();
+                            if (!player) return;
+                            const interactor = player.method("GetHandInteractor", 1).invoke(0);
+                            if (!interactor) return;
+                            const itemAnchor = interactor.field("_itemAnchor").value;
+                            if (!itemAnchor) return;
+                            const grabbable = itemAnchor.method("get_grabbableObject").invoke();
+                            if (!grabbable || grabbable.isNull?.()) return;
+                            const rEdge = rightGrab && !pR, lEdge = leftGrab && !pL;
+                            pR = rightGrab; pL = leftGrab;
+                            if (rEdge) { scaleVal++; if (scaleVal > 127) scaleVal = -127; }
+                            if (lEdge) { scaleVal--; if (scaleVal < -127) scaleVal = 127; }
+                            if (rEdge || lEdge) grabbable.method("set_scaleModifier").invoke(scaleVal);
+                        } catch (e) {
+                            console.error(e);
                         }
-                        if (leftGrab) {
-                            scaleVal--;
-                            if (scaleVal < -127)
-                                scaleVal = 127;
-                        }
-                        grabbable.method("set_scaleModifier").invoke(scaleVal);
-                    } catch (e) {
-                        console.error(e);
-                    }
-                },
+                    };
+                })(),
                 isTogglable: true,
-                toolTip: "Hold A to increase, grip to decrease scale of held item."
+                toolTip: "Tap grip to increase, tap trigger-hand grip twice... each tap steps the held item's scale."
             }),
             new ButtonInfo({
                 buttonText: "Snowball minigun [huge]",
@@ -6143,7 +6138,7 @@ new ButtonInfo({
 }),
 
         new ButtonInfo({
-          buttonText: "Platforms",
+          buttonText: "Platforms (Grip)",
           enableMethod: () => {
             Destroy(movementPlatformLeft);
             Destroy(movementPlatformRight);
@@ -6195,7 +6190,7 @@ new ButtonInfo({
         }),
 
         new ButtonInfo({
-          buttonText: "Platforms",
+          buttonText: "Platforms (Trigger)",
           enableMethod: () => {
             Destroy(movementPlatformLeft);
             Destroy(movementPlatformRight);
@@ -11853,70 +11848,97 @@ new ButtonInfo({
         }),
 
         new ButtonInfo({
-            buttonText: "Custom Scale Held Item",
-            method: () => {
-              try {
-                const player = szLocalNP();
-                if (!player) return;
-                const interactor = player.method("GetHandInteractor", 1).invoke(0);
-                if (!interactor) return;
-                const itemAnchor = interactor.field("_itemAnchor").value;
-                if (!itemAnchor) return;
-                const grabbable = itemAnchor.method("get_grabbableObject").invoke();
-                if (!grabbable) return;
-            
-                if (rightPrimary && scaleVal < 127) scaleVal++;
-                if (rightGrab && scaleVal > -127) scaleVal--;
-            
-                grabbable.method("set_scaleModifier").invoke(scaleVal);
-              } catch (e) { console.error(e); }
-            },
+            buttonText: "Scale Held Item (A up / grip down)",
+            method: (() => {
+              // rate-limited: adding 1 per frame ran at ~90/s and flipped sign in a blink
+              let nextAt = 0;
+              return () => {
+                try {
+                  const now = Date.now();
+                  if (now < nextAt) return;
+                  const player = szLocalNP();
+                  if (!player) return;
+                  const interactor = player.method("GetHandInteractor", 1).invoke(0);
+                  if (!interactor) return;
+                  const itemAnchor = interactor.field("_itemAnchor").value;
+                  if (!itemAnchor) return;
+                  const grabbable = itemAnchor.method("get_grabbableObject").invoke();
+                  if (!grabbable || grabbable.isNull?.()) return;
+
+                  let step = 0;
+                  if (rightPrimary && scaleVal < 127) step = 1;
+                  if (rightGrab && scaleVal > -127) step = -1;
+                  if (!step) return;
+                  nextAt = now + 80;
+                  scaleVal += step;
+                  grabbable.method("set_scaleModifier").invoke(scaleVal);
+                } catch (e) { console.error(e); }
+              };
+            })(),
             isTogglable: true,
             toolTip: "Hold A to increase, grip to decrease scale of held item."
           }),
 
         new ButtonInfo({
-            buttonText: "Custom Hue Held Item",
-            method: () => {
-              try {
-                const player = szLocalNP();
-                if (!player) return;
-                const interactor = player.method("GetHandInteractor", 1).invoke(0);
-                if (!interactor) return;
-                const itemAnchor = interactor.field("_itemAnchor").value;
-                if (!itemAnchor) return;
-                const grabbable = itemAnchor.method("get_grabbableObject").invoke();
-                if (!grabbable) return;
-            
-                if (rightPrimary && hueVal < 127) hueVal++;
-                if (rightGrab && hueVal > -127) hueVal--;
-            
-                grabbable.method("set_colorHue").invoke(hueVal);
-              } catch (e) { console.error(e); }
-            },
+            buttonText: "Hue Held Item (A up / grip down)",
+            method: (() => {
+              let nextAt = 0;
+              return () => {
+                try {
+                  const now = Date.now();
+                  if (now < nextAt) return;
+                  const player = szLocalNP();
+                  if (!player) return;
+                  const interactor = player.method("GetHandInteractor", 1).invoke(0);
+                  if (!interactor) return;
+                  const itemAnchor = interactor.field("_itemAnchor").value;
+                  if (!itemAnchor) return;
+                  const grabbable = itemAnchor.method("get_grabbableObject").invoke();
+                  if (!grabbable || grabbable.isNull?.()) return;
+
+                  let step = 0;
+                  if (rightPrimary && hueVal < 127) step = 1;
+                  if (rightGrab && hueVal > -127) step = -1;
+                  if (!step) return;
+                  nextAt = now + 80;
+                  hueVal += step;
+
+                  grabbable.method("set_colorHue").invoke(hueVal);
+                } catch (e) { console.error(e); }
+              };
+            })(),
             isTogglable: true,
             toolTip: "Hold A to increase, grip to decrease hue of held item."
           }),
 
         new ButtonInfo({
-            buttonText: "Custom Sat Held Item",
-            method: () => {
-              try {
-                const player = szLocalNP();
-                if (!player) return;
-                const interactor = player.method("GetHandInteractor", 1).invoke(0);
-                if (!interactor) return;
-                const itemAnchor = interactor.field("_itemAnchor").value;
-                if (!itemAnchor) return;
-                const grabbable = itemAnchor.method("get_grabbableObject").invoke();
-                if (!grabbable) return;
-            
-                if (rightPrimary && satVal < 127) satVal++;
-                if (rightGrab && satVal > -127) satVal--;
-            
-                grabbable.method("set_colorSaturation").invoke(satVal);
-              } catch (e) { console.error(e); }
-            },
+            buttonText: "Sat Held Item (A up / grip down)",
+            method: (() => {
+              let nextAt = 0;
+              return () => {
+                try {
+                  const now = Date.now();
+                  if (now < nextAt) return;
+                  const player = szLocalNP();
+                  if (!player) return;
+                  const interactor = player.method("GetHandInteractor", 1).invoke(0);
+                  if (!interactor) return;
+                  const itemAnchor = interactor.field("_itemAnchor").value;
+                  if (!itemAnchor) return;
+                  const grabbable = itemAnchor.method("get_grabbableObject").invoke();
+                  if (!grabbable || grabbable.isNull?.()) return;
+
+                  let step = 0;
+                  if (rightPrimary && satVal < 127) step = 1;
+                  if (rightGrab && satVal > -127) step = -1;
+                  if (!step) return;
+                  nextAt = now + 80;
+                  satVal += step;
+
+                  grabbable.method("set_colorSaturation").invoke(satVal);
+                } catch (e) { console.error(e); }
+              };
+            })(),
             isTogglable: true,
             toolTip: "Hold A to increase, grip to decrease sat of held item."
           }),
@@ -15035,7 +15057,7 @@ new ButtonInfo({
                 toolTip: "Hold grip + aim + trigger to spawn Mom Boss anywhere. Keeps her alive every frame."
             }),
             new ButtonInfo({
-                buttonText: "Force Spawned Mobs Stay",
+                buttonText: "Force Spawned Mobs Stay (Mob tab)",
                 enableMethod: () => { mobForceStayEnabled = true; sendNotification("Force Spawned Mobs Stay ON", false); },
                 disableMethod: () => { mobForceStayEnabled = false; sendNotification("Force Spawned Mobs Stay OFF", false); },
                 isTogglable: true,
