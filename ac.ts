@@ -15316,6 +15316,14 @@ new ButtonInfo({
         try { const hc = safeField(getInstance(), "headCollider"); if (hc && !hc.isNull?.()) return getTransform(hc).method("get_position").invoke(); } catch (_) {}
         return zeroVector;
     }
+    // rig-root (floor) position: spawning players/mobs at eye height leaves them floating
+    function szFeetPos(): number[] {
+        try {
+            const rt = getTransform(getInstance());
+            if (rt && !rt.isNull?.()) return szArr(rt.method("get_position").invoke());
+        } catch (_) {}
+        return szArr(szHeadPos());
+    }
     function szHandTransform(): any {
         try { const h = safeField(getInstance(), "rightHandTransform"); if (h && !h.isNull?.()) return h; } catch (_) {}
         try { const hc = safeField(getInstance(), "headCollider"); if (hc && !hc.isNull?.()) return getTransform(hc); } catch (_) {}
@@ -15509,6 +15517,11 @@ new ButtonInfo({
         try { AssemblyCSharp.class("AnimalCompany.MobSpawnValidator").method("IsMobAllowed", 1).implementation = () => true; } catch (_) {}
     }
     function szMobEnum(name: any): any {
+        try {
+            // legacy resolver knows the MobID aliases (GiantController -> GiantThrower, ids, ...)
+            const ev = acResolveMobID(name);
+            if (ev !== null && ev !== undefined) return ev;
+        } catch (_) {}
         try {
             const raw = String(name).replace(/^mob_prefab\//, "");
             for (const n of [raw, raw.replace(/_?Controller$/, "")]) {
@@ -15829,7 +15842,7 @@ new ButtonInfo({
             const entry = {
                 np, tf: getTransform(np), name: bname, mode: "idle", angle: Math.random() * 6.28, scale: 1,
                 action: "", actionAt: 0, actionDur: 900, jumpBase: null, rpcAt: 0,
-                walkTo: null, walkSpeed: 1.6, arriveAct: "", nextThink: 0,
+                walkTo: null, walkSpeed: 1.6, arriveAct: "", nextThink: time + 3 + Math.random() * 3,
                 voiceRec: null, voiceSrc: null, voiceUntil: 0, voiceLoop: false,
             };
             SZ.bots.push(entry);
@@ -15850,7 +15863,8 @@ new ButtonInfo({
                 const hp = szArr(head.method("get_position").invoke());
                 const f = szArr(head.method("get_forward").invoke());
                 const fl = szLen([f[0], 0, f[2]]) || 1;
-                tp = [hp[0] + (f[0] / fl) * 1.1, hp[1], hp[2] + (f[2] / fl) * 1.1];
+                const feet = szFeetPos();
+                tp = [hp[0] + (f[0] / fl) * 1.1, feet[1], hp[2] + (f[2] / fl) * 1.1];
             }
             return szBotSpawn(szV3(tp[0], tp[1] + 0.1, tp[2]), identityQuaternion, name);
         } catch (_) { return szBotSpawn(zeroVector, identityQuaternion, name); }
@@ -16055,8 +16069,8 @@ new ButtonInfo({
                 const rawQ = toks.join(" ");
                 const cleaned = rawQ.replace(/\b(this|the|a|an|to|at|for|me|my|please|some|item|items|here|feet|hand|in|front|of|new)\b/gi, " ").replace(/\s+/g, " ").trim();
                 if (cmd === "add" || cmd === "addbot" || /^(a\s+)?(bot|fakeplayer|fake player|player bot)$/i.test(rawQ.trim())) {
-                    const hp = szArr(szHeadPos());
-                    const b = szBotSpawn(szV3(hp[0] + 0.6, hp[1] + 0.2, hp[2]), identityQuaternion, cleaned || "");
+                    const ft = szFeetPos();
+                    const b = szBotSpawn(szV3(ft[0] + 0.6, ft[1] + 0.1, ft[2]), identityQuaternion, cleaned || "");
                     if (b) szBotGreet(b);
                     out = b ? "bot " + (cleaned || b.name) + " spawned" : "bot spawn failed";
                 } else {
@@ -16097,8 +16111,8 @@ new ButtonInfo({
                 else if (sub === "give" || sub === "drop" || sub === "throw") sub = "item";
                 else if (sub === "new" || sub === "create" || sub === "make") sub = "add";
                 if (sub === "" || sub === "add") {
-                    const hp = szArr(szHeadPos());
-                    const b = szBotSpawn(szV3(hp[0], hp[1] + 0.2, hp[2]), identityQuaternion, arg);
+                    const ft = szFeetPos();
+                    const b = szBotSpawn(szV3(ft[0], ft[1] + 0.1, ft[2]), identityQuaternion, arg);
                     if (b) szBotGreet(b);
                     out = b ? "bot " + (arg || b.name) + " spawned" : "bot spawn failed";
                 } else if (sub === "clear") { szBotsClear(); out = "bots cleared"; }
@@ -16187,7 +16201,7 @@ new ButtonInfo({
     // ── bot chat + voice replies ───────────────────────────────────────────
     function szEnsureBot(): any {
         if (SZ.bots.length) return SZ.bots[0];
-        try { const hp = szArr(szHeadPos()); return szBotSpawn(szV3(hp[0] + 0.6, hp[1] + 0.2, hp[2]), identityQuaternion, ""); } catch (_) { return null; }
+        try { const ft = szFeetPos(); return szBotSpawn(szV3(ft[0] + 0.6, ft[1] + 0.1, ft[2]), identityQuaternion, ""); } catch (_) { return null; }
     }
     function szSendChat(text: string): boolean {
         try {
