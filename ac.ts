@@ -2086,10 +2086,16 @@ function getBoolFeatureMethod(device: any): any {
         try { const a = szObjectsOf(PrefabGen); if (a.length) { szPgInstC = a[0]; return a[0]; } } catch (_) {}
         return null;
     }
-    let szRunnerC: any = null, szRunnerCAt = 0;
+    let szRunnerC: any = null, szRunnerCAt = 0, szRunnerDepth = 0;
     function szFusionRunner(): any {
         const wall = Date.now();
         if (szAlive(szRunnerC) && wall - szRunnerCAt < 1000) return szRunnerC;
+        // szLocalNP -> isMine -> get_LocalPlayer -> szFusionRunner is a cycle; short-circuit it
+        if (szRunnerDepth > 2) return null;
+        szRunnerDepth++;
+        try { return szFusionRunnerLooks(wall); } finally { szRunnerDepth--; }
+    }
+    function szFusionRunnerLooks(wall: number): any {
         let run: any = null;
         try { const pg = szPrefabGenInst(); if (pg) run = szObjAny(pg, ["runner", "Runner", "networkRunner"]); } catch (_) {}
         if (!szAlive(run)) {
@@ -2099,6 +2105,36 @@ function getBoolFeatureMethod(device: any): any {
             } catch (_) {}
         }
         if (!szAlive(run)) { try { run = szStaticAny(SFXManager, ["_currentRunner", "currentRunner"]); } catch (_) {} }
+        // the local player's own NetworkObject always knows its runner
+        if (!szAlive(run)) {
+            try {
+                const me = szLocalNP();
+                if (szAlive(me)) {
+                    const no = getComponent(me, PhotonFusionNetworking ? PhotonFusionNetworking.tryClass("Fusion.NetworkObject") : null);
+                    if (szAlive(no)) run = szObjAny(no, ["Runner", "runner", "_runner"]);
+                }
+            } catch (_) {}
+        }
+        // then Fusion's own static instance list
+        if (!szAlive(run)) {
+            try {
+                const rcls = PhotonFusionNetworking.tryClass("Fusion.NetworkRunner");
+                if (rcls) {
+                    const list = szStaticAny(rcls, ["Instances", "instances", "_instances"]);
+                    if (szAlive(list)) {
+                        const n = Number(list.method("get_Count", 0).invoke()) || 0;
+                        for (let i = 0; i < n; i++) {
+                            const r = list.method("get_Item", 1).invoke(i);
+                            if (!szAlive(r)) continue;
+                            let running = false;
+                            try { running = !!r.method("get_IsRunning", 0).invoke(); } catch (_) { running = true; }
+                            if (running) { run = r; break; }
+                            if (!run) run = r;
+                        }
+                    }
+                }
+            } catch (_) {}
+        }
         if (!szAlive(run)) {
             try {
                 const cls = PhotonFusionNetworking.tryClass("Fusion.NetworkRunner");
@@ -2119,19 +2155,38 @@ function getBoolFeatureMethod(device: any): any {
     // "am I actually in a room?" - not "is there a runner object". The old check read a
     // private _cloudServices field, which is gone in some builds, so being in a room
     // looked like being out of one. Cheap to call every tick.
+    let szRoomDetail = "";
     function szInRoom(): boolean {
+        szRoomDetail = "";
         const run = szFusionRunner();
-        if (!szAlive(run)) return false;
-        try { if (run.method("get_IsRunning", 0).invoke() === false) return false; } catch (_) {}
+        if (!szAlive(run)) { szRoomDetail = "no runner"; return false; }
+        let running: any = null;
+        try { running = run.method("get_IsRunning", 0).invoke(); } catch (_) {}
+        if (running === false) { szRoomDetail = "runner not running"; return false; }
         try {
             const cs = szObjAny(run, ["_cloudServices", "cloudServices"]);
-            if (cs) { try { return !!cs.method("get_IsInRoom", 0).invoke(); } catch (_) {} }
+            if (cs) {
+                try { const v = !!cs.method("get_IsInRoom", 0).invoke(); szRoomDetail = "IsInRoom=" + v; return v; } catch (_) {}
+            }
         } catch (_) {}
-        try { if (run.method("get_IsInRoom", 0).invoke()) return true; } catch (_) {}
-        try { const si = szObjAny(run, ["SessionInfo", "_sessionInfo"]); if (si) { const ok = si.method("get_IsValid", 0).invoke(); if (ok) return true; } } catch (_) {}
-        // fall back to what actually matters: a local player exists and the runner runs
-        try { if (szAlive(run.method("get_LocalPlayer", 0).invoke())) return true; } catch (_) {}
-        return szAlive(szLocalNP());
+        try { if (run.method("get_IsInRoom", 0).invoke()) { szRoomDetail = "runner.IsInRoom"; return true; } } catch (_) {}
+        try {
+            const si = szObjAny(run, ["SessionInfo", "_sessionInfo"]);
+            if (si) { const ok = si.method("get_IsValid", 0).invoke(); if (ok) { szRoomDetail = "session valid"; return true; } }
+        } catch (_) {}
+        // Fall back to what actually matters: a local player exists and the runner runs.
+        // A running Fusion runner with a local NetPlayer means we are in a session, even
+        // when this build exposes none of the flags above.
+        try {
+            const lp = run.method("get_LocalPlayer", 0).invoke();
+            let real = false;
+            try { const n = szRefNum(lp); real = !isNaN(n) && n !== 0; } catch (_) { real = szAlive(lp); }
+            if (real) { szRoomDetail = "has LocalPlayer"; return true; }
+        } catch (_) {}
+        if (szAlive(szLocalNP())) { szRoomDetail = "has NetPlayer"; return true; }
+        if (running === true) { szRoomDetail = "runner running (no flags)"; return true; }
+        szRoomDetail = "not in a session";
+        return false;
     }
     function szFusionConfig(run: any): any {
         if (!szAlive(run)) return null;
@@ -2263,6 +2318,25 @@ function getBoolFeatureMethod(device: any): any {
     const zeroVector = Vector3.field("zeroVector").value;
     const oneVector = Vector3.field("oneVector").value;
     const identityQuaternion = Quaternion.field("identityQuaternion").value;
+    // Several clone/force helpers mutated the shared static zeroVector/identity in place
+    // (writing x/y/z fields), which silently corrupted every other mod that read "zero"
+    // or "identity". Build fresh value types instead and never touch the shared ones.
+    function szFreshV3(x: number, y: number, z: number): any {
+        // op_Addition allocates a brand-new Vector3 without touching the static zero
+        try { return Vector3.method("op_Addition", 2).invoke(zeroVector, [x, y, z]); } catch (_) {}
+        try {
+            const v = Vector3.alloc();
+            v.field("x").value = x; v.field("y").value = y; v.field("z").value = z;
+            return v;
+        } catch (_) { return zeroVector; }
+    }
+    function szFreshQuat(x: number, y: number, z: number, w: number): any {
+        try {
+            const q = Quaternion.alloc();
+            q.field("x").value = x; q.field("y").value = y; q.field("z").value = z; q.field("w").value = w;
+            return q;
+        } catch (_) { return identityQuaternion; }
+    }
 
     // --- Mob spawn helpers (ported from da.ts) ---
     const acMobIdByName: Record<string, number> = {
@@ -17565,7 +17639,7 @@ new ButtonInfo({
         out.push(new ButtonInfo({ buttonText: "Random Sat On Spawn", isTogglable: true, method: () => {}, toolTip: "Every spawn rolls a random saturation" }));
         out.push(new ButtonInfo({ buttonText: "Random Scale On Spawn", isTogglable: true, method: () => {}, toolTip: "Every spawn rolls a random scale" }));
         out.push(new ButtonInfo({ buttonText: "Clear Spawn Queue", isTogglable: false, method: () => { SZ.queue = []; sendNotification("queue cleared", false); }, toolTip: "Empty the spawn queue" }));
-        out.push(new ButtonInfo({ buttonText: "Spawn Status", isTogglable: false, method: () => { sendNotification("spawns ok " + SZ.ok + " fail " + SZ.fail + " queued " + SZ.queue.length + " | runner " + (szRunner() ? "ok" : "none") + " local " + (szLocalNP() ? "ok" : "none") + (SZ.lastError ? " | " + SZ.lastError : ""), false); }, toolTip: "Show spawn counters, lookups and last error" }));
+        out.push(new ButtonInfo({ buttonText: "Spawn Status", isTogglable: false, method: () => { const room = szInRoom(); sendNotification("spawns ok " + SZ.ok + " fail " + SZ.fail + " queued " + SZ.queue.length + " | room " + (room ? "yes" : "no") + " (" + szRoomDetail + ") runner " + (szRunner() ? "ok" : "none") + " local " + (szLocalNP() ? "ok" : "none") + (SZ.lastError ? " | " + SZ.lastError : ""), false); }, toolTip: "Show spawn counters, room state, lookups and last error" }));
         return out;
     }
     function szBuildBots(): any[] {
@@ -17573,7 +17647,7 @@ new ButtonInfo({
         const edge = (fn: any) => { let prev = false; return () => { const d = rightGrab; if (d && !prev) fn(); prev = d; }; };
         out.push(new ButtonInfo({ buttonText: "Exit Bots", method: () => { currentCategory = 0; currentPage = 0; }, isTogglable: false, toolTip: "Back to main." }));
         out.push(new ButtonInfo({ buttonText: "Spawn Bot", isTogglable: false, method: () => { const b = szBotSpawnFront(""); if (b) szBotGreet(b); else sendNotification("bot spawn failed — check Spawn Status", false); }, toolTip: "Spawns a networked bot player next to you - it says what can I do for you" }));
-        out.push(new ButtonInfo({ buttonText: "Bot Status", isTogglable: false, method: () => { const r = szRunner(); const pf = szBotPrefab(); const sm = r ? szBotSpawnMethods(r) : []; sendNotification(SZ.bots.length + " bot(s) | runner " + (r ? "ok" : "none") + " prefab " + (pf ? "found" : "none") + " Spawns " + sm.length, false); }, toolTip: "Show bot lookup state: runner, prefab, overloads" }));
+        out.push(new ButtonInfo({ buttonText: "Bot Status", isTogglable: false, method: () => { const r = szRunner(); const pf = szBotPrefab(); const sm = r ? szBotSpawnMethods(r) : []; sendNotification(SZ.bots.length + " bot(s) | room " + (szInRoom() ? "yes" : "no (" + szRoomDetail + ")") + " runner " + (r ? "ok" : "none") + " prefab " + (pf ? "found" : "none") + " Spawns " + sm.length, false); }, toolTip: "Show bot lookup state: room, runner, prefab, overloads" }));
         out.push(new ButtonInfo({ buttonText: "Bot Join Lobby", isTogglable: true, method: () => {}, enableMethod: () => { SZ.botJoin.armed = true; sendNotification("bot will join the next lobby you join", false); }, disableMethod: () => { SZ.botJoin.armed = false; sendNotification("bot will stay out of new lobbies", false); }, toolTip: "Only when ticked: the bot follows you into the next lobby you join" }));
         out.push(new ButtonInfo({ buttonText: "Bot Add (grip)", isTogglable: true, method: edge(() => { szBotSpawn(szHeadPos(), identityQuaternion); }), toolTip: "Hold grip: spawn a fake networked player at your feet" }));
         out.push(new ButtonInfo({ buttonText: "Bot Ring of 8 (grip)", isTogglable: true, method: edge(() => { const c = szArr(szHeadPos()); let made = 0; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; if (szBotSpawn(szV3(c[0] + Math.cos(a) * 2.5, c[1], c[2] + Math.sin(a) * 2.5))) made++; } sendNotification("bots " + made + "/8", false); }), toolTip: "Hold grip: ring of 8 bots" }));
@@ -18643,7 +18717,7 @@ function spawnSingleFrozenClone() {
         const headFwd = headTransform.method("get_forward").invoke();
         // Move spawn position 1.5 meters in front of the player so they don't overlap
         const fwdOffset = Vector3.method("op_Multiply", 2).invoke(headFwd, 1.5);
-        fwdOffset.field("y").value = 0; // Keep it on the ground
+        try { fwdOffset.field("y").value = 0; } catch (_) {} // Keep it on the ground
         const vPos = Vector3.method("op_Addition", 2).invoke(rootPos, fwdOffset);
         const qRot = headTransform.method("get_rotation").invoke();
         const pa = buildNull(spawnMethod.parameters[1].type, true, norm(vPos.type, vPos));
@@ -19337,16 +19411,8 @@ function updateFrozenClones() {
             const f = cloneFrozenTransforms[i];
             if (!f.transform || f.transform.isNull()) continue;
 
-            const makeVec = (arr: any): any => {
-                const v = Vector3.field("zeroVector").value;
-                v.field("x").value = arr[0]; v.field("y").value = arr[1]; v.field("z").value = arr[2];
-                return v;
-            };
-            const makeQuat = (arr: any): any => {
-                const q = Quaternion.method("get_identity").invoke();
-                q.field("x").value = arr[0]; q.field("y").value = arr[1]; q.field("z").value = arr[2]; q.field("w").value = arr[3];
-                return q;
-            };
+            const makeVec = (arr: any): any => szFreshV3(arr[0], arr[1], arr[2]);
+            const makeQuat = (arr: any): any => szFreshQuat(arr[0], arr[1], arr[2], arr[3]);
 
             f.transform.method("set_position").invoke(makeVec(f.pos));
             f.transform.method("set_rotation").invoke(makeQuat(f.rot));
@@ -19392,16 +19458,8 @@ function updateGunClones() {
                 const c = cloneGunClones[i];
                 if (!c.transform || c.transform.isNull()) continue;
 
-                const makeVec = (arr: any): any => {
-                    const v = Vector3.field("zeroVector").value;
-                    v.field("x").value = arr[0]; v.field("y").value = arr[1]; v.field("z").value = arr[2];
-                    return v;
-                };
-                const makeQuat = (arr: any): any => {
-                    const q = Quaternion.method("get_identity").invoke();
-                    q.field("x").value = arr[0]; q.field("y").value = arr[1]; q.field("z").value = arr[2]; q.field("w").value = arr[3];
-                    return q;
-                };
+                const makeVec = (arr: any): any => szFreshV3(arr[0], arr[1], arr[2]);
+                const makeQuat = (arr: any): any => szFreshQuat(arr[0], arr[1], arr[2], arr[3]);
 
                 c.transform.method("set_position").invoke(makeVec(c.pos));
                 c.transform.method("set_rotation").invoke(makeQuat(c.rot));
