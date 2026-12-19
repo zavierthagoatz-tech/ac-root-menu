@@ -94,7 +94,8 @@ Fly & Cam and RPC Extra.
   mob, mob ring 6, Random Hue/Sat/Scale on spawn, Clear Spawn Queue, Spawn
   Status. Queue drains 4 per frame, retries failed jobs, and every spawn rolls
   the look.
-- **Bots** — Spawn Bot (greets "What can I do for you?"), Bot Join Lobby
+- **Bots** — Spawn Bot (greets "What can I do for you?"), Bot Status (room,
+  runner, prefab name, look/renderer counts), Bot Look Refresh, Bot Join Lobby
   (only follows into a new lobby when ticked), Bot Add (grip), Bot Ring 8, Bot
   Line 10, Follow / Orbit / Freeze, TP To Me, Scale Up/Down, Bot Spawn Item,
   Bot Speak, Bot Voice Loop, Bot Mind (auto), Bot Go Do Something, Jump / Wave
