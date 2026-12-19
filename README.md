@@ -35,6 +35,16 @@ off to do exactly that. Soundboard has a local monitor, "Play Locally" and
 the old `createSolidPlatform` stub and the dead "Block RPCs" button are
 fixed (the guard now arms every `RPC_*` method).
 
+Checked against the bundled `frida-il2cpp-bridge (13).js` and fixed the
+API misuse it showed: method objects from `.overloads()` / `Class.methods`
+are unbound, so the XR thumbstick read (`vec2Method.invoke.call(...)`, which
+always threw) now binds the device first (joystick fly / free cam axes work
+again); null delegate params were `Il2Cpp.reference(...)` (pointer-to-slot)
+and are now real null pointers (`ptr(0)`), and the spawn/mob delegates are
+built with `Il2Cpp.delegate(...)`; `NULL2` is a null pointer instead of a
+slot; `mscorlib` lookups go through `Il2Cpp.corlib`; audio clips and file
+reads use `Il2Cpp.corlib.class("System.Single" / "System.IO.File")`.
+
 ## Tabs
 
 Home, Spawn, Mobs, Bots, Guns, RPC, Move, Player, Visual, Looks, Sound,

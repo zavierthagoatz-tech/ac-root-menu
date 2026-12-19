@@ -2721,7 +2721,7 @@ Il2Cpp.perform(() => {
 			const u = xrIn.usages.method("get_primary2DAxis", 0).invoke();
 			if (!xrOutVec2) xrOutVec2 = Memory.alloc(8);
 			xrOutVec2.writeU64(0);
-			const ans = xrIn.vec2.invoke(u, xrOutVec2);
+			const ans = xrIn.vec2.bind(dev).invoke(u, xrOutVec2);
 			if (!ans) return [0, 0];
 			return [xrOutVec2.readFloat(), xrOutVec2.add(4).readFloat()];
 		} catch { return [0, 0]; }

@@ -1503,8 +1503,10 @@ let _spawnNullDelegate = undefined;
 function getSpawnNullDelegate() {
     if (_spawnNullDelegate === undefined) {
         try {
-            _spawnNullDelegate = Il2Cpp.reference(Il2Cpp.domain.assembly("mscorlib").image.class("System.Object").alloc());
-        } catch(_) { _spawnNullDelegate = NULL2; }
+            // a null OnBeforeSpawned delegate is a null pointer - Il2Cpp.reference() would
+            // hand the game the address of a slot, which it then tries to call
+            _spawnNullDelegate = ptr(0);
+        } catch(_) { _spawnNullDelegate = ptr(0); }
     }
     return _spawnNullDelegate;
 }
@@ -2076,10 +2078,10 @@ function getVec2FeatureMethod(device: any): any {
         if (acNetworkObjectSpawnDelegateRef) return acNetworkObjectSpawnDelegateRef;
         try {
             const spawnDelegateClass = Il2Cpp.domain.assembly("Fusion.Runtime").image.class("Fusion.NetworkObjectSpawnDelegate");
-            acNetworkObjectSpawnDelegateRef = Il2Cpp.reference(spawnDelegateClass.alloc());
+            acNetworkObjectSpawnDelegateRef = Il2Cpp.delegate(spawnDelegateClass, () => {});
         } catch(e) {
             console.error("[NetworkObjectSpawnDelegate]", e);
-            acNetworkObjectSpawnDelegateRef = NULL;
+            acNetworkObjectSpawnDelegateRef = ptr(0);
         }
         return acNetworkObjectSpawnDelegateRef;
     };
@@ -2789,7 +2791,7 @@ function getVec2FeatureMethod(device: any): any {
         }
 
       myRecorder.method("set_SourceType", 1).invoke(0); // 1 = AudioClip source
-      myRecorder.method("set_AudioClip", 1).invoke(NULL);
+      myRecorder.method("set_AudioClip", 1).invoke(ptr(0));
       myRecorder.method("set_DebugEchoMode", 1).invoke(false);
 
       myRecorder.method("RestartRecording", 0).invoke();
@@ -3627,7 +3629,7 @@ function spawnItemAtPos(bareID: string, pos: any, rot: any): any {
         try {
             const prefab = PrefabGen.method("GetItemPrefab", 1).invoke(Il2Cpp.string(bareID));
             if (prefab && !prefab.isNull?.()) {
-                const result = PrefabGen.method("SpawnItem", 4).invoke(prefab, pos, rot, NULL);
+                const result = PrefabGen.method("SpawnItem", 4).invoke(prefab, pos, rot, ptr(0));
                 if (result && !result.isNull?.()) return result;
             }
         } catch(_) {}
@@ -4209,7 +4211,7 @@ function recenterMenu() {
                         const authArg = buildNullableArg(spawnMethod.parameters[3].type, false, makeZeroForType(spawnMethod.parameters[3].type));
                         const onBeforeArg = spawnMethod.parameters[4].type.class.isValueType ?
                             makeZeroForType(spawnMethod.parameters[4].type) :
-                            NULL;
+                            ptr(0);
                         return spawnMethod
                             .bind(runner)
                             .invoke(no, posArg, rotArg, authArg, onBeforeArg, 0);
@@ -4368,7 +4370,7 @@ function recenterMenu() {
     function applyPngToButton(obj: any, path: string): boolean {
         if (!path) return false;
         try {
-            const File = Il2Cpp.domain.assembly("mscorlib").image.class("System.IO.File");
+            const File = Il2Cpp.corlib.class("System.IO.File");
             const bytes = File.method("ReadAllBytes").invoke(Il2Cpp.string(path));
             const Texture2D = UnityEngine.class("UnityEngine.Texture2D");
             const tex = Texture2D.new.overload("System.Int32", "System.Int32").invoke(2, 2);
@@ -15372,19 +15374,19 @@ new ButtonInfo({
             try {
                 const o = PrefabGen.method("SpawnItem", 5)
                     .overload("AnimalCompany.GrabbableItemPrefab", "UnityEngine.Vector3", "UnityEngine.Quaternion", "Fusion.NetworkRunner.OnBeforeSpawned", "AnimalCompany.ItemSpawnSource")
-                    .invoke(prefab, p, r, NULL, src);
+                    .invoke(prefab, p, r, ptr(0), src);
                 if (o && !o.isNull?.()) { SZ.ok++; szQueueLook(o, use); return o; }
             } catch (e) { SZ.lastError = "" + e; }
             for (const m of szPrefabMethods("SpawnItem", 5)) {
                 try {
                     if (String(m.parameters[0].type.name).indexOf("GrabbableItemPrefab") < 0) continue;
-                    const o = m.invoke(prefab, p, r, NULL, src);
+                    const o = m.invoke(prefab, p, r, ptr(0), src);
                     if (o && !o.isNull?.()) { SZ.ok++; szQueueLook(o, use); return o; }
                 } catch (e) { SZ.lastError = "" + e; }
             }
             for (const m of szPrefabMethods("SpawnItem", 4)) {
                 try {
-                    const o = m.invoke(prefab, p, r, NULL);
+                    const o = m.invoke(prefab, p, r, ptr(0));
                     if (o && !o.isNull?.()) { SZ.ok++; szQueueLook(o, use); return o; }
                 } catch (e) { SZ.lastError = "" + e; }
             }
@@ -15393,21 +15395,21 @@ new ButtonInfo({
             try {
                 PrefabGen.method("SpawnItemAsync", 5)
                     .overload("System.String", "UnityEngine.Vector3", "UnityEngine.Quaternion", "Fusion.NetworkObjectSpawnDelegate", "AnimalCompany.ItemSpawnSource")
-                    .invoke(Il2Cpp.string(n), p, r, NULL, src);
+                    .invoke(Il2Cpp.string(n), p, r, ptr(0), src);
                 SZ.ok++; szQueueLook(null, use, p); return true;
             } catch (e) { SZ.lastError = "" + e; }
             for (const m of szPrefabMethods("SpawnItemAsync", 5)) {
                 try {
                     if (String(m.parameters[0].type.name).indexOf("String") < 0) continue;
                     if (String(m.parameters[4].type.name).indexOf("ItemSpawnSource") < 0) continue;
-                    m.invoke(Il2Cpp.string(n), p, r, NULL, src);
+                    m.invoke(Il2Cpp.string(n), p, r, ptr(0), src);
                     SZ.ok++; szQueueLook(null, use, p); return true;
                 } catch (e) { SZ.lastError = "" + e; }
             }
             for (const m of szPrefabMethods("SpawnItem", 4)) {
                 try {
                     if (String(m.parameters[0].type.name).indexOf("String") < 0) continue;
-                    const o = m.invoke(Il2Cpp.string(n), p, r, NULL);
+                    const o = m.invoke(Il2Cpp.string(n), p, r, ptr(0));
                     if (o && !o.isNull?.()) { SZ.ok++; szQueueLook(o, use); return o; }
                 } catch (e) { SZ.lastError = "" + e; }
             }
@@ -15438,12 +15440,16 @@ new ButtonInfo({
         } catch (_) {}
         return null;
     }
+    let szMobDel: any = null;
     function szMobDelegate(): any {
+        if (szMobDel) return szMobDel;
         try {
             const cls = Il2Cpp.domain.assembly("Fusion.Runtime").image.class("Fusion.NetworkObjectSpawnDelegate");
-            const ref = cls.alloc();
-            return (Il2Cpp.reference ? Il2Cpp.reference(ref) : null) || ref;
-        } catch (_) { return NULL; }
+            szMobDel = Il2Cpp.delegate(cls, () => {});
+            return szMobDel;
+        } catch (_) {}
+        szMobDel = ptr(0);
+        return szMobDel;
     }
     function szSpawnMobNow(entry: any, pos: any, rot: any = null, look: any = null): any {
         szMobBypass();
@@ -15577,7 +15583,7 @@ new ButtonInfo({
             }
             const clip = AudioClipCls.method("Create", 5).invoke(Il2Cpp.string("sz_bot_voice"), len, 1, rate, false);
             if (!clip || clip.isNull?.()) return null;
-            const FloatArr = Il2Cpp.domain.assembly("mscorlib").image.class("System.Single");
+            const FloatArr = Il2Cpp.corlib.class("System.Single");
             const arr = szRawArray(FloatArr, data.length, data.buffer as ArrayBuffer);
             try { clip.method("SetData", 2).invoke(arr, 0); } catch (_) {}
             szToneClip = clip;
@@ -15589,7 +15595,7 @@ new ButtonInfo({
             const AudioClipCls = images["UnityEngine.AudioModule"].class("UnityEngine.AudioClip");
             const clip = AudioClipCls.method("Create", 5).invoke(Il2Cpp.string(name), data.length, 1, rate, false);
             if (!clip || clip.isNull?.()) return null;
-            const FloatArr = Il2Cpp.domain.assembly("mscorlib").image.class("System.Single");
+            const FloatArr = Il2Cpp.corlib.class("System.Single");
             const arr = szRawArray(FloatArr, data.length, data.buffer as ArrayBuffer);
             try { clip.method("SetData", 2).invoke(arr, 0); } catch (_) {}
             return clip;
@@ -15670,7 +15676,7 @@ new ButtonInfo({
             const rec = b.voiceRec || szBotRec(b);
             if (rec && !rec.isNull?.()) {
                 try { rec.method("set_SourceType").invoke(0); } catch (_) {}
-                try { rec.method("set_AudioClip").invoke(NULL); } catch (_) {}
+                try { rec.method("set_AudioClip").invoke(ptr(0)); } catch (_) {}
                 try { rec.method("set_LoopAudioClip").invoke(false); } catch (_) {}
                 try { rec.method("RestartRecording").invoke(); } catch (_) {}
             }
@@ -16524,7 +16530,7 @@ new ButtonInfo({
     function szWavRefresh(): string {
         try {
             const dir = szWavDir();
-            const Directory = Il2Cpp.domain.assembly("mscorlib").image.class("System.IO.Directory");
+            const Directory = Il2Cpp.corlib.class("System.IO.Directory");
             const exists = Directory.method("Exists", 1).invoke(Il2Cpp.string(dir));
             if (!exists) {
                 try { Directory.method("CreateDirectory", 1).invoke(Il2Cpp.string(dir)); } catch (_) {}
@@ -16551,7 +16557,7 @@ new ButtonInfo({
     }
     function szReadFileBytes(path: string): any {
         try {
-            const FileCls = Il2Cpp.domain.assembly("mscorlib").image.class("System.IO.File");
+            const FileCls = Il2Cpp.corlib.class("System.IO.File");
             const arr = FileCls.method("ReadAllBytes", 1).invoke(Il2Cpp.string(path));
             if (!arr) return null;
             const len = arr.length as number;
@@ -16626,7 +16632,7 @@ new ButtonInfo({
             const name = String(path).split("/").pop() || "clip";
             const clip = AudioClipCls.method("Create", 5).invoke(Il2Cpp.string(name), frames, wav.channels, wav.rate, false);
             if (!clip || clip.isNull?.()) { SZ.wav.status = "AudioClip.Create refused"; return null; }
-            const FloatArr = Il2Cpp.domain.assembly("mscorlib").image.class("System.Single");
+            const FloatArr = Il2Cpp.corlib.class("System.Single");
             const arr = szRawArray(FloatArr, wav.data.length, wav.data.buffer as ArrayBuffer);
             let set = false;
             try { clip.method("SetData", 2).invoke(arr, 0); set = true; } catch (_) {}
@@ -16661,7 +16667,7 @@ new ButtonInfo({
                 const rec = player.field("_recorder").value;
                 if (rec && !rec.isNull?.()) {
                     try { rec.method("set_SourceType").invoke(0); } catch (_) {}
-                    try { rec.method("set_AudioClip").invoke(NULL); } catch (_) {}
+                    try { rec.method("set_AudioClip").invoke(ptr(0)); } catch (_) {}
                     try { rec.method("set_LoopAudioClip").invoke(false); } catch (_) {}
                     try { rec.method("set_DebugEchoMode").invoke(false); } catch (_) {}
                     try { rec.method("RestartRecording").invoke(); } catch (_) {}
@@ -17556,10 +17562,11 @@ function raidOffset(center: any, x: number, y: number, z: number) {
                             if (!szInVec2) szInVec2 = Il2Cpp.alloc(8);
                             const outVec2 = szInVec2;
                             const axisUsage = CommonUsages.field("primary2DAxis").value;
-                            vec2Method.invoke.call(leftDevice, axisUsage, outVec2);
+                            const leftBound = vec2Method.bind(leftDevice), rightBound = vec2Method.bind(rightDevice);
+                            leftBound.invoke(axisUsage, outVec2);
                             leftStickX = outVec2.readFloat();
                             leftStickY = outVec2.add(4).readFloat();
-                            vec2Method.invoke.call(rightDevice, axisUsage, outVec2);
+                            rightBound.invoke(axisUsage, outVec2);
                             rightStickX = outVec2.readFloat();
                             rightStickY = outVec2.add(4).readFloat();
                         }
@@ -17661,8 +17668,7 @@ let cloneGunCooldown = 0;
 let cloneGunClones: any[] = [];
 
 // Helpers
-const NULL2 = Il2Cpp.alloc(8);
-NULL2.writePointer(NULL);
+const NULL2 = ptr(0);
 
 function extractVec(v: any) { return v ? [v.field("x").value, v.field("y").value, v.field("z").value] : null; }
 function extractQuat(q: any) { return q ? [q.field("x").value, q.field("y").value, q.field("z").value, q.field("w").value] : null; }
