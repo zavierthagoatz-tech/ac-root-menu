@@ -2726,8 +2726,17 @@ Il2Cpp.perform(() => {
 			return [xrOutVec2.readFloat(), xrOutVec2.add(4).readFloat()];
 		} catch { return [0, 0]; }
 	}
+	let ovrDeadFrames = 0;
+	function ovrButton(name: string, hand: number): boolean {
+		if (!ovr.btn) return false;
+		try {
+			const b = enumVal(ovr.btn.parameters[0].type.class, name, -1);
+			if (b < 0) return false;
+			return !!ovr.btn.invoke(b, hand);
+		} catch { return false; }
+	}
 	function pollInput(): void {
-		let done = false;
+		let done = false, anyBtn = false;
 		if (xrSetup()) {
 			try {
 				const L = xrIn.devices.method("GetDeviceAtXRNode", 1).invoke(4);
@@ -2741,15 +2750,29 @@ Il2Cpp.perform(() => {
 					IN.rstick = xrTryBool(R, "primary2DAxisClick");
 					const la = xrTryAxis2(L), ra = xrTryAxis2(R);
 					IN.lx = la[0]; IN.ly = la[1]; IN.rx = ra[0]; IN.ry = ra[1];
+					anyBtn = IN.lp || IN.ls || IN.lg || IN.lt || IN.rp || IN.rs || IN.rg || IN.rt;
 					done = true;
 				}
 			} catch { /* device not up yet */ }
 		}
-		if (!done && ovr.btn) {                                  // OVR fallback
-			IN.rp = ovrX();
-			IN.rt = ovrRightTrigger() > TRIG_THRESH;
-			const y = ovrRightStickY();
-			if (Math.abs(y) > 0.2) IN.ry = y;
+		if (anyBtn) ovrDeadFrames = 0; else if (done) ovrDeadFrames++;
+		if (!done || ovrDeadFrames > 30) {                      // OVR fallback (also if XR reads come back dead)
+			if (!done) { IN.lp = IN.ls = IN.lg = IN.lt = false; IN.rp = IN.rs = IN.rg = IN.rt = false; IN.lstick = IN.rstick = false; }
+			if (ovr.btn) {
+				if (done) ovrDeadFrames = 0;
+				const Lc = enumVal(ovr.btn.parameters[1].type.class, "LTouch", 1);
+				const Rc = enumVal(ovr.btn.parameters[1].type.class, "RTouch", 2);
+				IN.lp = IN.lp || ovrButton("One", Lc);
+				IN.ls = IN.ls || ovrButton("Two", Lc);
+				IN.lg = IN.lg || ovrButton("PrimaryHandTrigger", Lc);
+				IN.lt = IN.lt || ovrButton("PrimaryIndexTrigger", Lc);
+				IN.rp = IN.rp || ovrButton("One", Rc);
+				IN.rs = IN.rs || ovrButton("Two", Rc);
+				IN.rg = IN.rg || ovrButton("PrimaryHandTrigger", Rc);
+				IN.rt = IN.rt || ovrButton("PrimaryIndexTrigger", Rc) || ovrRightTrigger() > TRIG_THRESH;
+				const y = ovrRightStickY();
+				if (Math.abs(y) > 0.2) IN.ry = y;
+			}
 		}
 	}
 
@@ -2943,7 +2966,7 @@ Il2Cpp.perform(() => {
 				else if (j.kind === "prefab") made = netSpawn(j.id, j.pos, j.rot, j.look);
 				else made = spawnMobNow(j.id, j.pos, j.rot, j.look);
 			} catch (e) { SP.lastError = "" + e; }
-			if (!made && j.tries < 2) { j.tries++; SPQ.push(j); }
+			if (!made && j.tries < 5) { j.tries++; SPQ.push(j); }
 			n++;
 		}
 	}
@@ -3987,9 +4010,9 @@ Il2Cpp.perform(() => {
 				} else if (sub === "list") { out = BOTS.list.length + " bots (" + BOTS.list.map((b) => b.name).join(", ") + ")"; }
 				else out = "bot add|clear|follow|orbit|freeze|idle|tp|scale <n>|say <name>|item <item>|list";
 			} else if (cmd === "fly") {
-				const on = /^(on|1|true|yes)$/i.test(rest);
-				if (rest === "stick" || rest === "sticks") { FLY.stick.v = on; out = "joystick fly " + (on ? "on" : "off"); }
-				else { AC.fly.v = on; if (!on && FLY.on) { FLY.on = false; flyGuard(false); } out = "fly " + (on ? "on" : "off"); }
+				const want = !/\b(off|0|false|no)\b/i.test(rest);
+				if (/stick/i.test(rest)) { FLY.stick.v = want; out = "joystick fly " + (want ? "on" : "off"); }
+				else { AC.fly.v = want; if (!want && FLY.on) { FLY.on = false; flyGuard(false); } out = "fly " + (want ? "on" : "off"); }
 			} else if (cmd === "stick") {
 				const on = /^(on|1|true|yes)$/i.test(rest);
 				FLY.stick.v = on; out = "joystick fly " + (on ? "on" : "off");

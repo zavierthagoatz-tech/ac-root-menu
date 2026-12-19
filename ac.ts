@@ -15542,7 +15542,7 @@ new ButtonInfo({
             const pa = szBuildNull(m.parameters[1].type, true, szNormType(p.type, p));
             const ra = szBuildNull(m.parameters[2].type, true, szNormType(q.type, q));
             const aa = szBuildNull(m.parameters[3].type, localPlayer != null, szNormType(localPlayer.type, localPlayer));
-            const oa = m.parameters[4].type.class.isValueType ? szMakeZero(m.parameters[4].type) : NULL;
+            const oa = m.parameters[4].type.class.isValueType ? szMakeZero(m.parameters[4].type) : NULL2;
             const obj = m.bind(run).invoke(prefab, pa, ra, aa, oa, 0);
             if (!obj || obj.isNull?.()) { sendNotification("bots: spawn returned null", false); return null; }
             let np = null;
@@ -15688,9 +15688,9 @@ new ButtonInfo({
                 } else if (sub === "list") { out = SZ.bots.length + " bots (" + SZ.bots.map((b: any) => b.name).join(", ") + ")"; }
                 else out = "bot add|clear|follow|orbit|freeze|idle|tp|scale <n>|say <name>|item <item>|list";
             } else if (cmd === "fly") {
-                const on = /^(on|1|true|yes)$/i.test(rest);
-                if (rest === "stick" || rest === "sticks") { szSetBtn("Joystick Fly", on); out = "joystick fly " + (on ? "on" : "off"); }
-                else { szSetBtn("Fly (hover, no fall)", on); if (!on) { if (SZ.flyOn) { SZ.flyOn = false; } } out = "fly " + (on ? "on" : "off"); }
+                const want = !/\b(off|0|false|no)\b/i.test(rest);
+                if (/stick/i.test(rest)) { szSetBtn("Joystick Fly", want); out = "joystick fly " + (want ? "on" : "off"); }
+                else { szSetBtn("Fly (hover, no fall)", want); out = "fly " + (want ? "on" : "off"); }
             } else if (cmd === "stick") { szSetBtn("Joystick Fly", /^(on|1|true|yes)$/i.test(rest)); out = "joystick fly set"; }
             else if (cmd === "esp") { szSetBtn("ESP + Name Tags", /^(on|1|true|yes)$/i.test(rest)); out = "esp set"; }
             else if (cmd === "invisible" || cmd === "invis") { const on = /^(on|1|true|yes)$/i.test(rest); if (on) szInvisOn(); else szInvisOff(); out = "invisible " + (on ? "on" : "off"); }
@@ -15878,7 +15878,7 @@ new ButtonInfo({
                     }
                     if (!under) {
                         const q = szArr(t.method("get_position").invoke());
-                        if (Math.hypot(q[0] - rp[0], q[1] - rp[1], q[2] - rp[2]) > 1.2) continue;
+                        if (Math.hypot(q[0] - rp[0], q[1] - rp[1], q[2] - rp[2]) > 0.5) continue;
                     }
                     let was = true;
                     try { was = !!r.method("get_enabled").invoke(); } catch (_) {}
@@ -16404,11 +16404,11 @@ new ButtonInfo({
         } catch (_) {}
     }
     function szMenuWantOpen(): boolean {
-        try { szMenuOpenCombo(); } catch (_) {}
         return szMenuSticky || rightSecondary || leftSecondary;
     }
 
     function szSuiteTick(): void {
+        try { szMenuOpenCombo(); } catch (_) {}
         try { szDrainQueue(); } catch (_) {}
         try { szFlushLooks(); } catch (_) {}
         try { szBotsTick(); } catch (_) {}
@@ -16947,6 +16947,9 @@ function raidOffset(center: any, x: number, y: number, z: number) {
 
     let szInBool: any = null, szInVec2: any = null, szInDeadFrames = 0;
     function updateInput() {
+        leftPrimary = leftSecondary = leftGrab = leftTrigger = leftStick = false;
+        rightPrimary = rightSecondary = rightGrab = rightTrigger = rightStick = false;
+        leftStickX = leftStickY = rightStickX = rightStickY = 0;
         let xrOk = false;
         try {
             const leftDevice = InputDevices.method("GetDeviceAtXRNode", 1).invoke(4);
