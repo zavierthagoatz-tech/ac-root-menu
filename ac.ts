@@ -14371,19 +14371,22 @@ new ButtonInfo({
                 toolTip: "Sends big/scale buff (ID 1) to all players."
             }),
             new ButtonInfo({
-    buttonText: "Block RPCs NOT WORKING",
+    buttonText: "Block RPCs (guard)",
     isTogglable: true,
     enabled: false,
     enableMethod: () => {
         installAntiRpcBlockHooks();
         antiRpcBlock = true;
-        sendNotification("RPC Blocking ENABLED", false);
+        SZ.rpc.guard = true;
+        szInstallRpcGuard();
+        sendNotification("RPC Blocking ENABLED (all RPCs)", false);
     },
     disableMethod: () => {
         antiRpcBlock = false;
+        SZ.rpc.guard = false;
         sendNotification("RPC Blocking DISABLED", false);
     },
-    toolTip: "Blocks hostile RPCs from other players"
+    toolTip: "Blocks hostile RPCs from other players (all RPC_* methods)"
 }),
         ],
         [ // Mob [16]
@@ -15193,8 +15196,10 @@ new ButtonInfo({
         fcamActive: false, fcamTf: null as any, fcamSaveP: null as any, fcamSaveR: null as any, fcamSpeed: 6,
         invActive: false, invRends: [] as any[],
         espOn: false, espLabels: new Map<string, any>(), espCanvas: null as any, espCanvasT: null as any, espAt: 0, espMax: 200,
-        wav: { files: [] as string[], index: 0, cache: new Map<string, any>(), restoreAt: 0, loop: false, status: "" },
+        wav: { files: [] as string[], index: 0, cache: new Map<string, any>(), restoreAt: 0, loop: false, status: "", monitor: true, monitorSrc: null as any },
         rpc: { guard: false, installed: false, armed: 0, blocked: 0 },
+        chat: { m: null as any, inst: null as any, argc: 0, strAt: -1, sending: false },
+        voiceCache: new Map<string, any>(),
         chatHooked: false,
         lastCmd: "",
     };
@@ -15572,6 +15577,48 @@ new ButtonInfo({
             return clip;
         } catch (_) { return null; }
     }
+    function szMakeClip(name: string, data: Float32Array, rate: number): any {
+        try {
+            const AudioClipCls = images["UnityEngine.AudioModule"].class("UnityEngine.AudioClip");
+            const clip = AudioClipCls.method("Create", 5).invoke(Il2Cpp.string(name), data.length, 1, rate, false);
+            if (!clip || clip.isNull?.()) return null;
+            const FloatArr = Il2Cpp.domain.assembly("mscorlib").image.class("System.Single");
+            const arr = szRawArray(FloatArr, data.length, data.buffer as ArrayBuffer);
+            try { clip.method("SetData", 2).invoke(arr, 0); } catch (_) {}
+            return clip;
+        } catch (_) { return null; }
+    }
+    function szVoiceClip(text: string): any {
+        try {
+            const key = String(text || "hi").slice(0, 42).toLowerCase();
+            const hit = SZ.voiceCache.get(key);
+            if (hit && !hit.isNull?.()) return hit;
+            const words = String(text || "hi").split(/\s+/).filter(Boolean);
+            const rate = 22050;
+            const syll = Math.max(2, Math.min(18, words.length * 2 + 1));
+            const dur = Math.min(2.6, syll * 0.13 + 0.12);
+            const len = Math.floor(rate * dur);
+            const data = new Float32Array(len);
+            let seed = 0;
+            for (let i = 0; i < key.length; i++) seed = (seed * 31 + key.charCodeAt(i)) & 0xffff;
+            for (let i = 0; i < len; i++) {
+                const t = i / rate;
+                const s = Math.floor(t / 0.13);
+                const st = t - s * 0.13;
+                const base = 130 + ((seed >> (s % 8)) & 7) * 22 + (s % 3) * 18;
+                const f1 = base * (1 + 0.18 * Math.sin(s * 1.7));
+                const env = Math.min(1, st * 60) * Math.min(1, (0.13 - st) * 30) * Math.min(1, t * 20) * Math.min(1, (dur - t) * 10);
+                const vib = 1 + 0.03 * Math.sin(t * 2 * Math.PI * 6);
+                data[i] = 0.22 * env * (Math.sin(2 * Math.PI * f1 * vib * t) * 0.7 + Math.sin(2 * Math.PI * f1 * 2.02 * t) * 0.2 + Math.sin(2 * Math.PI * f1 * 3.01 * t) * 0.1);
+            }
+            const clip = szMakeClip("sz_voice_" + key.slice(0, 10), data, rate);
+            if (clip) {
+                SZ.voiceCache.set(key, clip);
+                if (SZ.voiceCache.size > 8) { const k0 = SZ.voiceCache.keys().next().value; SZ.voiceCache.delete(k0); }
+            }
+            return clip;
+        } catch (_) { return null; }
+    }
     function szBotVoice(b: any, clip: any, loop: boolean = false): boolean {
         if (!b || !clip) return false;
         try {
@@ -15722,6 +15769,28 @@ new ButtonInfo({
         }
         return n;
     }
+    function szBotThink(b: any, i: number, c: number[], forceWalk: boolean = false): void {
+        try {
+            const r = Math.random();
+            const base = szArr(b.tf.method("get_position").invoke());
+            if (forceWalk || r < 0.45) {
+                const ang = Math.random() * Math.PI * 2;
+                const dist = 1.5 + Math.random() * 2.5;
+                let tp = [base[0] + Math.cos(ang) * dist, base[1], base[2] + Math.sin(ang) * dist];
+                if (!forceWalk && c && Math.random() < 0.5) tp = [c[0] + Math.cos(ang) * dist, c[1], c[2] + Math.sin(ang) * dist];
+                b.walkTo = tp;
+                b.walkSpeed = 1.3 + Math.random() * 0.7;
+                b.arriveAct = Math.random() < 0.55 ? (Math.random() < 0.5 ? "wave" : "jump") : "";
+                if (!forceWalk) b.nextThink = time + 6 + Math.random() * 5;
+            } else if (r < 0.65) szBotDo(b, "wave");
+            else if (r < 0.78) szBotDo(b, "jump");
+            else if (r < 0.9) szBotDo(b, "spin");
+            else if (r < 0.97) szBotSpeak(b, null, false);
+        } catch (_) {}
+    }
+    function szBotGoDo(b: any): void {
+        try { b.mode = "idle"; b.walkTo = null; b.arriveAct = ""; b.nextThink = 0; szBotThink(b, 0, szArr(szHeadPos()), true); } catch (_) {}
+    }
     function szBotsTick(): void {
         if (!SZ.bots.length) return;
         const now = time;
@@ -15767,7 +15836,6 @@ new ButtonInfo({
                     } catch (_) {}
                 }
                 if (i < 0 || !SZ.bots[i]) continue;
-                const base = szArr(b.tf.method("get_position").invoke());
                 let target: any = null;
                 if (b.mode === "follow") {
                     const a = (i / Math.max(1, SZ.bots.length)) * Math.PI * 2 + now;
@@ -15776,9 +15844,29 @@ new ButtonInfo({
                     b.angle += 70 * deltaTime;
                     const a = b.angle + (Math.PI * 2 / Math.max(1, SZ.bots.length)) * i;
                     target = [c[0] + Math.cos(a) * 2, c[1] + 0.1, c[2] + Math.sin(a) * 2];
+                } else if (b.mode === "wander") {
+                    if (!b.walkTo) szBotThink(b, i, c, true);
+                }
+                if (b.walkTo) {
+                    const wp = szArr(b.tf.method("get_position").invoke());
+                    const dx = b.walkTo[0] - wp[0], dz = b.walkTo[2] - wp[2];
+                    const dl = Math.hypot(dx, dz);
+                    if (dl < 0.25) {
+                        b.walkTo = null;
+                        if (b.arriveAct) { const a = b.arriveAct; b.arriveAct = ""; if (a === "say") szBotSpeak(b, null, false); else szBotDo(b, a); }
+                    } else if (b.mode !== "follow" && b.mode !== "orbit") {
+                        const step = Math.min(dl, (b.walkSpeed || 1.6) * 0.05);
+                        target = [wp[0] + (dx / dl) * step, wp[1], wp[2] + (dz / dl) * step];
+                        b.angle = Math.atan2(dx, dz);
+                        try { b.tf.method("set_rotation").invoke(szLookQuat([dx / dl, 0, dz / dl], [0, 1, 0])); } catch (_) {}
+                    }
+                }
+                // own mind: when idle, think of something to do on its own
+                if (b.mode === "idle" && !b.walkTo && !act && szBtn("Bot Mind (auto)")) {
+                    if (!b.nextThink || now > b.nextThink) { b.nextThink = now + 3 + Math.random() * 5; szBotThink(b, i, c, false); }
                 }
                 if (act === "jump") {
-                    const jb = b.jumpBase || base;
+                    const jb = b.jumpBase || szArr(b.tf.method("get_position").invoke());
                     const t = (wall - b.actionAt) / 900;
                     const amp = Math.sin(Math.max(0, Math.min(1, t)) * Math.PI) * 1.2;
                     target = target ? [target[0], target[1] + amp, target[2]] : [jb[0], jb[1] + amp, jb[2]];
@@ -15899,6 +15987,10 @@ new ButtonInfo({
                     out = "bots spawned " + made + "x " + item;
                 } else if (sub === "list") { out = SZ.bots.length + " bots (" + SZ.bots.map((b: any) => b.name).join(", ") + ")"; }
                 else out = "bot add|clear|follow|orbit|freeze|idle|tp|scale <n>|name <name>|say <clip>|voice on/off|jump|wave|spin|item <item>|list";
+            } else if (cmd === "go" || cmd === "wander" || cmd === "explore") {
+                let n = 0;
+                for (const b of SZ.bots) { szBotGoDo(b); n++; }
+                out = "bots on their way x" + n;
             } else if (cmd === "fly") {
                 const want = !/\b(off|0|false|no)\b/i.test(rest);
                 if (/stick/i.test(rest)) { szSetBtn("Joystick Fly", want); out = "joystick fly " + (want ? "on" : "off"); }
@@ -15928,6 +16020,86 @@ new ButtonInfo({
         sendNotification("cmd: " + out, false);
         return "" + out;
     }
+    // ── bot chat + voice replies ───────────────────────────────────────────
+    function szEnsureBot(): any {
+        if (SZ.bots.length) return SZ.bots[0];
+        try { const hp = szArr(szHeadPos()); return szBotSpawn(szV3(hp[0] + 0.6, hp[1] + 0.2, hp[2]), identityQuaternion, ""); } catch (_) { return null; }
+    }
+    function szSendChat(text: string): boolean {
+        try {
+            if (!SZ.chat.m || !SZ.chat.inst) return false;
+            const args: any[] = [];
+            for (let i = 0; i < SZ.chat.argc; i++) args.push(0);
+            args[SZ.chat.strAt] = Il2Cpp.string(text);
+            SZ.chat.sending = true;
+            try { SZ.chat.m.invokeRaw(SZ.chat.inst, ...args); return true; } catch (_) {}
+            finally { SZ.chat.sending = false; }
+        } catch (_) {}
+        return false;
+    }
+    function szBotChat(text: string): void {
+        try {
+            if (szSendChat(text)) return;
+            sendNotification(text, false);
+        } catch (_) {}
+    }
+    function szBotSay(b: any, text: string, withVoice: boolean = true): void {
+        try {
+            const who = b && b.name ? b.name : "bot";
+            szBotChat("[" + who + "] " + text);
+            sendNotification(who + ": " + text, false);
+            if (withVoice && b) {
+                const clip = szVoiceClip(text);
+                if (clip) szBotVoice(b, clip, false);
+                else szBotSpeak(b, null, false);
+            }
+        } catch (_) {}
+    }
+    const SZ_REPLIES: any = {
+        ack: ["On it.", "Sure thing.", "Got it.", "Alright, doing that now.", "Bet.", "Say less.", "Consider it done."],
+        greet: ["Hey. What's up?", "Hey hey.", "Yo. What do you need?", "Hey, I'm here."],
+        who: ["I'm {name}, your bot. I spawn stuff and do what you say.", "Just {name} — your personal bot.", "I'm {name}. Part of the room, mostly.", "Name's {name}. I'm a bot, but I'm your bot."],
+        how: ["I'm good — still standing.", "Doing great, thanks.", "Can't complain. I'm a bot.", "Pretty good. What about you?"],
+        what: ["I can spawn anything, follow you, walk around, talk, and do whatever you ask.", "Not much — just hanging out. Want me to do something?", "Living my best bot life."],
+        why: ["No idea, but I'm going with it.", "Because you asked.", "That's between me and the code."],
+        where: ["Right here, next to you.", "Over here. Look for my name tag.", "Wherever you left me."],
+        when: ["Whenever you say.", "In a sec.", "Right now."],
+        yesno: ["Yeah, pretty much.", "Yep.", "Probably.", "Nah.", "I think so."],
+        generic: ["Got it — I hear you.", "That's wild.", "Hmm, okay.", "I'm listening.", "Word.", "For real?", "Let me think about that.", "Sure.", "Fair enough.", "I'm with you."],
+    };
+    function szPickReply(list: string[], name: string): string {
+        const s = list[Math.floor(Math.random() * list.length)] || "Okay.";
+        return s.replace(/\{name\}/g, name || "bot");
+    }
+    function szAckFor(t: string): string {
+        const s = String(t || "").toLowerCase();
+        if (/spawn|give|drop|item/.test(s)) return "Spawning it in.";
+        if (/follow/.test(s)) return "Following you.";
+        if (/come|here|tp|teleport/.test(s)) return "Coming.";
+        if (/wave/.test(s)) return "Hey there.";
+        if (/jump/.test(s)) return "Jumping.";
+        if (/spin|dance/.test(s)) return "Spinning.";
+        if (/scale|big|small/.test(s)) return "Resizing.";
+        if (/say|voice|talk/.test(s)) return "Speaking.";
+        if (/clear/.test(s)) return "Clearing them.";
+        if (/walk|wander|explore|go do|something/.test(s)) return "On it, going to look around.";
+        return szPickReply(SZ_REPLIES.ack, "");
+    }
+    function szBotAnswer(text: string, b: any): string {
+        const t = String(text || "").toLowerCase().trim();
+        const name = (b && b.name) || "bot";
+        if (/^(hi|hey|hello|yo|sup|wassup)\b/.test(t)) return szPickReply(SZ_REPLIES.greet, name);
+        if (/how are you|how's it going|how r u|how have you been/.test(t)) return szPickReply(SZ_REPLIES.how, name);
+        if (/who are you|what are you|your name|what'?s your name|who r u/.test(t)) return szPickReply(SZ_REPLIES.who, name);
+        if (/what can you do|what do you do|what are your commands|\bcommands\b|\bhelp\b/.test(t)) return szPickReply(SZ_REPLIES.what, name);
+        if (/^why\b/.test(t)) return szPickReply(SZ_REPLIES.why, name);
+        if (/^where\b/.test(t)) return szPickReply(SZ_REPLIES.where, name);
+        if (/^when\b/.test(t)) return szPickReply(SZ_REPLIES.when, name);
+        if (/^(are|is|do|does|did|can|could|would|will|should|have|has|was|were)\b/.test(t)) return szPickReply(SZ_REPLIES.yesno, name);
+        if (/^(what|who|which|whose)\b/.test(t)) return szPickReply(SZ_REPLIES.what, name);
+        if (t.indexOf("?") >= 0) return szPickReply(SZ_REPLIES.yesno, name);
+        return szPickReply(SZ_REPLIES.generic, name);
+    }
     function szChatInput(s: string): void {
         try {
             if (!s) return;
@@ -15940,8 +16112,16 @@ new ButtonInfo({
             t = t.replace(/^(it|him|her|them)\b[\s,]+/i, "bot ");
             t = t.replace(/\s+please$/i, "").trim();
             if (!t) return;
-            if (prefixed || /^(bot|bots|clone|clones|fakeplayer|spawn|scale|hue|sat|rand|random|fly|stick|esp|invisible|invis|sound|play|stop|speed|noclip|help|tp|add)\b/i.test(t)) {
-                szCommand(t);
+            const isCmd = prefixed || /^(bot|bots|clone|clones|fakeplayer|spawn|scale|hue|sat|rand|random|fly|stick|esp|invisible|invis|sound|play|stop|speed|noclip|help|tp|add|give|wave|jump|spin|dance|come|follow|orbit|freeze|go|wander|explore)\b/i.test(t);
+            let b = SZ.bots.length ? SZ.bots[0] : null;
+            if (!b) b = szEnsureBot();
+            if (isCmd) {
+                let c = t;
+                if (!/^(bot|spawn|scale|hue|sat|rand|random|fly|stick|esp|invisible|invis|sound|play|stop|speed|noclip|help|tp|add|give|wave|jump|spin|dance|come|follow|orbit|freeze|go|wander|explore)\b/i.test(c)) c = "bot " + c;
+                szCommand(c);
+                szBotSay(b, szAckFor(t), true);
+            } else {
+                szBotSay(b, szBotAnswer(t, b), true);
             }
         } catch (_) {}
     }
@@ -15964,11 +16144,15 @@ new ButtonInfo({
                             let strAt = -1;
                             for (let pi = 0; pi < ps.length; pi++) if (String(ps[pi].type.name).indexOf("String") >= 0) { strAt = pi; break; }
                             if (strAt < 0) continue;
+                            if (!SZ.chat.m) { SZ.chat.m = m; SZ.chat.argc = ps.length; SZ.chat.strAt = strAt; }
                             m.implementation = function (...args: any[]) {
                                 try {
-                                    const a = args[strAt];
-                                    const s = a && a.content !== undefined ? String(a.content) : (typeof a === "string" ? a : "");
-                                    if (s) szChatInput(s);
+                                    if (!SZ.chat.sending) {
+                                        SZ.chat.inst = this;
+                                        const a = args[strAt];
+                                        const s = a && a.content !== undefined ? String(a.content) : (typeof a === "string" ? a : "");
+                                        if (s) szChatInput(s);
+                                    }
                                 } catch (_) {}
                                 try { return m.invokeRaw(this, ...args); } catch (_) {}
                                 try { return m.invokeRaw(this, args); } catch (_) {}
@@ -16350,37 +16534,64 @@ new ButtonInfo({
             return clip;
         } catch (e) { SZ.wav.status = "clip build failed: " + e; return null; }
     }
+    function szWavMonitor(src: any, clip: any, loop: boolean): void {
+        try {
+            if (!SZ.wav.monitorSrc || SZ.wav.monitorSrc.isNull?.()) {
+                const go = GameObject.new();
+                try { go.method("set_name").invoke(Il2Cpp.string("sz_wav_monitor")); } catch (_) {}
+                try { Object.method("DontDestroyOnLoad", 1).invoke(go); } catch (_) {}
+                SZ.wav.monitorSrc = addComponent(go, AudioSource);
+            }
+            const a = SZ.wav.monitorSrc;
+            if (!a || a.isNull?.()) return;
+            try { a.method("set_spatialBlend").invoke(0); } catch (_) {}
+            try { a.method("set_clip").invoke(clip); } catch (_) {}
+            try { a.method("set_loop").invoke(!!loop); } catch (_) {}
+            try { a.method("set_volume").invoke(1.0); } catch (_) {}
+            try { a.method("Stop").invoke(); } catch (_) {}
+            try { a.method("Play").invoke(); } catch (_) {}
+        } catch (_) {}
+    }
     function szWavRestore(): void {
         try {
             const player = NetPlayer.method("get_localPlayer").invoke();
-            if (!player || player.isNull?.()) return;
-            const rec = player.field("_recorder").value;
-            if (!rec || rec.isNull?.()) return;
-            try { rec.method("set_SourceType").invoke(0); } catch (_) {}
-            try { rec.method("set_AudioClip").invoke(NULL); } catch (_) {}
-            try { rec.method("set_LoopAudioClip").invoke(false); } catch (_) {}
-            try { rec.method("set_DebugEchoMode").invoke(false); } catch (_) {}
-            try { rec.method("RestartRecording").invoke(); } catch (_) {}
+            if (player && !player.isNull?.()) {
+                const rec = player.field("_recorder").value;
+                if (rec && !rec.isNull?.()) {
+                    try { rec.method("set_SourceType").invoke(0); } catch (_) {}
+                    try { rec.method("set_AudioClip").invoke(NULL); } catch (_) {}
+                    try { rec.method("set_LoopAudioClip").invoke(false); } catch (_) {}
+                    try { rec.method("set_DebugEchoMode").invoke(false); } catch (_) {}
+                    try { rec.method("RestartRecording").invoke(); } catch (_) {}
+                }
+            }
+            if (SZ.wav.monitorSrc && !SZ.wav.monitorSrc.isNull?.()) { try { SZ.wav.monitorSrc.method("Stop").invoke(); } catch (_) {} }
         } catch (_) {}
     }
-    function szWavPlay(path: string | null = null): string {
+    function szWavPlay(path: string | null = null, localOnly: boolean = false): string {
         const f = path || SZ.wav.files[SZ.wav.index];
         if (!f) { szWavRefresh(); if (!SZ.wav.files.length) { SZ.wav.status = "no .wav files - drop them in " + szWavDir(); return SZ.wav.status; } }
         const file = path || SZ.wav.files[SZ.wav.index];
         const clip = szWavClip(file);
         if (!clip) return SZ.wav.status;
+        let len = 3;
+        try { len = clip.method("get_length").invoke() as number; } catch (_) {}
+        szWavMonitor(SZ.wav.monitorSrc, clip, SZ.wav.loop);
+        if (localOnly) {
+            SZ.wav.status = "playing locally: " + String(file).split("/").pop();
+            return SZ.wav.status;
+        }
         try {
             const player = NetPlayer.method("get_localPlayer").invoke();
-            if (!player || player.isNull?.()) { SZ.wav.status = "not in a room"; return SZ.wav.status; }
+            if (!player || player.isNull?.()) { SZ.wav.status = "playing locally (not in a room)"; return SZ.wav.status; }
             const rec = player.field("_recorder").value;
-            if (!rec || rec.isNull?.()) { SZ.wav.status = "no voice recorder (not in a room?)"; return SZ.wav.status; }
-            const len = (() => { try { return clip.method("get_length").invoke() as number; } catch (_) { return 3; } })();
+            if (!rec || rec.isNull?.()) { SZ.wav.status = "playing locally (no voice recorder found)"; return SZ.wav.status; }
             rec.method("set_SourceType").invoke(1);
             rec.method("set_AudioClip").invoke(clip);
             try { rec.method("set_LoopAudioClip").invoke(!!SZ.wav.loop); } catch (_) {}
             try { rec.method("set_DebugEchoMode").invoke(true); } catch (_) {}
             rec.method("RestartRecording").invoke();
-            SZ.wav.restoreAt = SZ.wav.loop ? 0 : Date.now() + Math.max(200, len * 1000) + 250;
+            SZ.wav.restoreAt = SZ.wav.loop ? 0 : Date.now() + Math.max(200, Math.abs(len) * 1000) + 250;
             SZ.wav.status = "playing to the room: " + String(file).split("/").pop() + (SZ.wav.loop ? " (loop)" : "");
         } catch (e) { SZ.wav.status = "voice push failed: " + e; }
         return SZ.wav.status;
@@ -16484,6 +16695,8 @@ new ButtonInfo({
         out.push(new ButtonInfo({ buttonText: "Bot Spawn Item (grip)", isTogglable: true, method: edge(() => { let made = 0; for (const b of SZ.bots) { const bp = szArr(b.tf.method("get_position").invoke()); if (szSpawnItemNow(selectedItemId, szV3(bp[0], bp[1] + 1.0, bp[2]))) made++; } sendNotification("bots spawned " + made, false); }), toolTip: "Hold grip: spawn the selected item at every bot" }));
         out.push(new ButtonInfo({ buttonText: "Bot Speak (grip)", isTogglable: true, method: edge(() => { let n = 0; for (const b of SZ.bots) if (szBotSpeak(b, null, false)) n++; sendNotification("bots speaking x" + n, false); }), toolTip: "Hold grip: bots speak the selected wav (beep if none)" }));
         out.push(new ButtonInfo({ buttonText: "Bot Voice Loop", isTogglable: true, method: () => {}, enableMethod: () => { for (const b of SZ.bots) szBotSpeak(b, null, true); }, disableMethod: () => { for (const b of SZ.bots) szBotVoiceRestore(b); }, toolTip: "Loop the bot's voice clip until unticked" }));
+        out.push(new ButtonInfo({ buttonText: "Bot Mind (auto)", isTogglable: true, enabled: true, method: () => {}, toolTip: "Idle bots think for themselves: wander, wave, jump, spin, talk" }));
+        out.push(new ButtonInfo({ buttonText: "Bot Go Do Something", isTogglable: false, method: () => { let n = 0; for (const b of SZ.bots) { szBotGoDo(b); n++; } sendNotification("bots going to do something x" + n, false); }, toolTip: "Tell every bot to go off and do something" }));
         out.push(new ButtonInfo({ buttonText: "Bots Jump", isTogglable: false, method: () => { sendNotification("bots jump x" + szBotActionAll("jump"), false); }, toolTip: "Make the bots jump" }));
         out.push(new ButtonInfo({ buttonText: "Bots Wave", isTogglable: false, method: () => { sendNotification("bots wave x" + szBotActionAll("wave"), false); }, toolTip: "Make the bots wave" }));
         out.push(new ButtonInfo({ buttonText: "Bots Spin", isTogglable: false, method: () => { sendNotification("bots spin x" + szBotActionAll("spin"), false); }, toolTip: "Make the bots spin" }));
@@ -16516,6 +16729,9 @@ new ButtonInfo({
         out.push(new ButtonInfo({ buttonText: "WAV: Prev", isTogglable: false, method: () => { if (!SZ.wav.files.length) szWavRefresh(); if (SZ.wav.files.length) { SZ.wav.index = (SZ.wav.index - 1 + SZ.wav.files.length) % SZ.wav.files.length; sendNotification("wav: " + String(SZ.wav.files[SZ.wav.index]).split("/").pop(), false); } }, toolTip: "Previous .wav" }));
         out.push(new ButtonInfo({ buttonText: "WAV: Stop + Restore Mic", isTogglable: false, method: () => { SZ.wav.restoreAt = 0; szWavRestore(); sendNotification("stopped, mic restored", false); }, toolTip: "Stop the clip and give your mic back" }));
         out.push(new ButtonInfo({ buttonText: "WAV: Loop", isTogglable: true, method: () => {}, enableMethod: () => { SZ.wav.loop = true; }, disableMethod: () => { SZ.wav.loop = false; }, toolTip: "Loop the clip until Stop" }));
+        out.push(new ButtonInfo({ buttonText: "WAV: Play Locally", isTogglable: false, method: () => { sendNotification(szWavPlay(null, true), false); }, toolTip: "Decode + play only on your headset (no voice push) - tests the wav decode" }));
+        out.push(new ButtonInfo({ buttonText: "WAV: Test Voice Tone", isTogglable: false, method: () => { try { const p = NetPlayer.method("get_localPlayer").invoke(); const rec = p && !p.isNull?.() ? p.field("_recorder").value : null; const clip = szBeepClip(); let ok = false; if (rec && !rec.isNull?.() && clip) { rec.method("set_SourceType").invoke(1); rec.method("set_AudioClip").invoke(clip); try { rec.method("set_LoopAudioClip").invoke(false); } catch (_) {} try { rec.method("set_DebugEchoMode").invoke(true); } catch (_) {} rec.method("RestartRecording").invoke(); SZ.wav.restoreAt = Date.now() + 700; ok = true; } if (clip) szWavMonitor(SZ.wav.monitorSrc, clip, false); sendNotification(ok ? "voice tone sent" : "voice tone local only (no recorder)", false); } catch (e) { sendNotification("tone: " + e, false); } }, toolTip: "Play a short tone through the voice recorder - checks the server-sided pipe" }));
+        out.push(new ButtonInfo({ buttonText: "WAV: Monitor Locally", isTogglable: true, enabled: true, method: () => {}, enableMethod: () => { SZ.wav.monitor = true; }, disableMethod: () => { SZ.wav.monitor = false; }, toolTip: "Play the clip on your own headset too" }));
         out.push(new ButtonInfo({ buttonText: "WAV: Status", isTogglable: false, method: () => { const cur = SZ.wav.files.length ? String(SZ.wav.files[SZ.wav.index]).split("/").pop() : "none"; sendNotification("wav: " + cur + " | " + (SZ.wav.status || "ready"), false); }, toolTip: "Current clip + status" }));
         return out;
     }
@@ -18654,7 +18870,30 @@ function blockKickUserFromPrivateRoom() {
 }, "main"), 2000);
 })());
 function createSolidPlatform(downPos: number[], arg1: number[], arg2: number[]) {
-    throw new Error("Function not implemented.");
+    try {
+        const core = Il2Cpp.domain.assembly("UnityEngine.CoreModule").image;
+        const GameObject = core.class("UnityEngine.GameObject");
+        const Vector3 = core.class("UnityEngine.Vector3");
+        const Renderer = core.class("UnityEngine.Renderer");
+        const Shader = core.class("UnityEngine.Shader");
+        const go = GameObject.method("CreatePrimitive", 1).invoke(3);
+        try { go.method("set_name").invoke(Il2Cpp.string("sz_platform")); } catch (_) {}
+        const tr = go.method("get_transform").invoke();
+        const pos = Vector3.method("op_Addition", 2).invoke(Vector3.field("zeroVector").value, downPos);
+        const scale = Vector3.method("op_Addition", 2).invoke(Vector3.field("zeroVector").value, arg1);
+        tr.method("set_position").invoke(pos);
+        tr.method("set_localScale").invoke(scale);
+        try {
+            const ren = go.method("GetComponent", 1).inflate(Renderer).invoke();
+            if (ren) {
+                const mat = ren.method("get_material").invoke();
+                const sh = Shader.method("Find").invoke(Il2Cpp.string("Sprites/Default"));
+                if (sh && !sh.isNull?.()) { try { mat.method("set_shader").invoke(sh); } catch (_) {} }
+                try { mat.method("set_color").invoke(arg2); } catch (_) {}
+            }
+        } catch (_) {}
+        return go;
+    } catch (e) { console.error("[platform]", e); return null; }
 }
 function setTimeout(callback: () => void, delay: number): any {
     return globalThis.setTimeout(callback, delay);

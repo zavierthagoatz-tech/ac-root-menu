@@ -21,13 +21,19 @@ latch too. If XR `InputDevices` comes back dead, input falls back to
 Bots in `ac.ts` are networked Fusion players (visible to you and the room),
 posed from your rig on spawn and every 0.15 s, moved through the game's
 `RPC_Teleport`, and given a voice: their own Photon Voice recorder plays
-the selected `.wav` (or a generated tone when the folder is empty). Bot
-commands work in chat without prefixes too — "spawn this item", "spawn a
-bot", "bot come here", "bot follow me", "bot wave", "bot jump", "bot spin",
-"bot say <clip>", "bot give apple", "bot scale 2", etc. — as well as with
-`. ! /`. Spawns, RPCs, bots, bot movement and bot voice all go through
-networked paths (PrefabGenerator / Fusion / NetPlayer RPCs); ESP, free cam,
-fullbright and tracers stay client-side by nature.
+the selected `.wav` (or a generated tone when the folder is empty). Chat
+messages from you are answered by the bot — every message gets a reply
+(questions, greetings, commands), spoken with a synthesized bot voice and
+written back into chat when the chat sender can be captured (HUD toast
+otherwise); commands like "can you spawn this item", "spawn a bot", "bot
+come here", "go do something", "bot wave", "make it jump" run the action
+and the bot answers "On it." Awake bots have their own mind: when idle they
+wander around (walking a step at a time, not teleporting), wave, jump,
+spin or talk on their own (Bot Mind toggle); "go do something" sends them
+off to do exactly that. Soundboard has a local monitor, "Play Locally" and
+"Test Voice Tone" buttons so the decode and the voice pipe can be checked;
+the old `createSolidPlatform` stub and the dead "Block RPCs" button are
+fixed (the guard now arms every `RPC_*` method).
 
 ## Tabs
 
