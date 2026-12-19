@@ -14404,9 +14404,9 @@ new ButtonInfo({
                                             if (spawned && !spawned.handle.isNull()) {
                                                 const gbo = spawned.method("GetComponent", 1).inflate(GBOClass).invoke();
                                                 if (gbo && !gbo.isNull?.()) {
-                                                    if (getIndex("Custom Hue Held Item")?.enabled || getIndex("Set Hue For Spawn")?.enabled) try { gbo.method("set_colorHue").invoke(hueVal); } catch(_) {}
-                                                    if (getIndex("Custom Sat Held Item")?.enabled || getIndex("Set Sat For Spawn")?.enabled) try { gbo.method("set_colorSaturation").invoke(satVal); } catch(_) {}
-                                                    if (getIndex("Custom Scale Held Item")?.enabled || getIndex("Set Scale For Spawn")?.enabled) try { gbo.method("set_scaleModifier").invoke(scaleVal); } catch(_) {}
+                                                    if (getIndex("Hue Held Item (A up / grip down)")?.enabled || getIndex("Set Hue For Spawn")?.enabled) try { gbo.method("set_colorHue").invoke(hueVal); } catch(_) {}
+                                                    if (getIndex("Sat Held Item (A up / grip down)")?.enabled || getIndex("Set Sat For Spawn")?.enabled) try { gbo.method("set_colorSaturation").invoke(satVal); } catch(_) {}
+                                                    if (getIndex("Scale Held Item (live)")?.enabled || getIndex("Set Scale For Spawn")?.enabled) try { gbo.method("set_scaleModifier").invoke(scaleVal); } catch(_) {}
                                                 }
                                             }
                                             lastSpawnTimesLeft.set(playerKey, now);
@@ -14426,9 +14426,9 @@ new ButtonInfo({
                                             if (spawned && !spawned.handle.isNull()) {
                                                 const gbo = spawned.method("GetComponent", 1).inflate(GBOClass).invoke();
                                                 if (gbo && !gbo.isNull?.()) {
-                                                    if (getIndex("Custom Hue Held Item")?.enabled || getIndex("Set Hue For Spawn")?.enabled) try { gbo.method("set_colorHue").invoke(hueVal); } catch(_) {}
-                                                    if (getIndex("Custom Sat Held Item")?.enabled || getIndex("Set Sat For Spawn")?.enabled) try { gbo.method("set_colorSaturation").invoke(satVal); } catch(_) {}
-                                                    if (getIndex("Custom Scale Held Item")?.enabled || getIndex("Set Scale For Spawn")?.enabled) try { gbo.method("set_scaleModifier").invoke(scaleVal); } catch(_) {}
+                                                    if (getIndex("Hue Held Item (A up / grip down)")?.enabled || getIndex("Set Hue For Spawn")?.enabled) try { gbo.method("set_colorHue").invoke(hueVal); } catch(_) {}
+                                                    if (getIndex("Sat Held Item (A up / grip down)")?.enabled || getIndex("Set Sat For Spawn")?.enabled) try { gbo.method("set_colorSaturation").invoke(satVal); } catch(_) {}
+                                                    if (getIndex("Scale Held Item (live)")?.enabled || getIndex("Set Scale For Spawn")?.enabled) try { gbo.method("set_scaleModifier").invoke(scaleVal); } catch(_) {}
                                                 }
                                             }
                                             lastSpawnTimesRight.set(playerKey, now);
