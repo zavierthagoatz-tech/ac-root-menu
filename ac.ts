@@ -1104,6 +1104,11 @@ const itemIDs = [
 	"item_toilet_paper_mega",
 	"item_toilet_paper_roll_empty",
 	"item_token_circus",
+	"item_token_canopy",
+	"item_canopy_token",
+	"item_token_jackpot",
+	"item_jackpot_token",
+	"item_canopy_jackpot_token",
 	"item_tomato",
 	"item_trampoline",
 	"item_treestick",
@@ -1650,30 +1655,107 @@ function whitelistRemovePlayer(p: any): string {
 // ─────────────────────────────────────────────────────────────────────────────
 ((() => {
 setTimeout(() => Il2Cpp.perform(() => {
-    const images = {
-        "AnimalCompany": Il2Cpp.domain.assembly("AnimalCompany").image,
-        "UnityEngine.CoreModule": Il2Cpp.domain.assembly("UnityEngine.CoreModule").image,
-        "UnityEngine.PhysicsModule": Il2Cpp.domain.assembly("UnityEngine.PhysicsModule").image,
-        "UnityEngine.UIModule": Il2Cpp.domain.assembly("UnityEngine.UIModule").image,
-        "UnityEngine.UI": Il2Cpp.domain.assembly("UnityEngine.UI").image,
-        "UnityEngine.TextRenderingModule": Il2Cpp.domain.assembly("UnityEngine.TextRenderingModule").image,
-        //"PhotonUnityNetworking": Il2Cpp.domain.assembly("PhotonUnityNetworking").image,
-        "PhotonFusionNetworking": Il2Cpp.domain.assembly("Fusion.Runtime").image,
-        "PhotonFusionNetworkingRealtime": Il2Cpp.domain.assembly("Fusion.Realtime").image,
-        "Unity.TextMeshPro": Il2Cpp.domain.assembly("Unity.TextMeshPro").image,
-        "UnityEngine.XRModule": Il2Cpp.domain.assembly("UnityEngine.XRModule").image,
-        "UnityEngine.UnityWebRequestModule": Il2Cpp.domain.assembly("UnityEngine.UnityWebRequestModule").image, // do you really think im just gonna send you files to put in ur ac folder? HELL NAH!
-        "UnityEngine.AudioModule": Il2Cpp.domain.assembly("UnityEngine.AudioModule").image
+    // ── tolerant lookups ────────────────────────────────────────────────────
+    // One missing assembly/class used to throw right here, which aborted the whole
+    // perform body: the menu still rendered but the button hook (and everything
+    // else below) never installed, so nothing worked. Missing things resolve to
+    // null now and only break the feature that needs them.
+    const szTryImg = (name: string): any => {
+        try { const a = Il2Cpp.domain.tryAssembly(name); return a ? a.image : null; } catch (_) { return null; }
+    };
+    const szTryCls = (img: any, name: string): any => {
+        try { return img ? img.tryClass(name) : null; } catch (_) { return null; }
+    };
+    const szCls = (name: string): any => {
+        try { return AssemblyCSharp.tryClass(name); } catch (_) { return null; }
     };
 
+    // A class that this build does not have (renamed / stripped) used to throw at the
+    // point where it was looked up, which aborted script init and left the menu dead.
+    // Hand back a no-op stub instead: only the feature that needs the class stops.
+    // Plain objects only - this runtime has no Proxy/Object.keys.
+    const szMissing = new Map<string, any>();
+    function szMissingClass(name: string): any {
+        const hit = szMissing.get(name);
+        if (hit) return hit;
+        const noop = function () { return stub; };
+        const stub: any = {
+            name: "missing:" + name,
+            methods: [],
+            fields: [],
+            isEnum: false,
+            isValueType: false,
+            isGeneric: false,
+            isStatic: false,
+            isNull: function () { return true; },
+        };
+        stub.handle = noop;
+        stub.type = stub;
+        stub.class = stub;
+        stub.field = noop;
+        stub.method = noop;
+        stub.bind = function () { return stub; };
+        stub.overload = function () { return stub; };
+        stub.overloads = function () { return []; };
+        stub.invoke = function () { return null; };
+        stub.invokeRaw = function () { return null; };
+        stub.new = function () { return stub; };
+        stub.inflate = function () { return stub; };
+        szMissing.set(name, stub);
+        return stub;
+    }
+    function szWrapImageClass(img: any): void {
+        if (!img || img.__szWrapped) return;
+        try {
+            const orig = img.class.bind(img);
+            img.class = function (n: string) {
+                try { const c = orig(n); if (c) return c; } catch (_) {}
+                console.error("[sz] class not in this build: " + n + " (stubbed)");
+                return szMissingClass(n);
+            };
+            img.__szWrapped = true;
+        } catch (_) {}
+    }
+
+    const images: any = {
+        "AnimalCompany": Il2Cpp.domain.assembly("AnimalCompany").image,
+        "UnityEngine.CoreModule": Il2Cpp.domain.assembly("UnityEngine.CoreModule").image,
+        "UnityEngine.PhysicsModule": szTryImg("UnityEngine.PhysicsModule"),
+        "UnityEngine.UIModule": szTryImg("UnityEngine.UIModule"),
+        "UnityEngine.UI": szTryImg("UnityEngine.UI"),
+        "UnityEngine.TextRenderingModule": szTryImg("UnityEngine.TextRenderingModule"),
+        //"PhotonUnityNetworking": Il2Cpp.domain.assembly("PhotonUnityNetworking").image,
+        "PhotonFusionNetworking": Il2Cpp.domain.assembly("Fusion.Runtime").image,
+        "PhotonFusionNetworkingRealtime": szTryImg("Fusion.Realtime"),
+        "Unity.TextMeshPro": szTryImg("Unity.TextMeshPro") || szTryImg("Unity.TextMeshPro.dll"),
+        "UnityEngine.XRModule": szTryImg("UnityEngine.XRModule"),
+        "UnityEngine.UnityWebRequestModule": szTryImg("UnityEngine.UnityWebRequestModule"),
+        "UnityEngine.AudioModule": szTryImg("UnityEngine.AudioModule")
+    };
+
+    // Const lookups made directly via .class() must not throw either: wrap the images
+    // this script reads through so a missing class becomes a stub and init continues.
+    try { szWrapImageClass(images["AnimalCompany"]); } catch (_) {}
+    try { szWrapImageClass(images["UnityEngine.CoreModule"]); } catch (_) {}
+    try { szWrapImageClass(images["PhotonFusionNetworking"]); } catch (_) {}
+    try { szWrapImageClass(images["UnityEngine.PhysicsModule"]); } catch (_) {}
+    try { szWrapImageClass(images["UnityEngine.UI"]); } catch (_) {}
+    try { szWrapImageClass(images["UnityEngine.UIModule"]); } catch (_) {}
+    try { szWrapImageClass(images["UnityEngine.TextRenderingModule"]); } catch (_) {}
+    try { szWrapImageClass(images["UnityEngine.XRModule"]); } catch (_) {}
+    try { szWrapImageClass(images["UnityEngine.AudioModule"]); } catch (_) {}
+    try { szWrapImageClass(images["UnityEngine.UnityWebRequestModule"]); } catch (_) {}
+    try { szWrapImageClass(images["Unity.TextMeshPro"]); } catch (_) {}
+    try { szWrapImageClass(images["PhotonFusionNetworkingRealtime"]); } catch (_) {}
+
     const AssemblyCSharp = images["AnimalCompany"];
-    const QuiverClass = AssemblyCSharp.class("AnimalCompany.Quiver");
+    const QuiverClass = szCls("AnimalCompany.Quiver");
     const UnityEngineCore = images["UnityEngine.CoreModule"];
     const UnityEnginePhysics = images["UnityEngine.PhysicsModule"];
     const UnityEngineUI = images["UnityEngine.UI"];
-    const ParticleManager = AssemblyCSharp.class("AnimalCompany.ParticleManager");
+    const ParticleManager = szCls("AnimalCompany.ParticleManager");
     const ParticleManagerClass = ParticleManager;
-    const BackpackItemClass = AssemblyCSharp.class("AnimalCompany.BackpackItem");
+    const BackpackItemClass = szCls("AnimalCompany.BackpackItem");
     const UnityEngineUIModule = images["UnityEngine.UIModule"];
     
     const UnityEngineTextRendering = images["UnityEngine.TextRenderingModule"];
@@ -1687,17 +1769,17 @@ setTimeout(() => Il2Cpp.perform(() => {
 
     //const ControllerInputPoller = AssemblyCSharp.class("ControllerInputPoller").field("instance").value;
     //const GorillaTaggerClass = AssemblyCSharp.class("GorillaTagger");
-    const GTPlayerClass = AssemblyCSharp.class("AnimalCompany.GorillaLocomotion");
-    const PickupManager     = AssemblyCSharp.class("AnimalCompany.PickupManager");
-    const ItemSellingMachineController = AssemblyCSharp.class("AnimalCompany.ItemSellingMachineController");
-    const PCClass = AssemblyCSharp.class("AnimalCompany.PlayerController");
-    const GBOClass = AssemblyCSharp.class("AnimalCompany.GrabbableObject");
-    const GBIClass = AssemblyCSharp.class("AnimalCompany.GrabbableItem");
-    const GIECClass = AssemblyCSharp.class("AnimalCompany.GameplayItemEquippingConfig");
-    const NetPlayer = AssemblyCSharp.class("AnimalCompany.NetPlayer");
-    const PrefabGen = AssemblyCSharp.class("AnimalCompany.PrefabGenerator");
-    const SFXManager = AssemblyCSharp.class("AnimalCompany.SFXManager")
-	const DamageSourceInfoClass = AssemblyCSharp.class("AnimalCompany.DamageSourceInfo");
+    const GTPlayerClass = szCls("AnimalCompany.GorillaLocomotion");
+    const PickupManager     = szCls("AnimalCompany.PickupManager");
+    const ItemSellingMachineController = szCls("AnimalCompany.ItemSellingMachineController");
+    const PCClass = szCls("AnimalCompany.PlayerController");
+    const GBOClass = szCls("AnimalCompany.GrabbableObject");
+    const GBIClass = szCls("AnimalCompany.GrabbableItem");
+    const GIECClass = szCls("AnimalCompany.GameplayItemEquippingConfig");
+    const NetPlayer = szCls("AnimalCompany.NetPlayer");
+    const PrefabGen = szCls("AnimalCompany.PrefabGenerator");
+    const SFXManager = szCls("AnimalCompany.SFXManager")
+	const DamageSourceInfoClass = szCls("AnimalCompany.DamageSourceInfo");
 
 // ====================== ANTI-RPC + SPAWN HELPERS ======================
 let antiRpcBlock = false;
@@ -1911,27 +1993,28 @@ function getBoolFeatureMethod(device: any): any {
     const LineRenderer = UnityEngineCore.class("UnityEngine.LineRenderer");
     const PlayerPrefs = UnityEngineCore.class("UnityEngine.PlayerPrefs");
     const Light = UnityEngineCore.class("UnityEngine.Light");
-    const AudioSource = UnityEngineAudio.class("UnityEngine.AudioSource");
+    const AudioSource = szTryCls(UnityEngineAudio, "UnityEngine.AudioSource");
 
-    const MeshCollider = UnityEnginePhysics.class("UnityEngine.MeshCollider");
-    const BoxCollider = UnityEnginePhysics.class("UnityEngine.BoxCollider");
-    const Collider = UnityEnginePhysics.class("UnityEngine.Collider");
-    const Rigidbody = UnityEnginePhysics.class("UnityEngine.Rigidbody");
-    const Physics = UnityEnginePhysics.class("UnityEngine.Physics");
-    const Ray = UnityEngineCore.class("UnityEngine.Ray");
-    const RaycastHit = UnityEnginePhysics.class("UnityEngine.RaycastHit");
+    // module classes: a stripped/renamed type must not abort the whole script
+    const MeshCollider = szTryCls(UnityEnginePhysics, "UnityEngine.MeshCollider");
+    const BoxCollider = szTryCls(UnityEnginePhysics, "UnityEngine.BoxCollider");
+    const Collider = szTryCls(UnityEnginePhysics, "UnityEngine.Collider");
+    const Rigidbody = szTryCls(UnityEnginePhysics, "UnityEngine.Rigidbody");
+    const Physics = szTryCls(UnityEnginePhysics, "UnityEngine.Physics");
+    const Ray = szTryCls(UnityEngineCore, "UnityEngine.Ray");
+    const RaycastHit = szTryCls(UnityEnginePhysics, "UnityEngine.RaycastHit");
 
-    const Canvas = UnityEngineUIModule.class("UnityEngine.Canvas");
-    const CanvasScaler = UnityEngineUI.class("UnityEngine.UI.CanvasScaler");
-    const GraphicRaycaster = UnityEngineUI.class("UnityEngine.UI.GraphicRaycaster");
-    const Text = UnityEngineUI.class("UnityEngine.UI.Text");
-    const Font = UnityEngineTextRendering.class("UnityEngine.Font");
+    const Canvas = szTryCls(UnityEngineUIModule, "UnityEngine.Canvas");
+    const CanvasScaler = szTryCls(UnityEngineUI, "UnityEngine.UI.CanvasScaler");
+    const GraphicRaycaster = szTryCls(UnityEngineUI, "UnityEngine.UI.GraphicRaycaster");
+    const Text = szTryCls(UnityEngineUI, "UnityEngine.UI.Text");
+    const Font = szTryCls(UnityEngineTextRendering, "UnityEngine.Font");
 
-    const TextMeshPro = UnityTextMeshPro.class("TMPro.TextMeshPro");
+    const TextMeshPro = szTryCls(UnityTextMeshPro, "TMPro.TextMeshPro");
 
-    const UnityWebRequest = UnityEngineWebRequestModule.class("UnityEngine.Networking.UnityWebRequest"); // if ur still reading dont ddos me :(
+    const UnityWebRequest = szTryCls(UnityEngineWebRequestModule, "UnityEngine.Networking.UnityWebRequest"); // if ur still reading dont ddos me :(
 
-    const DownloadHandlerBuffer = UnityEngineWebRequestModule.class("UnityEngine.Networking.DownloadHandlerBuffer"); // okay bye EDIT: how dare you ac devs, you stripped DownloadHandlerAudioClip and ruined my genius idea :(
+    const DownloadHandlerBuffer = szTryCls(UnityEngineWebRequestModule, "UnityEngine.Networking.DownloadHandlerBuffer"); // okay bye EDIT: how dare you ac devs, you stripped DownloadHandlerAudioClip and ruined my genius idea :(
 
     //const GorillaTagger = GorillaTaggerClass.field("_instance").value;
     //const GorillaParent = GorillaParentClass.field("instance").value;
@@ -1989,7 +2072,10 @@ function getBoolFeatureMethod(device: any): any {
         };
         try { grab(Object.method("FindObjectsOfType", 0).inflate(klass).invoke()); } catch (_) {}
         if (!out.length) { try { grab(Object.method("FindObjectsByType", 1).inflate(klass).invoke(0)); } catch (_) {} }
-        if (!out.length) { try { grab(Object.method("FindObjectsOfType", 1).invoke(klass.type)); } catch (_) {} }
+        if (!out.length) { try { grab(Object.method("FindObjectsOfType", 1).invoke(klass.type)); } catch (_) {}
+        }
+        // last resort: Resources.FindObjectsOfTypeAll(Type) also sees inactive objects
+        if (!out.length) { try { grab(Resources.method("FindObjectsOfTypeAll", 1).invoke(klass.type)); } catch (_) {} }
         return out;
     }
     let szPgInstC: any = null;
@@ -2029,6 +2115,23 @@ function getBoolFeatureMethod(device: any): any {
         if (szAlive(run)) { szRunnerC = run; szRunnerCAt = wall; return run; }
         szRunnerC = null;
         return null;
+    }
+    // "am I actually in a room?" - not "is there a runner object". The old check read a
+    // private _cloudServices field, which is gone in some builds, so being in a room
+    // looked like being out of one. Cheap to call every tick.
+    function szInRoom(): boolean {
+        const run = szFusionRunner();
+        if (!szAlive(run)) return false;
+        try { if (run.method("get_IsRunning", 0).invoke() === false) return false; } catch (_) {}
+        try {
+            const cs = szObjAny(run, ["_cloudServices", "cloudServices"]);
+            if (cs) { try { return !!cs.method("get_IsInRoom", 0).invoke(); } catch (_) {} }
+        } catch (_) {}
+        try { if (run.method("get_IsInRoom", 0).invoke()) return true; } catch (_) {}
+        try { const si = szObjAny(run, ["SessionInfo", "_sessionInfo"]); if (si) { const ok = si.method("get_IsValid", 0).invoke(); if (ok) return true; } } catch (_) {}
+        // fall back to what actually matters: a local player exists and the runner runs
+        try { if (szAlive(run.method("get_LocalPlayer", 0).invoke())) return true; } catch (_) {}
+        return szAlive(szLocalNP());
     }
     function szFusionConfig(run: any): any {
         if (!szAlive(run)) return null;
@@ -2640,15 +2743,18 @@ function getBoolFeatureMethod(device: any): any {
     }
 
     function getComponent(obj: any, type: any) {
-        return obj.method("GetComponent", 1).inflate(type).invoke();
+        if (!obj || !type) return null;
+        try { return obj.method("GetComponent", 1).inflate(type).invoke(); } catch (_) { return null; }
     }
 
     function getComponentInParent(obj: any, type: any) {
-        return obj.method("GetComponentInParent", 0).inflate(type).invoke();
+        if (!obj || !type) return null;
+        try { return obj.method("GetComponentInParent", 0).inflate(type).invoke(); } catch (_) { return null; }
     }
 
     function addComponent(obj: any, type: any) {
-        return obj.method("AddComponent", 1).inflate(type).invoke();
+        if (!obj || !type) return null;
+        try { return obj.method("AddComponent", 1).inflate(type).invoke(); } catch (_) { return null; }
     }
    
     function getRightFingers(rig: any) {
@@ -2981,10 +3087,9 @@ function getBoolFeatureMethod(device: any): any {
     }
 
     function PlayAudioFromFile(filePath: string, audioName: string) {
-      const PrefabGenerator = AssemblyCSharp.class("AnimalCompany.PrefabGenerator");
-      const NetowrkRunner = szFusionRunner();
-    
-      if (NetowrkRunner.field("_cloudServices").value.method("get_IsInRoom").invoke()) {
+      // no hard room gate: the recorder is what matters, and a missing
+      // _cloudServices field used to make this silently do nothing
+      if (szInRoom() || szAlive(szLocalNP())) {
         // Load clip from AssetBundle asynchronously
         LoadClipFromAssetBundle(filePath, audioName, (sound) => {
           if (sound == null) {
@@ -3025,10 +3130,7 @@ function getBoolFeatureMethod(device: any): any {
     }
 
     function FixMic() {
-      const PrefabGenerator = AssemblyCSharp.class("AnimalCompany.PrefabGenerator");
-      const NetowrkRunner = szFusionRunner();
-    
-      if (NetowrkRunner.field("_cloudServices").value.method("get_IsInRoom").invoke()) {
+      if (szInRoom() || szAlive(szLocalNP())) {
         // Get PrimaryRecorder
         const localPlayer = szLocalNP();
         const myRecorder = szObjAny(localPlayer, ["_recorder", "recorder"]);
@@ -3139,8 +3241,8 @@ let gunLineShader: any = null;
             "HandleLeaveGamePressed"
         ];
         try {
-            const ComputerTerminalMediator = AssemblyCSharp.class("AnimalCompany.ComputerTerminalMediator");
-            const mediatorInstance = Object.method("FindObjectOfType").inflate(ComputerTerminalMediator).invoke();
+            const ComputerTerminalMediator = szCls("AnimalCompany.ComputerTerminalMediator");
+            const mediatorInstance = szObjectsOf(ComputerTerminalMediator)[0];
             if (mediatorInstance && !mediatorInstance.isNull()) {
                 for (const methodName of leaveMethods) {
                     try {
@@ -3196,12 +3298,13 @@ function joinNewRoom() {
     
     try {
         // Find ComputerTerminalMediator instance
-        const ComputerTerminalMediator = AssemblyCSharp.class("AnimalCompany.ComputerTerminalMediator");
+        const ComputerTerminalMediator = szCls("AnimalCompany.ComputerTerminalMediator");
+        if (!ComputerTerminalMediator) { console.log("[-] no ComputerTerminalMediator class"); return false; }
         
         // Find the mediator object
-        const mediatorInstance = Object.method("FindObjectOfType").inflate(ComputerTerminalMediator).invoke();
+        const mediatorInstance = szObjectsOf(ComputerTerminalMediator)[0];
         
-        if (mediatorInstance.isNull()) {
+        if (!mediatorInstance || mediatorInstance.isNull?.()) {
             console.log("[-] ComputerTerminalMediator instance is null");
             return false;
         }
@@ -3219,37 +3322,11 @@ function joinNewRoom() {
     }
 }
 function checkIfInNewRoom() {
-    try {
-        const instance = szPrefabGenInst();
-        if (!instance || instance.isNull?.()) {
-            console.log("[-] PrefabGenerator instance is null");
-            return false;
-        }
-        const NetworkRunner = szFusionRunner();
-        if (!NetworkRunner || NetworkRunner.isNull?.()) {
-            console.log("[-] NetworkRunner is null");
-            return false;
-        }
-        
-        // Use the cleaner IsInRoom check
-        const cloudServices = NetworkRunner.field("_cloudServices").value;
-        if (cloudServices.isNull()) {
-            console.log("[-] CloudServices is null");
-            return false;
-        }
-        
-        const isInRoom = cloudServices.method("get_IsInRoom").invoke();
-        console.log(`[+] IsInRoom status: ${isInRoom}`);
-        
-        if (!isInRoom) {
-            return false;
-        }
-        return isInRoom;
-        
-    } catch (e) {
-        console.log(`[-] Error in checkIfInNewRoom: ${e}`);
-        return false;
-    }
+    // the old version read the private _cloudServices field and reported "not in a room"
+    // whenever the build did not have that field
+    const ok = szInRoom();
+    console.log(`[+] in room: ${ok}`);
+    return ok;
 }
 function waitForNewRoomAndStartGhost() {
     
@@ -4981,6 +5058,12 @@ function recenterMenu() {
                 method: () => { const b = szBotSpawnFront(""); if (b) szBotGreet(b); else sendNotification("bot spawn failed - read the bot message", false); },
                 isTogglable: false,
                 toolTip: "Spawns a networked bot player next to you - it says what can I do for you"
+            }),
+            new ButtonInfo({
+                buttonText: "Join Lobby ZXZZ",
+                method: () => { szJoinByCode("ZXZZ"); },
+                isTogglable: false,
+                toolTip: "Join the ZXZZ lobby by code (chat: .join <code>)"
             }),
             new ButtonInfo({
                 buttonText: "Settings",
@@ -16259,12 +16342,94 @@ new ButtonInfo({
     function szFindItemByName(q: string): string {
         const raw = String(q == null ? "" : q).trim().toLowerCase().replace(/\s+/g, "_").replace(/^item_prefab\//, "");
         if (!raw) return "";
-        const tries = [raw, "item_" + raw, raw.replace(/^item_/, "")];
+        // "canopy jackpot token" -> item_token_canopy / item_canopy_token / ...
+        const toks = raw.split("_").filter((t: string) => t && t !== "item");
+        const perms: string[] = [];
+        const addP = (s: string) => { if (s && perms.indexOf(s) < 0) perms.push(s); };
+        addP(raw);
+        if (toks.length) {
+            addP("item_" + toks.join("_"));
+            addP("item_token_" + toks.join("_"));
+            addP("item_" + toks.join("_") + "_token");
+            addP(toks.join("_"));
+            addP("token_" + toks.join("_"));
+            addP(toks.slice().reverse().join("_"));
+            addP("item_" + toks.slice().reverse().join("_"));
+            addP("item_token_" + toks.slice().reverse().join("_"));
+            addP(toks.join(""));
+        }
+        const tries = perms.concat([raw, "item_" + raw, raw.replace(/^item_/, "")]);
         try {
             for (const t of tries) for (let i = 0; i < itemIDs.length; i++) if (String(itemIDs[i]).toLowerCase() === t) return String(itemIDs[i]);
+            // every word must appear somewhere in the id ("canopy" + "jackpot")
+            if (toks.length > 1) {
+                for (let i = 0; i < itemIDs.length; i++) {
+                    const id = String(itemIDs[i]).toLowerCase();
+                    if (toks.every((t: string) => id.indexOf(t) >= 0)) return String(itemIDs[i]);
+                }
+            }
             for (const t of tries) for (let i = 0; i < itemIDs.length; i++) if (String(itemIDs[i]).toLowerCase().indexOf(t) >= 0) return String(itemIDs[i]);
         } catch (_) {}
         return tries[0];
+    }
+    // Reach the join-by-code path however this build exposes it. The terminal's
+    // mediator is preferred (that is what the game's own keyboard calls); after
+    // that, any join-ish method that takes a string.
+    function szJoinByCode(code: string): string {
+        const c = String(code || "").trim().toUpperCase();
+        if (!c) return "join: no code given";
+        const codeStr = () => Il2Cpp.string(c);
+        const tryCall = (label: string, fn: () => any): boolean => {
+            try { fn(); sendNotification("joining " + c + " (" + label + ")", false); return true; } catch (_) { return false; }
+        };
+
+        // 1) the terminal mediator the game's own UI uses
+        for (const cname of ["AnimalCompany.ComputerTerminalMediator", "AnimalCompany.ComputerTerminal"]) {
+            try {
+                const k = szCls(cname);
+                if (!k) continue;
+                const inst = szObjectsOf(k)[0];
+                if (!inst) continue;
+                for (const m of k.methods) {
+                    const n = String(m.name || "");
+                    if (!/join/i.test(n) || /random/i.test(n)) continue;
+                    if (m.parameterCount === 1) {
+                        if (tryCall(cname.split(".").pop() + "." + n, () => m.bind(inst).invoke(codeStr()))) return "joined " + c;
+                    }
+                    if (m.parameterCount === 0 && /last|recent|again|rejoin/i.test(n)) {
+                        if (tryCall(n, () => m.bind(inst).invoke())) return "rejoined";
+                    }
+                }
+            } catch (_) {}
+        }
+
+        // 2) the networking layer: anything taking a room/session code string
+        const joinish = /^(join|connect|enter|start).*(code|room|session|lobby|private|bycode)|.*(joinroom|joincode|joinsession|joincodeasync)$/i;
+        const pools: any[] = [];
+        try { const k = szCls("AnimalCompany.NetworkManager"); if (k) pools.push(k); } catch (_) {}
+        try { const k = szCls("AnimalCompany.API.AnimalCompanyAPI"); if (k) pools.push(k); } catch (_) {}
+        try { const k = szCls("AnimalCompany.NetSessionRPCs"); if (k) pools.push(k); } catch (_) {}
+        try { const k = PhotonFusionNetworking ? PhotonFusionNetworking.tryClass("Fusion.NetworkRunner") : null; if (k) pools.push(k); } catch (_) {}
+        for (const k of pools) {
+            let methods: any[] = [];
+            try { methods = k.methods; } catch (_) { continue; }
+            for (const m of methods) {
+                try {
+                    const n = String(m.name || "");
+                    if (!joinish.test(n)) continue;
+                    const p0 = m.parameterCount > 0 ? String(m.parameters[0].type.name) : "";
+                    if (!/String|Session|Room/i.test(p0)) continue;
+                    const inst = m.isStatic ? null : (szObjectsOf(k)[0] || null);
+                    if (!m.isStatic && !inst) continue;
+                    const call = () => (m.isStatic ? m.invoke(codeStr()) : m.bind(inst).invoke(codeStr()));
+                    if (tryCall(k.name + "." + n, call)) return "joined " + c;
+                } catch (_) {}
+            }
+        }
+
+        // 3) last resort: the terminal outside the room - leave, then join by code
+        sendNotification("join: no join-by-code method found on this build (open the terminal and type " + c + ")", false);
+        return "join failed: no join-by-code entry point";
     }
     function szCommand(input: string): string {
         const src = String(input == null ? "" : input).trim();
@@ -16275,7 +16440,19 @@ new ButtonInfo({
         let out: any = "";
         try {
             if (cmd === "help" || cmd === "?") {
-                out = "spawn <item> [xN] [scale S] | scale/hue/sat <n> | rand on/off | bot add|clear|follow|orbit|freeze|idle|tp|scale <n>|say <name>|item <item>|list | fly on/off | stick on/off | esp on/off | invisible on/off | sound <clip> | stop | speed <n> | noclip";
+                out = "spawn <item> [xN] [scale S] | scale/hue/sat <n> | rand on/off | bot add|clear|follow|orbit|freeze|idle|tp|scale <n>|say <name>|item <item>|list | fly on/off | stick on/off | esp on/off | invisible on/off | sound <clip> | stop | speed <n> | join <code> | find <name> | noclip";
+            } else if (cmd === "join" || cmd === "joincode" || cmd === "code" || cmd === "lobby") {
+                const code = (rest || "").trim() || "ZXZZ";
+                out = szJoinByCode(code);
+            } else if (cmd === "find" || cmd === "search" || cmd === "dump" || cmd === "token") {
+                const q = (rest || "").trim().toLowerCase();
+                if (!q) out = "find <text> - searches the item/prefab dump";
+                else {
+                    const hits: string[] = [];
+                    for (const id of itemIDs) { try { if (String(id).toLowerCase().indexOf(q) >= 0) hits.push(String(id)); } catch (_) {} }
+                    for (const id of prefabIDs) { try { if (String(id).toLowerCase().indexOf(q) >= 0 && hits.indexOf(String(id)) < 0) hits.push(String(id)); } catch (_) {} }
+                    out = hits.length ? (hits.length + " match(es): " + hits.slice(0, 8).join(", ")) : ("nothing in the dump matches " + rest);
+                }
             } else if (cmd === "spawn" || cmd === "s" || cmd === "item" || cmd === "add" || cmd === "addbot") {
                 const toks = rest.split(/\s+/).filter(Boolean);
                 let count = 1, scaleN: any = null;
@@ -17336,7 +17513,7 @@ new ButtonInfo({
     } catch (e) { console.error("[sz] category build:", e); }
 
     // ── OVRInput fallback (menu + buttons still work if XR InputDevices is dead) ──
-    const szOvr = { tried: false, ok: false, get: null as any, one: 1, two: 2, l: 1, r: 2, grip: 0x4000, trig: 0x2000 };
+    const szOvr: any = { tried: false, ok: false, get: null as any, axisGet: null as any, one: 1, two: 2, l: 1, r: 2, grip: 0x4000, trig: 0x2000, axisPrimary: -1, axisSecondary: -1 };
     function szOvrSetup(): boolean {
         if (szOvr.tried) return szOvr.ok;
         szOvr.tried = true; szOvr.ok = false;
@@ -17354,6 +17531,16 @@ new ButtonInfo({
             } catch (_) {}
             return fb;
         };
+        // an out-buffer enum name may not exist; fall back to reading value__ if it does
+        const enumOrNow = (k: any, n: string, fb: number): number => {
+            try {
+                const v = k.field(n).value;
+                if (v && typeof v === "object" && typeof v.field === "function" && v.type?.class?.isEnum) {
+                    try { const x = Number(v.field("value__").value); if (!isNaN(x)) return x; } catch (_) {}
+                }
+            } catch (_) {}
+            return fb;
+        };
         try {
             for (const a of Il2Cpp.domain.assemblies) {
                 try {
@@ -17363,15 +17550,24 @@ new ButtonInfo({
                     for (const m of k.methods) {
                         try {
                             if (m.name !== "Get" || m.isGeneric || m.parameterCount !== 2) continue;
-                            if (!/Button$/.test(String(m.parameters[0].type.name))) continue;
-                            const bc = m.parameters[0].type.class;
-                            const cc = m.parameters[1].type.class;
-                            const bf = (n: string, fb: number) => enumField(bc, n, fb);
-                            const cf = (n: string, fb: number) => enumField(cc, n, fb);
-                            szOvr.one = bf("One", 1); szOvr.two = bf("Two", 2);
-                            szOvr.grip = bf("PrimaryHandTrigger", 0x4000); szOvr.trig = bf("PrimaryIndexTrigger", 0x2000);
-                            szOvr.l = cf("LTouch", 1); szOvr.r = cf("RTouch", 2);
-                            get = m; break;
+                            const p0 = String(m.parameters[0].type.name);
+                            const p1 = String(m.parameters[1].type.name);
+                            if (/Button$/.test(p0)) {
+                                const bc = m.parameters[0].type.class;
+                                const cc = m.parameters[1].type.class;
+                                const bf = (n: string, fb: number) => enumField(bc, n, fb);
+                                const cf = (n: string, fb: number) => enumField(cc, n, fb);
+                                szOvr.one = bf("One", 1); szOvr.two = bf("Two", 2);
+                                szOvr.grip = bf("PrimaryHandTrigger", 0x4000); szOvr.trig = bf("PrimaryIndexTrigger", 0x2000);
+                                szOvr.l = cf("LTouch", 1); szOvr.r = cf("RTouch", 2);
+                                get = m; break;
+                            } else if (/2DAxis$/.test(p0) && /Controller|Hand|Touch$/.test(p1)) {
+                                // Get(Axis2D, hand) -> Vector2 through the native converter
+                                const ac = m.parameters[0].type.class;
+                                szOvr.axisPrimary = enumOrNow(ac, "PrimaryThumbstick", szOvr.axisPrimary);
+                                szOvr.axisSecondary = enumOrNow(ac, "SecondaryThumbstick", szOvr.axisSecondary);
+                                szOvr.axisGet = m;
+                            }
                         } catch (_) {}
                     }
                     if (get) { szOvr.get = get; szOvr.ok = true; return true; }
@@ -17383,6 +17579,24 @@ new ButtonInfo({
     function szOvrBtn(btn: number, hand: number): boolean {
         if (!szOvrSetup()) return false;
         try { return !!szOvr.get.invoke(btn, hand); } catch (_) { return false; }
+    }
+    // OVR stick fallback: OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick, hand)
+    function szOvrAxis(which: number, hand: number): [number, number] {
+        try {
+            if (!szOvrSetup() || !szOvr.axisGet) return [0, 0];
+            const axis = which === 0 ? szOvr.axisPrimary : szOvr.axisSecondary;
+            if (axis === -1) return [0, 0];
+            const v: any = szOvr.axisGet.invoke(axis, hand);
+            // a struct return comes back as a ValueType (or a raw handle we can read)
+            try {
+                const x = Number(v.field("x").value), y = Number(v.field("y").value);
+                if (!isNaN(x) && !isNaN(y)) return [x, y];
+            } catch (_) {}
+            try {
+                if (v && v.handle && v.handle.readFloat) return [v.handle.readFloat(), v.handle.add(4).readFloat()];
+            } catch (_) {}
+        } catch (_) {}
+        return [0, 0];
     }
 
     // ── menu opener: either secondary, double-tap secondary latches it open,
@@ -17601,7 +17815,11 @@ function raidOffset(center: any, x: number, y: number, z: number) {
         reloadMenu(true);
     }
 
-    const ButtonActivation = GorillaReportButton.method("OnTriggerEnter");
+    // if the terminal key class is gone from this build the whole menu-click hook used to
+    // throw here and take everything after it down with it
+    const ButtonActivation = GorillaReportButton ? (() => { try { return GorillaReportButton.method("OnTriggerEnter"); } catch (_) { return null; } })() : null;
+    if (!ButtonActivation) console.error("[acstuff] ComputerTerminalKey.OnTriggerEnter not found - menu clicks disabled");
+    else
     ButtonActivation.implementation = function (collider: any) {
         const goName = getMenuButtonKey(this);
 
@@ -17992,50 +18210,58 @@ function raidOffset(center: any, x: number, y: number, z: number) {
         try {
             const leftDevice = InputDevices.method("GetDeviceAtXRNode", 1).invoke(4);
             const rightDevice = InputDevices.method("GetDeviceAtXRNode", 1).invoke(5);
-            if (leftDevice && !leftDevice.isNull() && rightDevice && !rightDevice.isNull()) {
-                const leftValid = leftDevice.method("get_isValid").invoke();
-                const rightValid = rightDevice.method("get_isValid").invoke();
-                if (leftValid && rightValid) {
-                    xrOk = true;
-                    // out buffers carved once: no Il2Cpp.alloc/free every frame
-                    if (!szInBool) szInBool = Il2Cpp.alloc(1);
-                    const outBool = szInBool;
-                    const readB = (dev: any, usage: string): boolean => {
-                        try {
-                            szInBool.writeU8(0);
-                            const usageVal = CommonUsages.field(usage).value;
-                            const m = getBoolFeatureMethod(dev);
-                            if (m) m.bind(dev).invoke(usageVal, outBool);
-                            else dev.method("TryGetFeatureValue", 2).invoke(usageVal, outBool);
-                            return outBool.readU8() !== 0;
-                        } catch (_) { return false; }
-                    };
+            // each hand on its own: requiring BOTH devices to be valid meant one dead
+            // controller killed every button in the menu
+            const okL = !!(leftDevice && !leftDevice.isNull() && leftDevice.method("get_isValid").invoke());
+            const okR = !!(rightDevice && !rightDevice.isNull() && rightDevice.method("get_isValid").invoke());
+            if (okL || okR) {
+                xrOk = true;
+                // out buffers carved once: no Il2Cpp.alloc/free every frame
+                if (!szInBool) szInBool = Il2Cpp.alloc(1);
+                const outBool = szInBool;
+                const readB = (dev: any, usage: string): boolean => {
+                    if (!dev) return false;
+                    try {
+                        szInBool.writeU8(0);
+                        const usageVal = CommonUsages.field(usage).value;
+                        const m = getBoolFeatureMethod(dev);
+                        if (m) m.bind(dev).invoke(usageVal, outBool);
+                        else dev.method("TryGetFeatureValue", 2).invoke(usageVal, outBool);
+                        return outBool.readU8() !== 0;
+                    } catch (_) { return false; }
+                };
+                if (okL) {
                     leftPrimary = readB(leftDevice, "primaryButton");
                     leftSecondary = readB(leftDevice, "secondaryButton");
                     leftGrab = readB(leftDevice, "gripButton");
                     leftTrigger = readB(leftDevice, "triggerButton");
                     leftStick = readB(leftDevice, "primary2DAxisClick");
+                }
+                if (okR) {
                     rightPrimary = readB(rightDevice, "primaryButton");
                     rightSecondary = readB(rightDevice, "secondaryButton");
                     rightTrigger = readB(rightDevice, "triggerButton");
                     rightGrab = readB(rightDevice, "gripButton");
                     rightStick = readB(rightDevice, "primary2DAxisClick");
-                    try {
-                        const vec2Method = getVec2FeatureMethod(leftDevice);
-                        if (vec2Method) {
-                            if (!szInVec2) szInVec2 = Il2Cpp.alloc(8);
-                            const outVec2 = szInVec2;
-                            const axisUsage = CommonUsages.field("primary2DAxis").value;
-                            const leftBound = vec2Method.bind(leftDevice), rightBound = vec2Method.bind(rightDevice);
-                            leftBound.invoke(axisUsage, outVec2);
+                }
+                try {
+                    const vec2Method = getVec2FeatureMethod(okL ? leftDevice : rightDevice);
+                    if (vec2Method) {
+                        if (!szInVec2) szInVec2 = Il2Cpp.alloc(8);
+                        const outVec2 = szInVec2;
+                        const axisUsage = CommonUsages.field("primary2DAxis").value;
+                        if (okL) {
+                            vec2Method.bind(leftDevice).invoke(axisUsage, outVec2);
                             leftStickX = outVec2.readFloat();
                             leftStickY = outVec2.add(4).readFloat();
-                            rightBound.invoke(axisUsage, outVec2);
+                        }
+                        if (okR) {
+                            vec2Method.bind(rightDevice).invoke(axisUsage, outVec2);
                             rightStickX = outVec2.readFloat();
                             rightStickY = outVec2.add(4).readFloat();
                         }
-                    } catch (_) {}
-                }
+                    }
+                } catch (_) {}
             }
         } catch (_) { xrOk = false; }
         // XR read came back dead (no valid device / no button ever)? fall back to OVRInput
@@ -18053,6 +18279,8 @@ function raidOffset(center: any, x: number, y: number, z: number) {
                 rightGrab = szOvrBtn(szOvr.grip, szOvr.r);
                 leftTrigger = szOvrBtn(szOvr.trig, szOvr.l);
                 rightTrigger = szOvrBtn(szOvr.trig, szOvr.r);
+                if (!leftStickX && !leftStickY) { const a = szOvrAxis(0, szOvr.l); leftStickX = a[0]; leftStickY = a[1]; }
+                if (!rightStickX && !rightStickY) { const a = szOvrAxis(0, szOvr.r); rightStickX = a[0]; rightStickY = a[1]; }
             }
         }
     }
