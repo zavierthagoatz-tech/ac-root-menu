@@ -438,6 +438,7 @@ let spawnedGoopObjects: any[] = [];
 let rpcMoneyAllLoopDelay: number = 0;
 let jellyTimers: Map<any, number> = new Map();
 let previousInvisKey = false;
+let previousRagdollKey = false;
 let previousSoundKey = false;
 let previousNoclipKey = false;
 let perviousTeleportKey = false;
@@ -7546,9 +7547,10 @@ new ButtonInfo({
             new ButtonInfo({
                 buttonText: "Ragdoll",
                 method: () => {
-                    if (rightStick && !previousInvisKey) {// && !previousInvisKey) {
+                    if (rightStick && !previousRagdollKey) {// && !previousInvisKey) {
                         //LocalRig.method("set_enabled").invoke(!LocalRig.method("get_enabled").invoke());
                         const player = szPCInstance();
+                        if (!player) return;
                         const RIGTESTBETA = player.method("get_playerView").invoke()
                         if(!RIGTESTBETA) return null;
 
@@ -7558,8 +7560,9 @@ new ButtonInfo({
                         RIGTESTBETA.method("SetRagdoll").invoke(true, [0, 0, 0], rigidbody, getTransform(safeField(getInstance(), "headCollider")))
                         
                     }
-                    else if (!rightStick && previousInvisKey) {
+                    else if (!rightStick && previousRagdollKey) {
                         const player = szPCInstance();
+                        if (!player) return;
                         const RIGTESTBETA = player.method("get_playerView").invoke()
                         if(!RIGTESTBETA) return null;
 
@@ -7584,7 +7587,7 @@ new ButtonInfo({
                     //if () {//(!LocalRig.method("get_enabled").invoke()) {
                     //    //getTransform(LocalRig).method("set_position").invoke([0, -99999, 0]);
                     //}
-                    previousInvisKey = rightStick;
+                    previousRagdollKey = rightStick;
 
                 },
                 toolTip: "Ragdoll your rig when holding right joystick." //pressing B."
