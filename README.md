@@ -18,6 +18,17 @@ raise your left hand to your face (no buttons at all), or toggle
 latch too. If XR `InputDevices` comes back dead, input falls back to
 `OVRInput` so the menu and buttons keep working.
 
+Bots in `ac.ts` are networked Fusion players (visible to you and the room),
+posed from your rig on spawn and every 0.15 s, moved through the game's
+`RPC_Teleport`, and given a voice: their own Photon Voice recorder plays
+the selected `.wav` (or a generated tone when the folder is empty). Bot
+commands work in chat without prefixes too — "spawn this item", "spawn a
+bot", "bot come here", "bot follow me", "bot wave", "bot jump", "bot spin",
+"bot say <clip>", "bot give apple", "bot scale 2", etc. — as well as with
+`. ! /`. Spawns, RPCs, bots, bot movement and bot voice all go through
+networked paths (PrefabGenerator / Fusion / NetPlayer RPCs); ESP, free cam,
+fullbright and tracers stay client-side by nature.
+
 ## Tabs
 
 Home, Spawn, Mobs, Bots, Guns, RPC, Move, Player, Visual, Looks, Sound,

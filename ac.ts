@@ -15532,6 +15532,145 @@ new ButtonInfo({
         try { b.np.field("cache_displayName").value = Il2Cpp.string(b.name); } catch (_) {}
         try { selfRPC(() => b.np.method("RPC_SetPlayerName").invoke(Il2Cpp.string(b.name))); } catch (_) {}
     }
+    function szIsBot(p: any): boolean {
+        if (!p) return false;
+        for (let i = 0; i < SZ.bots.length; i++) {
+            try { if (SZ.bots[i].np && SZ.bots[i].np.handle.equals(p.handle)) return true; } catch (_) {}
+        }
+        return false;
+    }
+    function szBotRec(b: any): any {
+        try { const r = b.np.field("_recorder").value; if (r && !r.isNull?.()) return r; } catch (_) {}
+        return null;
+    }
+    function szBotVoiceInit(b: any): void {
+        try {
+            try { const vno = b.np.field("voiceNetworkObject").value; if (vno && !vno.isNull?.()) vno.method("SetupSpeaker").invoke(); } catch (_) {}
+            const rec = szBotRec(b);
+            if (rec) { try { rec.method("set_DebugEchoMode").invoke(true); } catch (_) {} try { rec.method("set_SourceType").invoke(0); } catch (_) {} }
+            b.voiceRec = rec;
+        } catch (_) {}
+    }
+    let szToneClip: any = null;
+    function szBeepClip(): any {
+        if (szToneClip && !szToneClip.isNull?.()) return szToneClip;
+        try {
+            const AudioClipCls = images["UnityEngine.AudioModule"].class("UnityEngine.AudioClip");
+            const rate = 22050, len = Math.floor(rate * 0.45);
+            const data = new Float32Array(len);
+            for (let i = 0; i < len; i++) {
+                const t = i / rate;
+                const f = 320 + 180 * (t / 0.45);
+                data[i] = 0.25 * Math.sin(2 * Math.PI * f * t) * Math.min(1, t * 30) * Math.min(1, (0.45 - t) * 12);
+            }
+            const clip = AudioClipCls.method("Create", 5).invoke(Il2Cpp.string("sz_bot_voice"), len, 1, rate, false);
+            if (!clip || clip.isNull?.()) return null;
+            const FloatArr = Il2Cpp.domain.assembly("mscorlib").image.class("System.Single");
+            const arr = szRawArray(FloatArr, data.length, data.buffer as ArrayBuffer);
+            try { clip.method("SetData", 2).invoke(arr, 0); } catch (_) {}
+            szToneClip = clip;
+            return clip;
+        } catch (_) { return null; }
+    }
+    function szBotVoice(b: any, clip: any, loop: boolean = false): boolean {
+        if (!b || !clip) return false;
+        try {
+            const rec = b.voiceRec || szBotRec(b);
+            b.voiceRec = rec;
+            if (rec && !rec.isNull?.()) {
+                try { rec.method("set_SourceType").invoke(1); } catch (_) {}
+                try { rec.method("set_AudioClip").invoke(clip); } catch (_) {}
+                try { rec.method("set_LoopAudioClip").invoke(!!loop); } catch (_) {}
+                try { rec.method("set_DebugEchoMode").invoke(true); } catch (_) {}
+                try { rec.method("RestartRecording").invoke(); } catch (_) {}
+                let dur = 1; try { dur = clip.method("get_length").invoke() as number; } catch (_) {}
+                b.voiceUntil = loop ? 0 : Date.now() + Math.max(150, dur * 1000) + 200;
+                b.voiceLoop = !!loop;
+                b.voiceSrc = b.voiceSrc || null;
+                return true;
+            }
+            // no recorder on the bot: play from its own 3D audio source
+            let src = b.voiceSrc;
+            if (!src || src.isNull?.()) {
+                const go = b.np.method("get_gameObject").invoke();
+                if (!go || go.isNull?.()) return false;
+                src = addComponent(go, AudioSource);
+                b.voiceSrc = src;
+            }
+            if (src && !src.isNull?.()) {
+                try { src.method("set_clip").invoke(clip); } catch (_) {}
+                try { src.method("set_loop").invoke(!!loop); } catch (_) {}
+                try { src.method("set_spatialBlend").invoke(1.0); } catch (_) {}
+                try { src.method("set_maxDistance").invoke(25.0); } catch (_) {}
+                try { src.method("Play").invoke(); } catch (_) {}
+                let dur = 1; try { dur = clip.method("get_length").invoke() as number; } catch (_) {}
+                b.voiceUntil = loop ? 0 : Date.now() + Math.max(150, dur * 1000) + 200;
+                b.voiceLoop = !!loop;
+                return true;
+            }
+        } catch (_) {}
+        return false;
+    }
+    function szBotVoiceRestore(b: any): void {
+        try {
+            const rec = b.voiceRec || szBotRec(b);
+            if (rec && !rec.isNull?.()) {
+                try { rec.method("set_SourceType").invoke(0); } catch (_) {}
+                try { rec.method("set_AudioClip").invoke(NULL); } catch (_) {}
+                try { rec.method("set_LoopAudioClip").invoke(false); } catch (_) {}
+                try { rec.method("RestartRecording").invoke(); } catch (_) {}
+            }
+            if (b.voiceSrc && !b.voiceSrc.isNull?.()) { try { b.voiceSrc.method("Stop").invoke(); } catch (_) {} }
+        } catch (_) {}
+        b.voiceUntil = 0; b.voiceLoop = false;
+    }
+    function szBotSpeak(b: any, clip: any = null, loop: boolean = false): boolean {
+        let use = clip;
+        if (!use) {
+            if (!SZ.wav.files.length) szWavRefresh();
+            if (SZ.wav.files.length) use = szWavClip(SZ.wav.files[SZ.wav.index]);
+            if (!use) use = szBeepClip();
+        }
+        return szBotVoice(b, use, loop);
+    }
+    function szBotMove(b: any, pos: any, rpc: boolean = true): void {
+        try { b.tf.method("set_position").invoke(pos); } catch (_) {}
+        if (rpc) {
+            // server sided: the game's own teleport RPC (wrapped so our RPC guard ignores it)
+            const now = Date.now();
+            if (!b.rpcAt || now - b.rpcAt > 200) { b.rpcAt = now; try { selfRPC(() => b.np.method("RPC_Teleport").invoke(pos)); } catch (_) {} }
+        }
+    }
+    function szBotPose(b: any, rig: any, vol: any, handR: any, handL: any, headC: any): void {
+        if (rig) try { b.np.method("set_rigData").invoke(rig); } catch (_) {}
+        if (vol) try { b.np.method("set_playerVolume").invoke(vol); } catch (_) {}
+        try { const cr = b.np.field("handRight").value; if (cr && !cr.isNull?.() && handR) { cr.method("set_position").invoke(handR.method("get_position").invoke()); cr.method("set_rotation").invoke(handR.method("get_rotation").invoke()); } } catch (_) {}
+        try { const cl = b.np.field("handLeft").value; if (cl && !cl.isNull?.() && handL) { cl.method("set_position").invoke(handL.method("get_position").invoke()); cl.method("set_rotation").invoke(handL.method("get_rotation").invoke()); } } catch (_) {}
+        try { const ch = b.np.field("head").value; if (ch && !ch.isNull?.() && headC) { ch.method("set_position").invoke(headC.method("get_position").invoke()); ch.method("set_rotation").invoke(headC.method("get_rotation").invoke()); } } catch (_) {}
+    }
+    function szBotCopyFromLocal(b: any): void {
+        let localNP = null;
+        try { localNP = NetPlayer.method("get_localPlayer").invoke(); } catch (_) {}
+        if (!localNP || localNP.isNull?.()) return;
+        let rig = null, vol = null, handR = null, handL = null, headC = null;
+        try { rig = localNP.method("get_rigData").invoke(); } catch (_) {}
+        try { vol = localNP.method("get_playerVolume").invoke(); } catch (_) {}
+        try { handR = localNP.field("handRight").value; } catch (_) {}
+        try { handL = localNP.field("handLeft").value; } catch (_) {}
+        try { headC = localNP.field("head").value; } catch (_) {}
+        szBotPose(b, rig, vol, handR, handL, headC);
+    }
+    function szBotDo(b: any, action: string): boolean {
+        if (action !== "jump" && action !== "wave" && action !== "spin") return false;
+        b.action = action; b.actionAt = Date.now();
+        if (action === "jump") { try { b.jumpBase = szArr(b.tf.method("get_position").invoke()); } catch (_) { b.jumpBase = null; } }
+        return true;
+    }
+    function szBotActionAll(action: string): number {
+        let n = 0;
+        for (const b of SZ.bots) if (szBotDo(b, action)) n++;
+        return n;
+    }
     function szBotSpawn(pos: any, rot: any = null, name: string = ""): any {
         try {
             const run = szRunner(); if (!run) { sendNotification("bots: not in a room", false); return null; }
@@ -15549,9 +15688,15 @@ new ButtonInfo({
             try { np = getComponent(obj, NetPlayer); } catch (_) {}
             if (!np || np.isNull?.()) { sendNotification("bots: spawned object has no NetPlayer", false); return null; }
             const bname = name || ("bot" + (SZ.bots.length + 1));
-            const entry = { np, tf: getTransform(np), name: bname, mode: "idle", angle: Math.random() * 6.28, scale: 1 };
+            const entry = {
+                np, tf: getTransform(np), name: bname, mode: "idle", angle: Math.random() * 6.28, scale: 1,
+                action: "", actionAt: 0, jumpBase: null, rpcAt: 0,
+                voiceRec: null, voiceSrc: null, voiceUntil: 0, voiceLoop: false,
+            };
             SZ.bots.push(entry);
             szBotName(entry);
+            szBotVoiceInit(entry);
+            szBotCopyFromLocal(entry);                 // it looks like a player on frame one
             sendNotification("bot " + bname + " spawned", false);
             return entry;
         } catch (e) { sendNotification("bot spawn: " + e, false); return null; }
@@ -15561,7 +15706,10 @@ new ButtonInfo({
         try { b.tf.method("set_localScale").invoke(szV3(b.scale, b.scale, b.scale)); } catch (_) {}
     }
     function szBotsClear(): void {
-        for (const b of SZ.bots) { try { const go = b.np.method("get_gameObject").invoke(); if (go && !go.isNull?.()) Destroy(go); } catch (_) {} }
+        for (const b of SZ.bots) {
+            try { szBotVoiceRestore(b); } catch (_) {}
+            try { const go = b.np.method("get_gameObject").invoke(); if (go && !go.isNull?.()) Destroy(go); } catch (_) {}
+        }
         SZ.bots = [];
         sendNotification("bots cleared", false);
     }
@@ -15570,7 +15718,7 @@ new ButtonInfo({
         let n = 0;
         for (let i = 0; i < SZ.bots.length; i++) {
             const a = (i / Math.max(1, SZ.bots.length)) * Math.PI * 2;
-            try { SZ.bots[i].tf.method("set_position").invoke(szV3(c[0] + Math.cos(a) * 1.2, c[1], c[2] + Math.sin(a) * 1.2)); n++; } catch (_) {}
+            try { szBotMove(SZ.bots[i], szV3(c[0] + Math.cos(a) * 1.2, c[1], c[2] + Math.sin(a) * 1.2), true); n++; } catch (_) {}
         }
         return n;
     }
@@ -15591,26 +15739,55 @@ new ButtonInfo({
             try { headC = localNP.field("head").value; } catch (_) {}
         }
         const refresh = now >= SZ.botRigAt;
-        if (refresh) SZ.botRigAt = now + 0.25;
+        if (refresh) SZ.botRigAt = now + 0.15;
+        const wall = Date.now();
+        const s2 = Math.sin(now * 8);
         for (let i = SZ.bots.length - 1; i >= 0; i--) {
             const b = SZ.bots[i];
             try {
                 if (!b.np || b.np.isNull?.()) { SZ.bots.splice(i, 1); continue; }
-                if (refresh) {
-                    if (rig) try { b.np.method("set_rigData").invoke(rig); } catch (_) {}
-                    if (vol) try { b.np.method("set_playerVolume").invoke(vol); } catch (_) {}
-                    try { const cr = b.np.field("handRight").value; if (cr && !cr.isNull?.() && handR) { cr.method("set_position").invoke(handR.method("get_position").invoke()); cr.method("set_rotation").invoke(handR.method("get_rotation").invoke()); } } catch (_) {}
-                    try { const cl = b.np.field("handLeft").value; if (cl && !cl.isNull?.() && handL) { cl.method("set_position").invoke(handL.method("get_position").invoke()); cl.method("set_rotation").invoke(handL.method("get_rotation").invoke()); } } catch (_) {}
-                    try { const ch = b.np.field("head").value; if (ch && !ch.isNull?.() && headC) { ch.method("set_position").invoke(headC.method("get_position").invoke()); ch.method("set_rotation").invoke(headC.method("get_rotation").invoke()); } } catch (_) {}
+                if (b.voiceUntil && wall >= b.voiceUntil) szBotVoiceRestore(b);
+                let act = "";
+                if (b.action) {
+                    const lim = b.action === "spin" ? 1200 : 900;
+                    if (wall - b.actionAt < lim) act = b.action; else b.action = "";
                 }
+                if (refresh && act !== "wave") szBotPose(b, rig, vol, handR, handL, headC);   // pose like a player
+                if (act === "wave") {
+                    try {
+                        const hc = b.np.field("head").value, hr = b.np.field("handRight").value;
+                        if (hc && !hc.isNull?.() && hr && !hr.isNull?.()) {
+                            const hp = szArr(hc.method("get_position").invoke());
+                            const up = szArr(hc.method("get_up").invoke());
+                            const rt = szArr(hc.method("get_right").invoke());
+                            const fx = szArr(hc.method("get_forward").invoke());
+                            const wv = 0.28 + s2 * 0.14;
+                            hr.method("set_position").invoke(szV3(hp[0] + rt[0] * wv + fx[0] * 0.22 + up[0] * 0.28, hp[1] + rt[1] * wv + fx[1] * 0.22 + up[1] * 0.28, hp[2] + rt[2] * wv + fx[2] * 0.22 + up[2] * 0.28));
+                        }
+                    } catch (_) {}
+                }
+                if (i < 0 || !SZ.bots[i]) continue;
+                const base = szArr(b.tf.method("get_position").invoke());
+                let target: any = null;
                 if (b.mode === "follow") {
                     const a = (i / Math.max(1, SZ.bots.length)) * Math.PI * 2 + now;
-                    b.tf.method("set_position").invoke(szV3(c[0] + Math.cos(a) * 1.4, c[1], c[2] + Math.sin(a) * 1.4));
+                    target = [c[0] + Math.cos(a) * 1.4, c[1], c[2] + Math.sin(a) * 1.4];
                 } else if (b.mode === "orbit") {
                     b.angle += 70 * deltaTime;
                     const a = b.angle + (Math.PI * 2 / Math.max(1, SZ.bots.length)) * i;
-                    b.tf.method("set_position").invoke(szV3(c[0] + Math.cos(a) * 2, c[1] + 0.1, c[2] + Math.sin(a) * 2));
+                    target = [c[0] + Math.cos(a) * 2, c[1] + 0.1, c[2] + Math.sin(a) * 2];
                 }
+                if (act === "jump") {
+                    const jb = b.jumpBase || base;
+                    const t = (wall - b.actionAt) / 900;
+                    const amp = Math.sin(Math.max(0, Math.min(1, t)) * Math.PI) * 1.2;
+                    target = target ? [target[0], target[1] + amp, target[2]] : [jb[0], jb[1] + amp, jb[2]];
+                }
+                if (act === "spin") {
+                    const ang = ((wall - b.actionAt) / 1200) * Math.PI * 2;
+                    try { b.tf.method("set_rotation").invoke(szLookQuat([Math.sin(ang), 0, Math.cos(ang)], [0, 1, 0])); } catch (_) {}
+                }
+                if (target) szBotMove(b, szV3(target[0], target[1], target[2]), true);
             } catch (_) {}
         }
     }
@@ -15636,7 +15813,7 @@ new ButtonInfo({
         try {
             if (cmd === "help" || cmd === "?") {
                 out = "spawn <item> [xN] [scale S] | scale/hue/sat <n> | rand on/off | bot add|clear|follow|orbit|freeze|idle|tp|scale <n>|say <name>|item <item>|list | fly on/off | stick on/off | esp on/off | invisible on/off | sound <clip> | stop | speed <n> | noclip";
-            } else if (cmd === "spawn" || cmd === "s" || cmd === "item") {
+            } else if (cmd === "spawn" || cmd === "s" || cmd === "item" || cmd === "add" || cmd === "addbot") {
                 const toks = rest.split(/\s+/).filter(Boolean);
                 let count = 1, scaleN: any = null;
                 for (let i = toks.length - 1; i >= 0; i--) {
@@ -15645,13 +15822,21 @@ new ButtonInfo({
                     const sc = /^scale[:=]?(-?\d+(?:\.\d+)?)$/i.exec(toks[i]);
                     if (sc) { scaleN = parseFloat(sc[1]); toks.splice(i, 1); }
                 }
-                const item = szFindItemByName(toks.join(" "));
-                const hand = szHandTransform();
-                const p = hand ? szArr(hand.method("get_position").invoke()) : [0, 0, 0];
-                const look = szRollLook();
-                if (scaleN !== null) look.scale = Math.round(scaleN);
-                for (let i = 0; i < count; i++) SZ.queue.push({ kind: "item", id: item, pos: szV3(p[0] + (Math.random() - 0.5) * 0.3 * count, p[1], p[2] + (Math.random() - 0.5) * 0.3 * count), rot: identityQuaternion, look, tries: 0 });
-                out = "queued " + count + "x " + item + (scaleN !== null ? " @ scale " + scaleN : "");
+                const rawQ = toks.join(" ");
+                const cleaned = rawQ.replace(/\b(this|the|a|an|to|at|for|me|my|please|some|item|items|here|feet|hand|in|front|of|new)\b/gi, " ").replace(/\s+/g, " ").trim();
+                if (cmd === "add" || cmd === "addbot" || /^(a\s+)?(bot|fakeplayer|fake player|player bot)$/i.test(rawQ.trim())) {
+                    const hp = szArr(szHeadPos());
+                    const b = szBotSpawn(szV3(hp[0], hp[1] + 0.2, hp[2]), identityQuaternion, cleaned || "");
+                    out = b ? "bot " + (cleaned || b.name) + " spawned" : "bot spawn failed";
+                } else {
+                    const item = cleaned ? szFindItemByName(cleaned) : selectedItemId;
+                    const hand = szHandTransform();
+                    const p = hand ? szArr(hand.method("get_position").invoke()) : szArr(szHeadPos());
+                    const look = szRollLook();
+                    if (scaleN !== null) look.scale = Math.round(scaleN);
+                    for (let i = 0; i < count; i++) SZ.queue.push({ kind: "item", id: item, pos: szV3(p[0] + (Math.random() - 0.5) * 0.3 * count, p[1], p[2] + (Math.random() - 0.5) * 0.3 * count), rot: identityQuaternion, look, tries: 0 });
+                    out = "queued " + count + "x " + item + (scaleN !== null ? " @ scale " + scaleN : "");
+                }
             } else if (cmd === "scale" || cmd === "hue" || cmd === "sat") {
                 const n = parseFloat(rest);
                 if (isNaN(n)) out = cmd + " <n>";
@@ -15666,27 +15851,54 @@ new ButtonInfo({
                 szSetBtn("Random Hue On Spawn", on); szSetBtn("Random Sat On Spawn", on); szSetBtn("Random Scale On Spawn", on);
                 if (on) { szSetBtn("Set Hue For Spawn", false); szSetBtn("Set Sat For Spawn", false); szSetBtn("Set Scale For Spawn", false); }
                 out = "random colour/scale " + (on ? "on" : "off");
-            } else if (cmd === "bot" || cmd === "bots" || cmd === "clone" || cmd === "clones") {
-                const sub = (words.shift() || "").toLowerCase();
+            } else if (cmd === "bot" || cmd === "bots" || cmd === "clone" || cmd === "clones" || cmd === "fakeplayer") {
+                const sub0 = (words.shift() || "").toLowerCase();
                 const arg = words.join(" ");
-                if (sub === "" || sub === "add" || sub === "spawn") {
-                    const b = szBotSpawn(zeroVector, identityQuaternion, arg);
-                    out = b ? "bot " + arg + " spawned" : "bot spawn failed";
-                } else if (sub === "clear" || sub === "remove") { szBotsClear(); out = "bots cleared"; }
+                let sub = sub0;
+                if (sub === "come" || sub === "here" || sub === "teleport") sub = "tp";
+                else if (sub === "chase") sub = "follow";
+                else if (sub === "circle") sub = "orbit";
+                else if (sub === "stop" || sub === "stay" || sub === "hold" || sub === "frozen") sub = "freeze";
+                else if (sub === "stand") sub = "idle";
+                else if (sub === "delete") sub = "clear";
+                else if (sub === "rename") sub = "name";
+                else if (sub === "talk" || sub === "speak") sub = "say";
+                else if (sub === "give" || sub === "drop") sub = "item";
+                else if (sub === "new" || sub === "create" || sub === "make") sub = "add";
+                if (sub === "" || sub === "add") {
+                    const hp = szArr(szHeadPos());
+                    const b = szBotSpawn(szV3(hp[0], hp[1] + 0.2, hp[2]), identityQuaternion, arg);
+                    out = b ? "bot " + (arg || b.name) + " spawned" : "bot spawn failed";
+                } else if (sub === "clear") { szBotsClear(); out = "bots cleared"; }
                 else if (sub === "follow" || sub === "orbit" || sub === "freeze" || sub === "idle") { for (const b of SZ.bots) b.mode = sub; out = "bots: " + sub; }
                 else if (sub === "tp") { out = "tp'd " + szBotTeleportHere() + " bot(s)"; }
                 else if (sub === "scale") {
-                    const n = parseFloat(arg);
+                    let n = parseFloat(arg);
+                    if (isNaN(n)) { if (/big|giant|large|huge/i.test(arg)) n = SZ.botScaleVal + 0.5; else if (/small|tiny|short|shrink/i.test(arg)) n = SZ.botScaleVal - 0.5; }
                     if (isNaN(n)) out = "bot scale <n>";
-                    else { SZ.botScaleVal = n; for (const b of SZ.bots) szBotSetScale(b, n); out = "bot scale = " + n; }
-                } else if (sub === "say" || sub === "name") { if (!arg) out = "bot say <name>"; else { for (const b of SZ.bots) { b.name = arg; szBotName(b); } out = "bot name = " + arg; } }
-                else if (sub === "item") {
-                    const item = szFindItemByName(arg);
+                    else { n = Math.max(0.1, Math.min(20, n)); SZ.botScaleVal = n; for (const b of SZ.bots) szBotSetScale(b, n); out = "bot scale = " + n; }
+                } else if (sub === "name") { if (!arg) out = "bot name <name>"; else { for (const b of SZ.bots) { b.name = arg; szBotName(b); } out = "bot name = " + arg; } }
+                else if (sub === "say") {
+                    let clip = null;
+                    if (arg) { if (!SZ.wav.files.length) szWavRefresh(); for (let i = 0; i < SZ.wav.files.length; i++) if (SZ.wav.files[i].toLowerCase().indexOf(arg.toLowerCase()) >= 0) { clip = szWavClip(SZ.wav.files[i]); break; } }
+                    let n = 0;
+                    for (const b of SZ.bots) if (szBotSpeak(b, clip, false)) n++;
+                    out = n ? "bots speaking (" + (clip ? "wav" : "beep") + ")" : "no bots / no voice";
+                } else if (sub === "voice") {
+                    const on = !/\b(off|0|false|no)\b/i.test(arg);
+                    let n = 0;
+                    for (const b of SZ.bots) { if (on) { if (szBotSpeak(b, null, true)) n++; } else szBotVoiceRestore(b); }
+                    out = "bot voice " + (on ? "on x" + n : "off");
+                } else if (sub === "jump" || sub === "wave" || sub === "spin" || sub === "dance") {
+                    out = "bots " + sub + " x" + szBotActionAll(sub === "dance" ? "spin" : sub);
+                } else if (sub === "item") {
+                    const q = arg.replace(/\b(this|the|a|an|to|at|for|me|them|my|please|some|here|for|of)\b/gi, " ").replace(/\s+/g, " ").trim();
+                    const item = q ? szFindItemByName(q) : selectedItemId;
                     let made = 0;
                     for (const b of SZ.bots) { const bp = szArr(b.tf.method("get_position").invoke()); if (szSpawnItemNow(item, szV3(bp[0], bp[1] + 1.0, bp[2]))) made++; }
                     out = "bots spawned " + made + "x " + item;
                 } else if (sub === "list") { out = SZ.bots.length + " bots (" + SZ.bots.map((b: any) => b.name).join(", ") + ")"; }
-                else out = "bot add|clear|follow|orbit|freeze|idle|tp|scale <n>|say <name>|item <item>|list";
+                else out = "bot add|clear|follow|orbit|freeze|idle|tp|scale <n>|name <name>|say <clip>|voice on/off|jump|wave|spin|item <item>|list";
             } else if (cmd === "fly") {
                 const want = !/\b(off|0|false|no)\b/i.test(rest);
                 if (/stick/i.test(rest)) { szSetBtn("Joystick Fly", want); out = "joystick fly " + (want ? "on" : "off"); }
@@ -15716,6 +15928,23 @@ new ButtonInfo({
         sendNotification("cmd: " + out, false);
         return "" + out;
     }
+    function szChatInput(s: string): void {
+        try {
+            if (!s) return;
+            let t = String(s).trim();
+            if (!t) return;
+            const prefixed = /^[.!\/]/.test(t);
+            t = t.replace(/^[.!\/]\s*/, "");
+            t = t.replace(/^(hey|hi|yo|ok|okay|please|can you|could you|would you|will you|make|let|go ahead and|i want you to)\b[\s,]*/i, "");
+            t = t.replace(/^(the|my)\s+/i, "");
+            t = t.replace(/^(it|him|her|them)\b[\s,]+/i, "bot ");
+            t = t.replace(/\s+please$/i, "").trim();
+            if (!t) return;
+            if (prefixed || /^(bot|bots|clone|clones|fakeplayer|spawn|scale|hue|sat|rand|random|fly|stick|esp|invisible|invis|sound|play|stop|speed|noclip|help|tp|add)\b/i.test(t)) {
+                szCommand(t);
+            }
+        } catch (_) {}
+    }
     function szHookChat(): void {
         try {
             const classes = AssemblyCSharp.classes;
@@ -15739,7 +15968,7 @@ new ButtonInfo({
                                 try {
                                     const a = args[strAt];
                                     const s = a && a.content !== undefined ? String(a.content) : (typeof a === "string" ? a : "");
-                                    if (s && /^[.!\/]/.test(s.trim())) szCommand(s);
+                                    if (s) szChatInput(s);
                                 } catch (_) {}
                                 try { return m.invokeRaw(this, ...args); } catch (_) {}
                                 try { return m.invokeRaw(this, args); } catch (_) {}
@@ -15829,7 +16058,7 @@ new ButtonInfo({
                 try {
                     const p = ps.get(i);
                     if (!p || p.isNull?.()) continue;
-                    try { if (playerIsLocal(p)) continue; } catch (_) {}
+                    try { if (playerIsLocal(p) && !szIsBot(p)) continue; } catch (_) {}
                     const key = String(p.handle);
                     seen[key] = true;
                     const e = szEspLabel(key); if (!e) continue;
@@ -16253,9 +16482,14 @@ new ButtonInfo({
         out.push(new ButtonInfo({ buttonText: "Bot Scale Up (grip)", isTogglable: true, method: edge(() => { SZ.botScaleVal = Math.min(20, SZ.botScaleVal + 0.25); for (const b of SZ.bots) szBotSetScale(b, SZ.botScaleVal); sendNotification("bot scale " + SZ.botScaleVal, false); }), toolTip: "Hold grip: scale bots up" }));
         out.push(new ButtonInfo({ buttonText: "Bot Scale Down (grip)", isTogglable: true, method: edge(() => { SZ.botScaleVal = Math.max(0.1, SZ.botScaleVal - 0.25); for (const b of SZ.bots) szBotSetScale(b, SZ.botScaleVal); sendNotification("bot scale " + SZ.botScaleVal, false); }), toolTip: "Hold grip: scale bots down" }));
         out.push(new ButtonInfo({ buttonText: "Bot Spawn Item (grip)", isTogglable: true, method: edge(() => { let made = 0; for (const b of SZ.bots) { const bp = szArr(b.tf.method("get_position").invoke()); if (szSpawnItemNow(selectedItemId, szV3(bp[0], bp[1] + 1.0, bp[2]))) made++; } sendNotification("bots spawned " + made, false); }), toolTip: "Hold grip: spawn the selected item at every bot" }));
+        out.push(new ButtonInfo({ buttonText: "Bot Speak (grip)", isTogglable: true, method: edge(() => { let n = 0; for (const b of SZ.bots) if (szBotSpeak(b, null, false)) n++; sendNotification("bots speaking x" + n, false); }), toolTip: "Hold grip: bots speak the selected wav (beep if none)" }));
+        out.push(new ButtonInfo({ buttonText: "Bot Voice Loop", isTogglable: true, method: () => {}, enableMethod: () => { for (const b of SZ.bots) szBotSpeak(b, null, true); }, disableMethod: () => { for (const b of SZ.bots) szBotVoiceRestore(b); }, toolTip: "Loop the bot's voice clip until unticked" }));
+        out.push(new ButtonInfo({ buttonText: "Bots Jump", isTogglable: false, method: () => { sendNotification("bots jump x" + szBotActionAll("jump"), false); }, toolTip: "Make the bots jump" }));
+        out.push(new ButtonInfo({ buttonText: "Bots Wave", isTogglable: false, method: () => { sendNotification("bots wave x" + szBotActionAll("wave"), false); }, toolTip: "Make the bots wave" }));
+        out.push(new ButtonInfo({ buttonText: "Bots Spin", isTogglable: false, method: () => { sendNotification("bots spin x" + szBotActionAll("spin"), false); }, toolTip: "Make the bots spin" }));
         out.push(new ButtonInfo({ buttonText: "Bots Clear", isTogglable: false, method: () => { szBotsClear(); }, toolTip: "Remove all bots" }));
         out.push(new ButtonInfo({ buttonText: "Bot Name: bot", isTogglable: false, method: () => { for (const b of SZ.bots) { b.name = "bot"; szBotName(b); } sendNotification("bots renamed", false); }, toolTip: "Rename all bots" }));
-        out.push(new ButtonInfo({ buttonText: "Commands (chat . prefix)", isTogglable: false, method: () => { sendNotification("chat: .spawn <item> [xN] [scale S] | .bot add|clear|follow|orbit|tp|scale|say|item | .scale/.hue/.sat | .rand on | .esp on | .sound <clip> | .help", false); }, toolTip: "Say .help in game chat (chat hook) or type commands" }));
+        out.push(new ButtonInfo({ buttonText: "Commands (chat . prefix)", isTogglable: false, method: () => { sendNotification("chat: spawn <item> [xN] [scale S] | bot add|come|follow|orbit|freeze|scale <n>|name <n>|say <clip>|voice on|jump|wave|spin|item <item> | scale/hue/sat | rand on | esp on | sound <clip> | .help", false); }, toolTip: "Say .help in game chat (chat hook) or type commands" }));
         return out;
     }
     function szBuildEsp(): any[] {
