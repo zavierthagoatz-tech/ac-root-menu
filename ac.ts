@@ -2419,7 +2419,7 @@ function getBoolFeatureMethod(device: any): any {
                 }
             };
             if (cachedAxis) {
-                return Vector3.method("Normalize").invoke(readAxis(cachedAxis));
+                return Vector3.method("Normalize", 1).invoke(readAxis(cachedAxis));
             }
             const candidates = ["forward", "-forward"];
             let bestAxis = "forward";
@@ -2436,7 +2436,7 @@ function getBoolFeatureMethod(device: any): any {
                 } catch(_) {}
             }
             launchAxisCache.set(cacheKey, bestAxis);
-            return Vector3.method("Normalize").invoke(readAxis(bestAxis));
+            return Vector3.method("Normalize", 1).invoke(readAxis(bestAxis));
         } catch(_) {
             try { return sourceTransform.method("get_forward").invoke(); } catch(_) { return [0, 0, 1]; }
         }
@@ -2454,7 +2454,7 @@ function getBoolFeatureMethod(device: any): any {
             if (mag < 0.05) {
                 projected = sourceTransform.method("get_up").invoke();
             }
-            return Vector3.method("Normalize").invoke(projected);
+            return Vector3.method("Normalize", 1).invoke(projected);
         } catch(_) {
             try { return sourceTransform.method("get_up").invoke(); } catch(_) { return [0, 1, 0]; }
         }
@@ -4120,7 +4120,7 @@ function trySetObjectVelocity(obj: any, velocity: any) {
         }
         if (rb && !rb.isNull?.()) {
             try { rb.method("set_velocity").invoke(velocity); return true; } catch(_) {}
-            try { rb.method("AddForce").invoke(velocity, 2); return true; } catch(_) {}
+            try { rb.method("AddForce", 2).invoke(velocity, 2); return true; } catch(_) {}
         }
     } catch(_) {}
     return false;
@@ -6359,10 +6359,10 @@ new ButtonInfo({
                         szSetVel(getRigidbody(), Vector3.field("zeroVector").value);
                     }
                     if (rightTrigger && !rightGrab) {
-                        getRigidbody()?.method("AddForce").invoke(Vector3.field("upVector").value, 175 * deltaTime);
+                        getRigidbody()?.method("AddForce", 2).invoke(Vector3.field("upVector").value, 0);
                     }
                     if (!rightTrigger && rightGrab) {
-                        getRigidbody()?.method("AddForce").invoke(Vector3.field("downVector").value, 175 * deltaTime);
+                        getRigidbody()?.method("AddForce", 2).invoke(Vector3.field("downVector").value, 0);
                     }
                 },
                 toolTip: "Makes you go up when holding trigger, and down when holding grip."
@@ -7085,14 +7085,14 @@ new ButtonInfo({
             //            const notthem = getTransform(safeField(getInstance(), "headCollider")).method("get_position").invoke();
             //            let distance = Vector3.method("Distance").invoke(they, notthem);
             //            if (distance < 0.25) {
-            //                const vel = Vector3.method("op_Addition", 2).invoke(Vector3.method("op_Multiply").invoke(Vector3.method("Normalize").invoke(Vector3.method("op_Subtraction", 2).invoke(they, punchLastRight[index])), highPunchPower ? 10 : 5), getRigidbody()?.method("get_velocity").invoke());
+            //                const vel = Vector3.method("op_Addition", 2).invoke(Vector3.method("op_Multiply").invoke(Vector3.method("Normalize", 1).invoke(Vector3.method("op_Subtraction", 2).invoke(they, punchLastRight[index])), highPunchPower ? 10 : 5), getRigidbody()?.method("get_velocity").invoke());
             //                getRigidbody()?.method("set_velocity").invoke(vel);
             //            }
             //            punchLastRight[index] = they;
             //            they = vrrig.field("leftHandTransform").value.method("get_position").invoke();
             //            distance = Vector3.method("Distance").invoke(they, notthem);
             //            if (distance < 0.25) {
-            //                const vel = Vector3.method("op_Addition", 2).invoke(Vector3.method("op_Multiply").invoke(Vector3.method("Normalize").invoke(Vector3.method("op_Subtraction", 2).invoke(they, punchLastLeft[index])), highPunchPower ? 10 : 5), getRigidbody()?.method("get_velocity").invoke());
+            //                const vel = Vector3.method("op_Addition", 2).invoke(Vector3.method("op_Multiply").invoke(Vector3.method("Normalize", 1).invoke(Vector3.method("op_Subtraction", 2).invoke(they, punchLastLeft[index])), highPunchPower ? 10 : 5), getRigidbody()?.method("get_velocity").invoke());
             //                getRigidbody()?.method("set_velocity").invoke(vel);
             //            }
             //            punchLastLeft[index] = they;
@@ -13115,7 +13115,7 @@ new ButtonInfo({
                 try {
                     const runner = obj.method("get_Runner").invoke();
                     if (runner && !runner.isNull()) {
-                        runner.method("Despawn").invoke(obj);
+                        runner.method("Despawn", 1).invoke(obj);
                         continue;
                     }
                 } catch(_) {}
@@ -15718,7 +15718,7 @@ new ButtonInfo({
         fcamActive: false, fcamTf: null as any, fcamSaveP: null as any, fcamSaveR: null as any, fcamSpeed: 6,
         invActive: false, invRends: [] as any[],
         espOn: false, espLabels: new Map<string, any>(), espCanvas: null as any, espCanvasT: null as any, espAt: 0, espMax: 200,
-        wav: { files: [] as string[], index: 0, cache: new Map<string, any>(), restoreAt: 0, loop: false, status: "", monitor: true, monitorSrc: null as any, pending: [] as any[], want: null as any },
+        wav: { files: [] as string[], index: 0, cache: new Map<string, any>(), restoreAt: 0, loop: false, status: "", monitor: true, monitorSrc: null as any, pending: [] as any[], want: null as any, scanAt: 0 },
         rpc: { guard: false, installed: false, armed: 0, blocked: 0 },
         chat: { m: null as any, inst: null as any, argc: 0, strAt: -1, zeros: [] as any[], sending: false, lastText: "", lastAt: 0 },
         botJoin: { armed: false, key: "", at: 0 },
@@ -16414,7 +16414,9 @@ new ButtonInfo({
     function szBotSpeak(b: any, clip: any = null, loop: boolean = false): boolean {
         let use = clip;
         if (!use) {
-            if (!SZ.wav.files.length) szWavRefresh();
+            // the scan walks Download/Music/Documents - do not repeat it on every speak
+            // when the device has no sounds at all (it ran on every greeting)
+            if (!SZ.wav.files.length && Date.now() - (SZ.wav.scanAt || 0) > 5000) szWavRefresh();
             if (SZ.wav.files.length) use = szWavClip(SZ.wav.files[SZ.wav.index]);
             if (!use) use = szBeepClip();
         }
@@ -16777,7 +16779,7 @@ new ButtonInfo({
             } catch (_) {}
             try {
                 const ct = clone.method("get_transform").invoke();
-                ct.method("SetParent").invoke(b.tf, false);
+                ct.method("SetParent", 2).invoke(b.tf, false);
                 ct.method("set_localPosition").invoke(szV3(0, 0, 0));
                 ct.method("set_localRotation").invoke(szFreshQuat(0, 0, 0, 1));
                 ct.method("set_localScale").invoke(szV3(1, 1, 1));
@@ -16804,6 +16806,11 @@ new ButtonInfo({
                 if (beforeLocal && !beforeLocal.isNull?.()) { szLocalNPC = beforeLocal; szLocalNPCAt = Date.now(); }
                 else szLocalNPC = null;
             } catch (_) {}
+            if (!vis.rends) {
+                // nothing to draw in the copy: drop it so the next tick tries again
+                try { Destroy(clone); } catch (_) {}
+                return 0;
+            }
             b.vis = vis;
             return vis.rends;
         } catch (_) { return 0; }
@@ -17780,7 +17787,7 @@ new ButtonInfo({
             const go = GameObject.new();
             try { go.method("set_name").invoke(Il2Cpp.string("sz_esp_" + key)); } catch (_) {}
             const tr = go.method("get_transform").invoke();
-            try { tr.method("SetParent").invoke(SZ.espCanvasT, false); } catch (_) {}
+            try { tr.method("SetParent", 2).invoke(SZ.espCanvasT, false); } catch (_) {}
             const txt = addComponent(go, Text);
             if (txt) {
                 try { txt.method("set_font").invoke(szFont()); } catch (_) {}
@@ -18103,6 +18110,7 @@ new ButtonInfo({
         return scanned;
     }
     function szWavRefresh(): string {
+        SZ.wav.scanAt = Date.now();
         try {
             const Directory = Il2Cpp.corlib.class("System.IO.Directory");
             const seen: any = {};
@@ -18380,9 +18388,12 @@ new ButtonInfo({
         return SZ.wav.status;
     }
     function szWavPlay(path: string | null = null, localOnly: boolean = false): string {
-        const f = path || SZ.wav.files[SZ.wav.index];
-        if (!f) { szWavRefresh(); if (!SZ.wav.files.length) { SZ.wav.status = "no sounds found - drop .wav / .mp3 in Download then Rescan"; return SZ.wav.status; } }
-        const file = path || SZ.wav.files[SZ.wav.index];
+        let file = path || SZ.wav.files[SZ.wav.index];
+        if (!file) {
+            szWavRefresh();
+            file = SZ.wav.files[SZ.wav.index];
+            if (!file) { SZ.wav.status = "no sounds found - drop .wav / .mp3 in Download then Rescan"; return SZ.wav.status; }
+        }
         const clip = szWavClip(file);
         if (!clip) {
             if (/\.mp3$/i.test(file)) { SZ.wav.want = { path: file, localOnly: localOnly }; return SZ.wav.status; }
@@ -20787,7 +20798,7 @@ function flingPlayer(player: { method: (arg0: string) => { (): any; new(): any; 
         if (!rb || rb.isNull()) return;
 
         const direction = Vector3.method("op_Subtraction", 2).invoke(playerPos, machinePos);
-        const normalized = Vector3.method("Normalize").invoke(direction);
+        const normalized = Vector3.method("Normalize", 1).invoke(direction);
 
         const upVector = Vector3.field("upVector").value;
         const upBoost = Vector3.method("op_Multiply", 2).invoke(upVector, 38);
