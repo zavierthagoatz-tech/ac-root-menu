@@ -3978,7 +3978,7 @@ function stopGhostFollowing() {
 				});
 			}
 		} else {
-			const targetMods = buttons[currentCategory]
+			const targetMods = (buttons[currentCategory] || [])
 				.slice(page * 8)
 				.slice(0, 8);
 
@@ -18660,17 +18660,21 @@ new ButtonInfo({
         return out;
     }
 
-    // wire the new categories into the menu
-    try {
-        buttons[28] = szBuildSpawning();
-        buttons[29] = szBuildBots();
-        buttons[30] = szBuildEsp();
-        buttons[31] = szBuildWav();
-        buttons[32] = szBuildFlyCam();
-        buttons[33] = szBuildRpcExtra();
-        buttons[34] = szBuildBotBuilder();
-        rebuildButtonMap();
-    } catch (e) { console.error("[sz] category build:", e); }
+    // wire the new categories into the menu (each on its own: one failing builder
+    // must not leave the later tabs undefined)
+    {
+        const szWire = (idx: number, fn: () => any[]) => {
+            try { buttons[idx] = fn(); } catch (e) { console.error("[sz] category " + idx + " build:", e); buttons[idx] = []; }
+        };
+        szWire(28, szBuildSpawning);
+        szWire(29, szBuildBots);
+        szWire(30, szBuildEsp);
+        szWire(31, szBuildWav);
+        szWire(32, szBuildFlyCam);
+        szWire(33, szBuildRpcExtra);
+        szWire(34, szBuildBotBuilder);
+        try { rebuildButtonMap(); } catch (e) { console.error("[sz] rebuildButtonMap:", e); }
+    }
 
     // ── OVRInput fallback (menu + buttons still work if XR InputDevices is dead) ──
     const szOvr: any = { tried: false, ok: false, get: null as any, axisGet: null as any, one: 1, two: 2, l: 1, r: 2, grip: 0x4000, trig: 0x2000, axisPrimary: -1, axisSecondary: -1 };
