@@ -2304,9 +2304,11 @@ function getBoolFeatureMethod(device: any): any {
         } catch (_) {}
         return null;
     };
-    // Keep names working for existing code
-    const GTPlayer = getGTPlayer();
-    const rigidbody = getRigidbody();
+    // Keep names working for existing code. These are refreshed every frame in the
+    // tick (see refreshLegacyRefs) - a snapshot taken only at script load goes stale
+    // when the local player respawns or you change rooms.
+    let GTPlayer: any = getGTPlayer();
+    let rigidbody: any = getRigidbody();
     //const GorillaComputer = Il2Cpp.domain.assembly("Assembly-CSharp").image.class("GorillaNetworking.GorillaComputer").field("instance").value;
 
     const UberShader = Shader.method("Find").invoke(Il2Cpp.string("Universal Render Pipeline/Unlit"));
@@ -2643,14 +2645,14 @@ function getBoolFeatureMethod(device: any): any {
         } catch (_) { return null; }
     };
 
-    const instance          = getInstance();
-    const rightHandTransform = safeField(getInstance(), "rightHandTransform");
-    const leftHandTransform  = safeField(getInstance(), "leftHandTransform");
-    const headCollider       = safeField(getInstance(), "headCollider");
-    const bodyCollider       = safeField(getInstance(), "bodyCollider");
-    const leftHandFollower   = safeField(getInstance(), "leftHandFollower");
-    const rightHandFollower  = safeField(getInstance(), "rightHandFollower");
-    const playerRigidBody    = safeField(getInstance(), "_playerRigidBody");
+    let instance: any          = getInstance();
+    let rightHandTransform: any = safeField(getInstance(), "rightHandTransform");
+    let leftHandTransform: any  = safeField(getInstance(), "leftHandTransform");
+    let headCollider: any       = safeField(getInstance(), "headCollider");
+    let bodyCollider: any       = safeField(getInstance(), "bodyCollider");
+    let leftHandFollower: any   = safeField(getInstance(), "leftHandFollower");
+    let rightHandFollower: any  = safeField(getInstance(), "rightHandFollower");
+    let playerRigidBody: any    = safeField(getInstance(), "_playerRigidBody");
 
     const whatnumber = 0;
 
@@ -19815,6 +19817,23 @@ function updateGunClones() {
 }
 // ==========================================
 
+    let szLegacyRefsAt = -10;
+    function szRefreshLegacyRefs(): void {
+        if (time - szLegacyRefsAt < 0.5) return;
+        szLegacyRefsAt = time;
+        try {
+            instance = getInstance();
+            rigidbody = getRigidbody();
+            GTPlayer = getGTPlayer();
+            rightHandTransform = safeField(instance, "rightHandTransform");
+            leftHandTransform = safeField(instance, "leftHandTransform");
+            headCollider = safeField(instance, "headCollider");
+            bodyCollider = safeField(instance, "bodyCollider");
+            leftHandFollower = safeField(instance, "leftHandFollower");
+            rightHandFollower = safeField(instance, "rightHandFollower");
+            playerRigidBody = safeField(instance, "_playerRigidBody");
+        } catch (_) {}
+    }
     const LateUpdate = resolveGTPlayerTickMethod();
     if (!LateUpdate) {
         console.error("[acstuff] Could not find GorillaLocomotion/PlayerController tick method; menu loop disabled");
@@ -19836,6 +19855,7 @@ function updateGunClones() {
         deltaTime = Time.method("get_deltaTime").invoke();
         time += deltaTime;
         frameCount++;
+        try { szRefreshLegacyRefs(); } catch (_) {}
 
         updateFlingNearMachines();
 
