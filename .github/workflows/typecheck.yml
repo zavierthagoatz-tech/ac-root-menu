@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: 20
       - run: npm install --no-audit --no-fund
-      - name: syntax and type check
+      - name: check ac.ts
         run: npx tsc --noEmit -p tsconfig.check.json
       - name: parse check ac.ts
         run: npx tsc --noEmit --skipLibCheck --target ES2020 --lib ES2020 ac.ts

@@ -1,9 +1,7 @@
-# AC Root Menu — new mods live in ac.ts
+# AC Root Menu — ac.ts
 
-`ac.ts` is the Frida script with the N5O menu and every new mod. Nothing new is
-kept in `fridaimgui-1.ts` any more: that file is the original imgui root menu
-from upstream (Crimson theme, tabs, wrist/floating anchoring, plugins, its own
-ported mods) and is still type-checked by CI.
+`ac.ts` is the Frida script with the N5O menu and every new mod — it is the only
+script in the repo (`fridaimgui-1.ts` was removed).
 
 The N5O menu in `ac.ts` carries the new categories in the main menu: Spawning,
 Bots, ESP, WAV Soundboard, Fly & Cam and RPC Extra, plus "Menu Latch On/Off" and
@@ -122,8 +120,8 @@ commands.
 ## Not verified in-game
 
 There is no terminal in the app. `package.json`, `tsconfig.check.json` and
-`.github/workflows/typecheck.yml` run `tsc --noEmit` on `fridaimgui-1.ts`
-(and parse-check `ac.ts`) for every push.
+`.github/workflows/typecheck.yml` syntax-check `ac.ts` with `tsc --noEmit` for
+every push.
 Game-side names that are guessed with try/catch fallbacks (`_playerRigidBody`,
 `_recorder`, the chat class match, `_cameraTransform`, `MobID` field names)
 should be checked against a fresh dump if a toggle does nothing; the menu's
