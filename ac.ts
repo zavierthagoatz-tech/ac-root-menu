@@ -18545,9 +18545,9 @@ new ButtonInfo({
             for (let i = 0; i < 10; i++) { const o = (i - 4.5) * 1.2; if (szBotSpawn(szV3(bx + rx * o, cy10, bz + rz * o))) made++; }
             sendNotification("bots " + made + "/10", false);
         }), toolTip: "Hold grip: line of 10 bots in front of you" }));
-        out.push(new ButtonInfo({ buttonText: "Bots Follow Me", isTogglable: true, method: () => { for (const b of SZ.bots) b.mode = "follow"; }, toolTip: "Bots follow your position" }));
-        out.push(new ButtonInfo({ buttonText: "Bots Orbit Me", isTogglable: true, method: () => { for (const b of SZ.bots) b.mode = "orbit"; }, toolTip: "Bots orbit around you" }));
-        out.push(new ButtonInfo({ buttonText: "Bots Freeze", isTogglable: true, method: () => { for (const b of SZ.bots) b.mode = "freeze"; }, toolTip: "Bots stay where they are" }));
+        out.push(new ButtonInfo({ buttonText: "Bots Follow Me", isTogglable: true, method: () => {}, enableMethod: () => { szSetBtn("Bots Orbit Me", false); szSetBtn("Bots Freeze", false); for (const b of SZ.bots) { b.mode = "follow"; b.chase = ""; } }, disableMethod: () => { for (const b of SZ.bots) if (b.mode === "follow") { b.mode = "idle"; } }, toolTip: "Bots follow your position" }));
+        out.push(new ButtonInfo({ buttonText: "Bots Orbit Me", isTogglable: true, method: () => {}, enableMethod: () => { szSetBtn("Bots Follow Me", false); szSetBtn("Bots Freeze", false); for (const b of SZ.bots) { b.mode = "orbit"; b.chase = ""; } }, disableMethod: () => { for (const b of SZ.bots) if (b.mode === "orbit") { b.mode = "idle"; } }, toolTip: "Bots orbit around you" }));
+        out.push(new ButtonInfo({ buttonText: "Bots Freeze", isTogglable: true, method: () => {}, enableMethod: () => { szSetBtn("Bots Follow Me", false); szSetBtn("Bots Orbit Me", false); for (const b of SZ.bots) { b.mode = "freeze"; b.walkTo = null; } }, disableMethod: () => { for (const b of SZ.bots) if (b.mode === "freeze") { b.mode = "idle"; } }, toolTip: "Bots stay where they are" }));
         out.push(new ButtonInfo({ buttonText: "Bots TP To Me", isTogglable: false, method: () => { sendNotification("tp'd " + szBotTeleportHere() + " bot(s)", false); }, toolTip: "Teleport all bots to you" }));
         out.push(new ButtonInfo({ buttonText: "Bot Scale Up (grip)", isTogglable: true, method: edge(() => { SZ.botScaleVal = Math.min(20, SZ.botScaleVal + 0.25); for (const b of SZ.bots) szBotSetScale(b, SZ.botScaleVal); sendNotification("bot scale " + SZ.botScaleVal, false); }), toolTip: "Hold grip: scale bots up" }));
         out.push(new ButtonInfo({ buttonText: "Bot Scale Down (grip)", isTogglable: true, method: edge(() => { SZ.botScaleVal = Math.max(0.1, SZ.botScaleVal - 0.25); for (const b of SZ.bots) szBotSetScale(b, SZ.botScaleVal); sendNotification("bot scale " + SZ.botScaleVal, false); }), toolTip: "Hold grip: scale bots down" }));
@@ -18634,14 +18634,14 @@ new ButtonInfo({
         const out: any[] = [];
         out.push(new ButtonInfo({ buttonText: "Exit Fly & Cam", method: () => { currentCategory = 0; currentPage = 0; }, isTogglable: false, toolTip: "Back to main." }));
         out.push(new ButtonInfo({ buttonText: "Fly (hover, no fall)", isTogglable: true, method: () => {}, disableMethod: () => { if (!SZ.flyStick) szFlyStop(); }, toolTip: "Hold right primary to fly; you do not fall when you let go. Right secondary drops you." }));
-        out.push(new ButtonInfo({ buttonText: "Joystick Fly", isTogglable: true, method: () => {}, disableMethod: () => { if (!szBtn("Fly (hover, no fall)")) szFlyStop(); }, toolTip: "Left stick flies you, triggers up / down - stays on until unticked" }));
+        out.push(new ButtonInfo({ buttonText: "Joystick Fly", isTogglable: true, method: () => {}, enableMethod: () => { SZ.flyStick = true; }, disableMethod: () => { SZ.flyStick = false; if (!szBtn("Fly (hover, no fall)")) szFlyStop(); }, toolTip: "Left stick flies you, triggers up / down - stays on until unticked" }));
         out.push(new ButtonInfo({ buttonText: "No Hover (drop on release)", isTogglable: true, method: () => {}, toolTip: "Fly only while right primary is held" }));
         out.push(new ButtonInfo({ buttonText: "Fly Speed +", isTogglable: false, method: () => { SZ.flySpeed = Math.min(40, SZ.flySpeed + 1); sendNotification("fly speed " + SZ.flySpeed, false); }, toolTip: "Faster fly" }));
         out.push(new ButtonInfo({ buttonText: "Fly Speed -", isTogglable: false, method: () => { SZ.flySpeed = Math.max(2, SZ.flySpeed - 1); sendNotification("fly speed " + SZ.flySpeed, false); }, toolTip: "Slower fly" }));
         out.push(new ButtonInfo({ buttonText: "Free Cam", isTogglable: true, method: () => {}, disableMethod: () => { szFcamExit(); }, toolTip: "Detached camera. Left stick moves, right stick looks, triggers up / down" }));
         out.push(new ButtonInfo({ buttonText: "Free Cam Speed +", isTogglable: false, method: () => { SZ.fcamSpeed = Math.min(30, SZ.fcamSpeed + 1); sendNotification("free cam speed " + SZ.fcamSpeed, false); }, toolTip: "Faster free cam" }));
         out.push(new ButtonInfo({ buttonText: "Free Cam Speed -", isTogglable: false, method: () => { SZ.fcamSpeed = Math.max(1, SZ.fcamSpeed - 1); sendNotification("free cam speed " + SZ.fcamSpeed, false); }, toolTip: "Slower free cam" }));
-        out.push(new ButtonInfo({ buttonText: "Free Cam Snap Back", isTogglable: false, method: () => { szFcamExit(); }, toolTip: "Return the camera to your head" }));
+        out.push(new ButtonInfo({ buttonText: "Free Cam Snap Back", isTogglable: false, method: () => { szSetBtn("Free Cam", false); szFcamExit(); }, toolTip: "Return the camera to your head" }));
         out.push(new ButtonInfo({ buttonText: "Invisible Rig", isTogglable: true, enableMethod: () => { szInvisOn(); }, disableMethod: () => { szInvisOff(); }, toolTip: "Hides your rig renderers - rig and camera are not moved" }));
         return out;
     }
