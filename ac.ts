@@ -4188,18 +4188,36 @@ function recenterMenu() {
                 .value.field("PrefabTable")
                 .value.field("_sources").value;
             const count = sources.method("get_Count").invoke();
+            const want = String(prefabName || "").toLowerCase();
+            let source: any = null;
+            let bestScore = 0;
             for (let i = 0; i < count; i++) {
                 try {
-                    const source = sources.method("get_Item").invoke(i);
-                    const desc = source
+                    const s = sources.method("get_Item").invoke(i);
+                    const desc = s
                         .method("get_Description")
                         .invoke()
                         .toString();
-                    if (desc.includes(prefabName)) {
-                        const no = source.method("WaitForResult").invoke();
-                        if (!no || no.isNull())
-                            return null;
-                        const makeZeroForType = (type: any) => {
+                    const low = desc.toLowerCase();
+                    const tail = low.split(" ").pop() || low;
+                    const tailName = tail.split("/").pop() || tail;
+                    if (low === want || low.includes(want) || tail === want || tailName === want ||
+                        low.endsWith("/" + want) || low.endsWith("/" + want + ".prefab")) { source = s; break; }
+                    if (want.length >= 4) {
+                        const at = low.indexOf(want);
+                        if (at >= 0) {
+                            const score = want.length / Math.max(1, low.length);
+                            if (score > bestScore) { bestScore = score; source = s; }
+                        }
+                    }
+                } catch (_) {}
+            }
+            if (source) {
+                try {
+                    const no = source.method("WaitForResult").invoke();
+                    if (!no || no.isNull())
+                        return null;
+                    const makeZeroForType = (type: any) => {
                             if (type.class.isEnum || type.isPrimitive)
                                 return 0;
                             if (!type.class.isValueType)
@@ -4265,7 +4283,6 @@ function recenterMenu() {
                         return spawnMethod
                             .bind(runner)
                             .invoke(no, posArg, rotArg, authArg, onBeforeArg, 0);
-                    }
                 } catch (_) {}
             }
         } catch (e) {
