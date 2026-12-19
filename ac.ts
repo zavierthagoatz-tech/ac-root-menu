@@ -13191,7 +13191,7 @@ new ButtonInfo({
                 try {
                     const runner = spawnedMachine.method("get_Runner").invoke();
                     if (runner && !runner.isNull()) {
-                        runner.method("Despawn").invoke(spawnedMachine);
+                        runner.method("Despawn", 1).invoke(spawnedMachine);
                     } else {
                         const go = spawnedMachine.method("get_gameObject").invoke();
                         if (go && !go.isNull()) Destroy(go);
