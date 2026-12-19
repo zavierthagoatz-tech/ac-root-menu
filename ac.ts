@@ -3624,13 +3624,13 @@ function kickAllPlayersGhostCycle() {
 
 function getLocalPlayer() {
     try {
-        const PlayerController = AssemblyCSharp.class("AnimalCompany.PlayerController");
         const player = szPCInstance();
         
         if (player && !player.isNull()) {
             const playerView = player.method("get_playerView").invoke();
-            if (!playerView.isNull()) {
-                return playerView.field("_cameraTransform").value;
+            if (playerView && !playerView.isNull()) {
+                // camera transform field name is not guaranteed: probe the common spellings
+                return szObjAny(playerView, ["_cameraTransform", "cameraTransform", "CameraTransform"]);
             }
         }
     } catch (e) {
