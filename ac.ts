@@ -16763,7 +16763,12 @@ new ButtonInfo({
                                 if (String(k.name) === "UnityEngine.MonoBehaviour") { isMono = true; break; }
                             }
                         } catch (_) {}
-                        if (isMono || /NetPlayer|Network|Audio|Camera|Recorder|Voice|Photon/.test(cn)) kill.push(c);
+                        if (isMono || /NetPlayer|Network|Audio|Camera|Recorder|Voice|Photon/.test(cn)) {
+                            // disable right away: Destroy only happens at the end of the frame,
+                            // and the copy's scripts must not run even once with no network state
+                            try { c.method("set_enabled").invoke(false); } catch (_) {}
+                            kill.push(c);
+                        }
                     } catch (_) {}
                 }
                 for (const c of kill) { try { Destroy(c); } catch (_) {} }
