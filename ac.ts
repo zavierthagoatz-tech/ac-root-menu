@@ -16115,6 +16115,49 @@ new ButtonInfo({
         try { b.np.field("cache_displayName").value = Il2Cpp.string(b.name); } catch (_) {}
         try { selfRPC(() => b.np.method("RPC_SetPlayerName").invoke(Il2Cpp.string(b.name))); } catch (_) {}
     }
+    // Give ourselves state authority over the bot's NetworkObject, so the transform
+    // writes it does are the authoritative state every client receives (that is what
+    // makes it move for other players, not just locally).
+    function szBotOwn(b: any): void {
+        try {
+            const no = b.netObj;
+            if (!no || no.isNull?.()) return;
+            for (const n of ["RequestStateAuthority", "SetStateAuthority", "AssignStateAuthority"]) {
+                try { no.method(n, 0).invoke(); return; } catch (_) {}
+            }
+        } catch (_) {}
+    }
+    // Dump the real API names so a failing button can be told exactly what to call.
+    function szBotDump(): string {
+        const lines: string[] = [];
+        try {
+            const k = NetPlayer;
+            if (k) {
+                const ms: string[] = [];
+                try { for (const m of k.methods) { const n = String(m.name); if (/^(RPC_|set_|get_)/.test(n)) ms.push(n); } } catch (_) {}
+                lines.push("NetPlayer methods(" + ms.length + "): " + ms.slice(0, 60).join(", "));
+                const fs: string[] = [];
+                try { for (const f of k.fields) fs.push(String(f.name)); } catch (_) {}
+                lines.push("NetPlayer fields: " + fs.slice(0, 40).join(", "));
+            }
+        } catch (e) { lines.push("NetPlayer dump failed: " + e); }
+        try {
+            const run = szRunner();
+            if (run) {
+                const sp: string[] = [];
+                for (const m of szBotSpawnMethods(run)) {
+                    try {
+                        const ps = m.parameters.map((p: any) => String(p.type.name).split(".").pop()).join(",");
+                        sp.push(m.parameterCount + "(" + ps + ")");
+                    } catch (_) {}
+                }
+                lines.push("Spawn overloads: " + (sp.join("  |  ") || "none"));
+            } else lines.push("Spawn overloads: no runner");
+        } catch (e) { lines.push("runner dump failed: " + e); }
+        const txt = lines.join("\n");
+        try { console.log("[sz BotDump]\n" + txt); } catch (_) {}
+        return txt;
+    }
     function szIsBot(p: any): boolean {
         if (!p) return false;
         for (let i = 0; i < SZ.bots.length; i++) {
@@ -16364,9 +16407,10 @@ new ButtonInfo({
                 voiceRec: null, voiceSrc: null, voiceUntil: 0, voiceLoop: false,
             };
             SZ.bots.push(entry);
+            szBotOwn(entry);                  // state authority: other clients receive its moves
             szBotName(entry);
             szBotVoiceInit(entry);
-            szBotCopyFromLocal(entry);                 // it looks like a player on frame one
+            szBotCopyFromLocal(entry);        // looks like a player on frame one
             try { if (szBtn("Bot Voice Loop")) szBotSpeak(entry, null, true); } catch (_) {}
             try { const go = entry.np.method("get_gameObject").invoke(); if (go && !go.isNull?.()) go.method("SetActive").invoke(true); } catch (_) {}
             sendNotification("bot " + bname + " spawned", false);
@@ -17774,6 +17818,7 @@ new ButtonInfo({
         out.push(new ButtonInfo({ buttonText: "Exit Bots", method: () => { currentCategory = 0; currentPage = 0; }, isTogglable: false, toolTip: "Back to main." }));
         out.push(new ButtonInfo({ buttonText: "Spawn Bot", isTogglable: false, method: () => { const b = szBotSpawnFront(""); if (b) szBotGreet(b); else sendNotification("bot spawn failed — check Spawn Status", false); }, toolTip: "Spawns a networked bot player next to you - it says what can I do for you" }));
         out.push(new ButtonInfo({ buttonText: "Bot Status", isTogglable: false, method: () => { const r = szRunner(); const pf = szBotPrefab(); const sm = r ? szBotSpawnMethods(r) : []; sendNotification(SZ.bots.length + " bot(s) | room " + (szInRoom() ? "yes" : "no (" + szRoomDetail + ")") + " runner " + (r ? "ok" : "none") + " prefab " + (pf ? "found" : "none") + " Spawns " + sm.length, false); }, toolTip: "Show bot lookup state: room, runner, prefab, overloads" }));
+        out.push(new ButtonInfo({ buttonText: "Bot Dump (console)", isTogglable: false, method: () => { const t = szBotDump(); sendNotification("bot dump -> console (NetPlayer methods, Spawn overloads)", false); }, toolTip: "Writes the real NetPlayer API and Spawn overloads to the log - send me that if the bot still fails" }));
         out.push(new ButtonInfo({ buttonText: "Bot Join Lobby", isTogglable: true, method: () => {}, enableMethod: () => { SZ.botJoin.armed = true; sendNotification("bot will join the next lobby you join", false); }, disableMethod: () => { SZ.botJoin.armed = false; sendNotification("bot will stay out of new lobbies", false); }, toolTip: "Only when ticked: the bot follows you into the next lobby you join" }));
         out.push(new ButtonInfo({ buttonText: "Bot Add (grip)", isTogglable: true, method: edge(() => { szBotSpawn(szHeadPos(), identityQuaternion); }), toolTip: "Hold grip: spawn a fake networked player at your feet" }));
         out.push(new ButtonInfo({ buttonText: "Bot Ring of 8 (grip)", isTogglable: true, method: edge(() => { const c = szArr(szHeadPos()); let made = 0; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; if (szBotSpawn(szV3(c[0] + Math.cos(a) * 2.5, c[1], c[2] + Math.sin(a) * 2.5))) made++; } sendNotification("bots " + made + "/8", false); }), toolTip: "Hold grip: ring of 8 bots" }));
