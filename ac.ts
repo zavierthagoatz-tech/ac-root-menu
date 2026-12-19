@@ -3601,7 +3601,7 @@ function getLocalPlayer() {
         const PlayerController = AssemblyCSharp.class("AnimalCompany.PlayerController");
         const player = szPCInstance();
         
-        if (!player.isNull()) {
+        if (player && !player.isNull()) {
             const playerView = player.method("get_playerView").invoke();
             if (!playerView.isNull()) {
                 return playerView.field("_cameraTransform").value;
@@ -7675,10 +7675,11 @@ new ButtonInfo({
                 //},
                 method: () => {
                     const player = szPCInstance();
+                    if (!player || player.isNull?.()) return null;
                     const RIGTESTBETA = player.method("get_playerView").invoke()
-                    if(!RIGTESTBETA) return null    
-                    const bodyRootTF = RIGTESTBETA.field("_cameraTransform").value;
-                    if (!bodyRootTF) return null;
+                    if(!RIGTESTBETA || RIGTESTBETA.isNull?.()) return null    
+                    const bodyRootTF = szObjAny(RIGTESTBETA, ["_cameraTransform", "cameraTransform", "CameraTransform"]);
+                    if (!bodyRootTF || bodyRootTF.isNull?.()) return null;
 
                     if (rightGrab) {
                         const gunData = renderGun();
