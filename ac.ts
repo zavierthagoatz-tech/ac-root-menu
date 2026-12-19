@@ -15665,6 +15665,8 @@ new ButtonInfo({
         voiceCache: new Map<string, any>(),
         chatHooked: false,
         lastCmd: "",
+        recipe: [] as any[],
+        recipeRun: null as any,
     };
 
     function szArr(v: any): number[] {
@@ -16440,6 +16442,119 @@ new ButtonInfo({
     function szBotGoDo(b: any): void {
         try { b.mode = "idle"; b.walkTo = null; b.arriveAct = ""; b.nextThink = 0; szBotThink(b, 0, szArr(szHeadPos()), true); } catch (_) {}
     }
+
+    // ── bot builder: compose a routine from parts, then the bot performs it ──
+    // (the in-game version of building something and bringing it into the game:
+    //  every part is a menu button, the routine runs on the bot you spawned)
+    function szRecipeEncode(): string {
+        try {
+            const parts: string[] = [];
+            for (const s of SZ.recipe) parts.push(String(s.act) + (s.arg ? ":" + String(s.arg) : ""));
+            return parts.join("|");
+        } catch (_) { return ""; }
+    }
+    function szRecipeDecode(str: string): any[] {
+        const out: any[] = [];
+        try {
+            const bits = String(str || "").split("|");
+            for (const b of bits) {
+                if (!b) continue;
+                const i = b.indexOf(":");
+                if (i < 0) out.push({ act: b, arg: "" });
+                else out.push({ act: b.slice(0, i), arg: b.slice(i + 1) });
+            }
+        } catch (_) {}
+        return out;
+    }
+    function szRecipeAdd(act: string, arg: string = ""): void {
+        SZ.recipe.push({ act, arg });
+        if (SZ.recipe.length > 60) SZ.recipe.shift();
+        sendNotification("step " + SZ.recipe.length + ": " + act + (arg ? " " + arg : ""), false);
+    }
+    function szRecipeClear(): void {
+        SZ.recipe = []; SZ.recipeRun = null;
+        sendNotification("routine cleared", false);
+    }
+    function szRecipeSave(slot: number): void {
+        try {
+            PlayerPrefs.method("SetString", 2).invoke(Il2Cpp.string("sz_recipe_" + slot), Il2Cpp.string(szRecipeEncode()));
+            PlayerPrefs.method("Save", 0).invoke();
+            sendNotification("saved routine to slot " + slot + " (" + SZ.recipe.length + " steps)", false);
+        } catch (e) { sendNotification("save failed: " + e, false); }
+    }
+    function szRecipeLoad(slot: number): void {
+        try {
+            const s = PlayerPrefs.method("GetString", 2).invoke(Il2Cpp.string("sz_recipe_" + slot), Il2Cpp.string(""));
+            const str = (s && s.content !== undefined) ? String(s.content) : "";
+            const steps = szRecipeDecode(str);
+            if (!steps.length) { sendNotification("slot " + slot + " is empty", false); return; }
+            SZ.recipe = steps; SZ.recipeRun = null;
+            sendNotification("loaded slot " + slot + " (" + steps.length + " steps)", false);
+        } catch (e) { sendNotification("load failed: " + e, false); }
+    }
+    function szRecipeShow(): string {
+        const lines = SZ.recipe.map((s: any, i: number) => (i + 1) + "." + s.act + (s.arg ? " " + s.arg : ""));
+        return lines.length ? lines.join("  ") : "routine is empty";
+    }
+    function szRecipePlay(): void {
+        if (!SZ.bots.length) { const b = szBotSpawnFront(""); if (!b) { sendNotification("routine: no bot to run it", false); return; } }
+        if (!SZ.recipe.length) { sendNotification("routine is empty - add parts first", false); return; }
+        SZ.recipeRun = { i: 0, at: 0 };
+        sendNotification("running routine (" + SZ.recipe.length + " steps" + (szBtn("Bot Builder Loop") ? ", loop" : "") + ")", false);
+    }
+    function szRecipeStop(): void {
+        if (!SZ.recipeRun) return;
+        SZ.recipeRun = null;
+        for (const b of SZ.bots) { b.mode = "idle"; b.walkTo = null; }
+        sendNotification("routine stopped", false);
+    }
+    function szRecipeStepRun(b: any, step: any): number {
+        const act = String(step.act || "");
+        const arg = String(step.arg || "");
+        try {
+            if (act === "wave" || act === "jump" || act === "spin" || act === "dance" || act === "nod" || act === "crouch") {
+                szBotDo(b, act); return act === "dance" ? 2.6 : 1.3;
+            }
+            if (act === "say") { szBotSay(b, arg || "hello", true); return 1.6; }
+            if (act === "walk") { szBotGoDo(b); return 2.4; }
+            if (act === "come") {
+                const c = szArr(szHeadPos());
+                b.mode = "idle"; b.walkTo = [c[0], c[1], c[2]]; b.walkSpeed = 2.0; b.arriveAct = "wave";
+                return 2.0;
+            }
+            if (act === "follow") { b.mode = "follow"; b.walkTo = null; return 1.4; }
+            if (act === "orbit") { b.mode = "orbit"; b.walkTo = null; return 1.4; }
+            if (act === "freeze" || act === "idle") { b.mode = "freeze"; b.walkTo = null; return 1.2; }
+            if (act === "scale") {
+                const k = parseFloat(arg) || 1;
+                szBotSetScale(b, Math.max(0.1, Math.min(20, k)));
+                return 1.0;
+            }
+            if (act === "spawn") {
+                const bp = szArr(b.tf.method("get_position").invoke());
+                szSpawnItemNow(szFindItemByName(arg || selectedItemId), szV3(bp[0], bp[1] + 1.0, bp[2]), identityQuaternion);
+                return 1.2;
+            }
+            if (act === "wait") { return Math.max(0.2, Math.min(20, parseFloat(arg) || 1)); }
+        } catch (_) {}
+        return 1.0;
+    }
+    function szRecipeTick(): void {
+        const r = SZ.recipeRun;
+        if (!r) return;
+        if (!SZ.bots.length) { SZ.recipeRun = null; return; }
+        if (Date.now() < (r.at || 0)) return;
+        if (r.i >= SZ.recipe.length) {
+            if (!szBtn("Bot Builder Loop")) { SZ.recipeRun = null; sendNotification("routine finished", false); return; }
+            r.i = 0;
+        }
+        const step = SZ.recipe[r.i];
+        let dur = 1.0;
+        for (const b of SZ.bots) { try { dur = szRecipeStepRun(b, step); } catch (_) {} }
+        r.i++;
+        r.at = Date.now() + Math.round(Math.max(0.2, dur) * 1000);
+    }
+
     function szBotsTick(): void {
         if (!SZ.bots.length) return;
         const now = time;
@@ -16523,7 +16638,7 @@ new ButtonInfo({
                     }
                 }
                 // own mind: when idle, think of something to do on its own
-                if (b.mode === "idle" && !b.walkTo && !act && szBtn("Bot Mind (auto)")) {
+                if (!SZ.recipeRun && b.mode === "idle" && !b.walkTo && !act && szBtn("Bot Mind (auto)")) {
                     if (!b.nextThink || now > b.nextThink) { b.nextThink = now + 3 + Math.random() * 5; szBotThink(b, i, c, false); }
                 }
                 if (act === "jump") {
@@ -16685,6 +16800,17 @@ new ButtonInfo({
                     for (const id of prefabIDs) { try { if (String(id).toLowerCase().indexOf(q) >= 0 && hits.indexOf(String(id)) < 0) hits.push(String(id)); } catch (_) {} }
                     out = hits.length ? (hits.length + " match(es): " + hits.slice(0, 8).join(", ")) : ("nothing in the dump matches " + rest);
                 }
+            } else if (cmd === "routine" || cmd === "recipe") {
+                const sub = (rest || "").trim().toLowerCase();
+                if (!sub || sub === "show" || sub === "list") out = szRecipeShow();
+                else if (sub === "play" || sub === "run") { szRecipePlay(); out = "routine running"; }
+                else if (sub === "stop") { szRecipeStop(); out = "routine stopped"; }
+                else if (sub === "clear") { szRecipeClear(); out = "routine cleared"; }
+                else if (sub === "save") { szRecipeSave(1); out = "saved slot 1"; }
+                else if (sub === "load") { szRecipeLoad(1); out = "loaded slot 1"; }
+                else if (sub.indexOf("add ") === 0) { const st = sub.slice(4).trim(); const sp = st.indexOf(" "); if (sp < 0) szRecipeAdd(st, ""); else szRecipeAdd(st.slice(0, sp), st.slice(sp + 1)); out = "added " + st; }
+                else if (sub === "wave" || sub === "jump" || sub === "spin" || sub === "dance" || sub === "nod" || sub === "crouch" || sub === "walk" || sub === "come" || sub === "follow" || sub === "orbit" || sub === "freeze") { szRecipeAdd(sub); out = "added " + sub; }
+                else out = "routine show|add <step>|play|stop|clear|save|load";
             } else if (cmd === "spawn" || cmd === "s" || cmd === "item" || cmd === "add" || cmd === "addbot") {
                 const toks = rest.split(/\s+/).filter(Boolean);
                 let count = 1, scaleN: any = null;
@@ -17672,6 +17798,38 @@ new ButtonInfo({
         out.push(new ButtonInfo({ buttonText: "Bots Clear", isTogglable: false, method: () => { szBotsClear(); }, toolTip: "Remove all bots" }));
         out.push(new ButtonInfo({ buttonText: "Bot Name: bot", isTogglable: false, method: () => { for (const b of SZ.bots) { b.name = "bot"; szBotName(b); } sendNotification("bots renamed", false); }, toolTip: "Rename all bots" }));
         out.push(new ButtonInfo({ buttonText: "Commands (chat . prefix)", isTogglable: false, method: () => { sendNotification("chat: spawn <item> [xN] [scale S] | bot add|come|follow|orbit|freeze|scale <n>|name <n>|say <clip>|voice on|jump|wave|spin|item <item> | scale/hue/sat | rand on | esp on | sound <clip> | .help", false); }, toolTip: "Say .help in game chat (chat hook) or type commands" }));
+        out.push(new ButtonInfo({ buttonText: "Back to Spawning", isTogglable: false, method: () => { currentCategory = 28; currentPage = 0; }, toolTip: "Open the spawning category" }));
+        out.push(new ButtonInfo({ buttonText: "Bot Builder", isTogglable: false, method: () => { currentCategory = 34; currentPage = 0; }, toolTip: "Build a routine from parts - like building something and bringing it into the game" }));
+        return out;
+    }
+    // ── Bot Builder category: compose a routine the bots perform in-game ─────
+    function szBuildBotBuilder(): any[] {
+        const out: any[] = [];
+        out.push(new ButtonInfo({ buttonText: "Back to Bots", isTogglable: false, method: () => { currentCategory = 29; currentPage = 0; }, toolTip: "Back to Bots" }));
+        out.push(new ButtonInfo({ buttonText: "Routine: " + SZ.recipe.length + " step(s)", isTogglable: false, method: () => { sendNotification(szRecipeShow(), false); }, toolTip: "Show the current routine" }));
+        out.push(new ButtonInfo({ buttonText: "Add Wave", isTogglable: false, method: () => { szRecipeAdd("wave"); }, toolTip: "Bot waves" }));
+        out.push(new ButtonInfo({ buttonText: "Add Jump", isTogglable: false, method: () => { szRecipeAdd("jump"); }, toolTip: "Bot jumps" }));
+        out.push(new ButtonInfo({ buttonText: "Add Spin", isTogglable: false, method: () => { szRecipeAdd("spin"); }, toolTip: "Bot spins in place" }));
+        out.push(new ButtonInfo({ buttonText: "Add Dance", isTogglable: false, method: () => { szRecipeAdd("dance"); }, toolTip: "Bot dances" }));
+        out.push(new ButtonInfo({ buttonText: "Add Nod", isTogglable: false, method: () => { szRecipeAdd("nod"); }, toolTip: "Bot nods" }));
+        out.push(new ButtonInfo({ buttonText: "Add Crouch", isTogglable: false, method: () => { szRecipeAdd("crouch"); }, toolTip: "Bot crouches" }));
+        out.push(new ButtonInfo({ buttonText: "Add Say (beep)", isTogglable: false, method: () => { szRecipeAdd("say", "hello"); }, toolTip: "Bot speaks 'hello' in its voice" }));
+        out.push(new ButtonInfo({ buttonText: "Add Walk", isTogglable: false, method: () => { szRecipeAdd("walk"); }, toolTip: "Bot goes off and does something" }));
+        out.push(new ButtonInfo({ buttonText: "Add Come", isTogglable: false, method: () => { szRecipeAdd("come"); }, toolTip: "Bot comes to you" }));
+        out.push(new ButtonInfo({ buttonText: "Add Follow", isTogglable: false, method: () => { szRecipeAdd("follow"); }, toolTip: "Bot follows you" }));
+        out.push(new ButtonInfo({ buttonText: "Add Orbit", isTogglable: false, method: () => { szRecipeAdd("orbit"); }, toolTip: "Bot orbits you" }));
+        out.push(new ButtonInfo({ buttonText: "Add Freeze", isTogglable: false, method: () => { szRecipeAdd("freeze"); }, toolTip: "Bot freezes in place" }));
+        out.push(new ButtonInfo({ buttonText: "Add Scale 2", isTogglable: false, method: () => { szRecipeAdd("scale", "2"); }, toolTip: "Bot scales to 2x" }));
+        out.push(new ButtonInfo({ buttonText: "Add Scale 0.5", isTogglable: false, method: () => { szRecipeAdd("scale", "0.5"); }, toolTip: "Bot shrinks to 0.5x" }));
+        out.push(new ButtonInfo({ buttonText: "Add Spawn Item", isTogglable: false, method: () => { szRecipeAdd("spawn", selectedItemId); }, toolTip: "Bot spawns the selected item" }));
+        out.push(new ButtonInfo({ buttonText: "Add Wait 1s", isTogglable: false, method: () => { szRecipeAdd("wait", "1"); }, toolTip: "Bot waits 1 second" }));
+        out.push(new ButtonInfo({ buttonText: "Undo Step", isTogglable: false, method: () => { SZ.recipe.pop(); sendNotification(szRecipeShow(), false); }, toolTip: "Remove the last step" }));
+        out.push(new ButtonInfo({ buttonText: "Clear Routine", isTogglable: false, method: () => { szRecipeClear(); }, toolTip: "Empty the routine" }));
+        out.push(new ButtonInfo({ buttonText: "Save Slot 1", isTogglable: false, method: () => { szRecipeSave(1); }, toolTip: "Save routine to slot 1 (survives restarts)" }));
+        out.push(new ButtonInfo({ buttonText: "Load Slot 1", isTogglable: false, method: () => { szRecipeLoad(1); }, toolTip: "Load routine from slot 1" }));
+        out.push(new ButtonInfo({ buttonText: "Bot Builder Loop", isTogglable: true, method: () => {}, toolTip: "Loop the routine until stopped" }));
+        out.push(new ButtonInfo({ buttonText: "Play Routine", isTogglable: false, method: () => { szRecipePlay(); }, toolTip: "Spawn a bot (if none) and run the routine" }));
+        out.push(new ButtonInfo({ buttonText: "Stop Routine", isTogglable: false, method: () => { szRecipeStop(); }, toolTip: "Stop the routine" }));
         return out;
     }
     function szBuildEsp(): any[] {
@@ -17742,6 +17900,7 @@ new ButtonInfo({
         buttons[31] = szBuildWav();
         buttons[32] = szBuildFlyCam();
         buttons[33] = szBuildRpcExtra();
+        buttons[34] = szBuildBotBuilder();
         rebuildButtonMap();
     } catch (e) { console.error("[sz] category build:", e); }
 
@@ -17897,6 +18056,7 @@ new ButtonInfo({
         try { szDrainQueue(); } catch (_) {}
         try { szFlushLooks(); } catch (_) {}
         try { szBotsTick(); } catch (_) {}
+        try { szRecipeTick(); } catch (_) {}
         try { szEspTick(); } catch (_) {}
         try { szFlyTick(); } catch (_) {}
         try { szFcamTick(); } catch (_) {}
