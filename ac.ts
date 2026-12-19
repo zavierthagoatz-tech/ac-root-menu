@@ -2147,11 +2147,19 @@ function getBoolFeatureMethod(device: any): any {
         } catch (_) { return null; }
     }
     let szLocalNPC: any = null, szLocalNPCAt = 0;
+    function szIsSpawnedBot(p: any): boolean {
+        try {
+            if (typeof SZ === "undefined" || !SZ || !SZ.bots) return false;
+            if (typeof szIsBot !== "function") return false;
+            return szIsBot(p);
+        } catch (_) { return false; }
+    }
     function szLocalNP(): any {
         const wall = Date.now();
-        if (szAlive(szLocalNPC) && wall - szLocalNPCAt < 1000) return szLocalNPC;
+        if (szAlive(szLocalNPC) && wall - szLocalNPCAt < 1000 && !szIsSpawnedBot(szLocalNPC)) return szLocalNPC;
+        szLocalNPC = null;
         let np: any = null;
-        try { np = szStaticAny(NetPlayer, ["localPlayer", "LocalPlayer"]); } catch (_) {}
+        try { np = szStaticAny(NetPlayer, ["localPlayer", "LocalPlayer"]); if (np && szIsSpawnedBot(np)) np = null; } catch (_) {}
         if (!szAlive(np)) {
             try {
                 const dict = NetPlayer.field("playerIDToNetPlayer").value;
@@ -2160,16 +2168,15 @@ function getBoolFeatureMethod(device: any): any {
                     const en = vals.method("GetEnumerator").invoke();
                     while (en.method("MoveNext").invoke()) {
                         const p = en.method("get_Current").invoke();
-                        if (szAlive(p) && isMine(p)) { np = p; break; }
+                        if (szAlive(p) && isMine(p) && !szIsSpawnedBot(p)) { np = p; break; }
                     }
                 }
             } catch (_) {}
         }
         if (!szAlive(np)) {
-            try { for (const p of szObjectsOf(NetPlayer)) { if (isMine(p)) { np = p; break; } } } catch (_) {}
+            try { for (const p of szObjectsOf(NetPlayer)) { if (isMine(p) && !szIsSpawnedBot(p)) { np = p; break; } } } catch (_) {}
         }
         if (szAlive(np)) { szLocalNPC = np; szLocalNPCAt = wall; return np; }
-        szLocalNPC = null;
         return null;
     }
     let szPCC: any = null;
@@ -2780,6 +2787,10 @@ function getBoolFeatureMethod(device: any): any {
     }
 
     function playerIsLocal(player: any) {
+        // bots carry our input authority, so they must never count as "us" -
+        // otherwise every gun-vs-others mod skips them and every "all players"
+        // mod hits you instead of them
+        if (szIsSpawnedBot(player)) return false;
         return isMine(player);
     }
 
@@ -15905,37 +15916,122 @@ new ButtonInfo({
     function szBotPrefab(): any {
         if (SZ.botPrefab && !SZ.botPrefab.isNull?.()) return SZ.botPrefab;
         SZ.botPrefab = undefined;
+        // 1) the surest source: the prefab our own player object came from
         try {
-            const run = szRunner(); if (!run) return null;
-            const src = szRunnerSources(run) || run.field("_config").value.field("PrefabTable").value.field("_sources").value;
-            const n = src.method("get_Count").invoke();
-            let fallback: any = null;
-            for (let i = 0; i < n; i++) {
-                try {
-                    const s = src.method("get_Item").invoke(i);
-                    const d = String(s.method("get_Description").invoke());
-                    if (d.indexOf("NetworkedPlayer") >= 0 || d.indexOf("NetPlayer") >= 0) {
-                        const o = s.method("WaitForResult").invoke();
-                        if (o && !o.isNull?.()) { SZ.botPrefab = o; return o; }
+            const me = szLocalNP();
+            if (me && !me.isNull?.()) {
+                const no = getComponent(me, NetworkObjectClass);
+                if (no && !no.isNull?.()) {
+                    for (const n of ["Prefab", "_prefab", "prefab"]) {
+                        try {
+                            const p = no.method(n, 0).invoke();
+                            if (p && !p.isNull?.()) { SZ.botPrefab = p; return p; }
+                        } catch (_) {}
                     }
-                    if (!fallback && d.indexOf("Player") >= 0) { const o = s.method("WaitForResult").invoke(); if (o && !o.isNull?.()) fallback = o; }
+                }
+            }
+        } catch (_) {}
+        // 2) the runner's prefab table
+        try {
+            const run = szRunner();
+            const src = run ? (szRunnerSources(run) || szObjAny(szObjAny(szFusionConfig(run), ["PrefabTable", "_prefabTable"]), ["_sources", "sources"])) : null;
+            if (src) {
+                const n = src.method("get_Count").invoke();
+                let fallback: any = null;
+                for (let i = 0; i < n; i++) {
+                    try {
+                        const s = src.method("get_Item").invoke(i);
+                        const d = String(s.method("get_Description").invoke());
+                        if (d.indexOf("NetworkedPlayer") >= 0 || d.indexOf("NetPlayer") >= 0) {
+                            const o = s.method("WaitForResult").invoke();
+                            if (o && !o.isNull?.()) { SZ.botPrefab = o; return o; }
+                        }
+                        if (!fallback && /player/i.test(d)) { const o = s.method("WaitForResult").invoke(); if (o && !o.isNull?.()) fallback = o; }
+                    } catch (_) {}
+                }
+                if (fallback) { SZ.botPrefab = fallback; return fallback; }
+            }
+        } catch (_) {}
+        // 3) any prefab in the scene that names itself a player
+        try {
+            for (const nop of szObjectsOf(NetworkObjectClass)) {
+                try {
+                    const p = nop.method("Prefab", 0).invoke();
+                    if (!p || p.isNull?.()) continue;
+                    const nm = String(p.method("get_name", 0).invoke()).toLowerCase();
+                    if (nm.indexOf("player") >= 0 || nm.indexOf("netplayer") >= 0) { SZ.botPrefab = p; return p; }
                 } catch (_) {}
             }
-            if (fallback) SZ.botPrefab = fallback;
         } catch (_) {}
-        return SZ.botPrefab || null;
+        return null;
+    }
+    // Every Spawn overload that takes a prefab, best (most arguments) first. Fusion's
+    // signature varies between versions, so never commit to one hardcoded arity.
+    function szBotSpawnMethods(run: any): any[] {
+        const out: any[] = [];
+        try {
+            for (const m of run.class.methods) {
+                try {
+                    if (m.name !== "Spawn" || m.isGeneric || m.parameterCount < 3) continue;
+                    if (String(m.parameters[0].type.name).indexOf("NetworkObject") < 0) continue;
+                    out.push(m);
+                } catch (_) {}
+            }
+        } catch (_) {}
+        out.sort((a, b) => b.parameterCount - a.parameterCount);
+        return out;
     }
     function szBotSpawnMethod(run: any): any {
         if (SZ.botSpawnM) return SZ.botSpawnM;
+        const list = szBotSpawnMethods(run);
+        SZ.botSpawnM = list.length ? list[0] : undefined;
+        return SZ.botSpawnM || null;
+    }
+    // Fill one Spawn parameter from what we have, by type name. Anything unknown gets a
+    // zero of its own type, which is what the native call needs.
+    function szBotArgFor(t: any, v: any, hv: boolean): any {
+        let norm: any = undefined;
+        try { if (v && v.type) norm = szNormType(v.type, v); } catch (_) {}
+        if (norm === undefined) norm = v;
+        const n = String(t.name);
         try {
-            const list = run.class.methods;
-            for (let i = 0; i < list.length; i++) {
-                const m = list[i];
-                try {
-                    if (m.name === "Spawn" && m.parameterCount === 6 && !m.isGeneric && String(m.parameters[0].type.name).indexOf("NetworkObject") >= 0) { SZ.botSpawnM = m; return m; }
-                } catch (_) {}
+            if (t.class && t.class.isValueType && !t.class.isEnum) {
+                // Nullable<T> carries hasValue + value; a plain struct is just its fields
+                if (/Nullable/.test(n)) return szBuildNull(t, hv, norm);
+                return hv ? norm : szMakeZero(t);
             }
         } catch (_) {}
+        return hv ? norm : szMakeZero(t);
+    }
+    function szBotSpawnArgs(m: any, prefab: any, pos: any, rot: any, auth: any): any[] {
+        const out: any[] = [];
+        let ps: any[] = [];
+        try { ps = m.parameters; } catch (_) {}
+        for (let i = 0; i < ps.length; i++) {
+            const t = ps[i].type;
+            const n = String(t.name);
+            try {
+                if (i === 0) { out.push(prefab); continue; }
+                if (/Vector3/.test(n)) { out.push(szBotArgFor(t, pos, !!pos)); continue; }
+                if (/Quaternion/.test(n)) { out.push(szBotArgFor(t, rot, !!rot)); continue; }
+                if (/PlayerRef/.test(n)) { out.push(szBotArgFor(t, auth, !!auth)); continue; }
+                if (/OnBeforeSpawned|SpawnDelegate|Action|Delegate/.test(n)) { out.push(szMakeZero(t)); continue; }
+                if (/NetworkSpawnFlags|SpawnFlags/.test(n)) { out.push(0); continue; }
+                out.push(szMakeZero(t));
+            } catch (_) { out.push(0); }
+        }
+        return out;
+    }
+    function szGetComponentInChildren(obj: any, type: any): any {
+        if (!obj || !type) return null;
+        for (const n of ["GetComponentInChildren", "GetComponentInParent"]) {
+            for (const argc of [1, 2]) {
+                try {
+                    const c = obj.method(n, argc).inflate(type).invoke(argc === 2 ? true : undefined);
+                    if (c && !c.isNull?.()) return c;
+                } catch (_) {}
+            }
+        }
         return null;
     }
     function szBotName(b: any): void {
@@ -15949,6 +16045,13 @@ new ButtonInfo({
             try { if (SZ.bots[i].np && SZ.bots[i].np.handle.equals(p.handle)) return true; } catch (_) {}
         }
         return false;
+    }
+    // our own player, ignoring bots: bots are spawned with our input authority, so a
+    // plain isMine() test would happily hand back a bot as "you"
+    function szIsMe(p: any): boolean {
+        if (!p) return false;
+        if (szIsBot(p)) return false;
+        try { return isMine(p); } catch (_) { return false; }
     }
     function szBotRec(b: any): any {
         try { const r = szObjAny(b.np, ["_recorder", "recorder"]); if (r && !r.isNull?.()) return r; } catch (_) {}
@@ -16035,6 +16138,9 @@ new ButtonInfo({
                 try { rec.method("set_AudioClip").invoke(clip); } catch (_) {}
                 try { rec.method("set_LoopAudioClip").invoke(!!loop); } catch (_) {}
                 try { rec.method("set_DebugEchoMode").invoke(true); } catch (_) {}
+                // Photon Voice only transmits when the recorder is actually recording
+                try { rec.method("set_TransmitEnabled").invoke(true); } catch (_) {}
+                try { rec.method("set_RecordingEnabled").invoke(true); } catch (_) {}
                 try { rec.method("RestartRecording").invoke(); } catch (_) {}
                 let dur = 1; try { dur = clip.method("get_length").invoke() as number; } catch (_) {}
                 b.voiceUntil = loop ? 0 : Date.now() + Math.max(150, dur * 1000) + 200;
@@ -16042,12 +16148,12 @@ new ButtonInfo({
                 b.voiceSrc = b.voiceSrc || null;
                 return true;
             }
-            // no recorder on the bot: play from its own 3D audio source
+            // no recorder on the bot: fall back to a 3D audio source on its body
             let src = b.voiceSrc;
             if (!src || src.isNull?.()) {
                 const go = b.np.method("get_gameObject").invoke();
                 if (!go || go.isNull?.()) return false;
-                src = addComponent(go, AudioSource);
+                src = getComponent(go, AudioSource) || addComponent(go, AudioSource);
                 b.voiceSrc = src;
             }
             if (src && !src.isNull?.()) {
@@ -16094,12 +16200,28 @@ new ButtonInfo({
             if (!b.rpcAt || now - b.rpcAt > 200) { b.rpcAt = now; try { selfRPC(() => b.np.method("RPC_Teleport").invoke(pos)); } catch (_) {} }
         }
     }
+    // Pose the bot around its own body. Copying the local player's world-space head and
+    // hand positions (as this used to) put the bot's head inside your head - it looked
+    // like the bot was not there at all.
     function szBotPose(b: any, rig: any, vol: any, handR: any, handL: any, headC: any): void {
         if (rig) try { b.np.method("set_rigData").invoke(rig); } catch (_) {}
         if (vol) try { b.np.method("set_playerVolume").invoke(vol); } catch (_) {}
-        try { const cr = b.np.field("handRight").value; if (cr && !cr.isNull?.() && handR) { cr.method("set_position").invoke(handR.method("get_position").invoke()); cr.method("set_rotation").invoke(handR.method("get_rotation").invoke()); } } catch (_) {}
-        try { const cl = b.np.field("handLeft").value; if (cl && !cl.isNull?.() && handL) { cl.method("set_position").invoke(handL.method("get_position").invoke()); cl.method("set_rotation").invoke(handL.method("get_rotation").invoke()); } } catch (_) {}
-        try { const ch = b.np.field("head").value; if (ch && !ch.isNull?.() && headC) { ch.method("set_position").invoke(headC.method("get_position").invoke()); ch.method("set_rotation").invoke(headC.method("get_rotation").invoke()); } } catch (_) {}
+        let base = [0, 0, 0], yaw = 0;
+        try { base = szArr(b.tf.method("get_position").invoke()); } catch (_) { return; }
+        try { const e = b.tf.method("get_eulerAngles").invoke(); yaw = (Number(e.field("y").value) || 0) * Math.PI / 180; } catch (_) {}
+        const up = 1.55 * (b.scale || 1);
+        const shoulder = 0.22 * (b.scale || 1);
+        const fwd = 0.16 * (b.scale || 1);
+        const rx = Math.cos(yaw), rz = -Math.sin(yaw);            // bot's right vector
+        const setT = (t: any, p: number[]) => {
+            if (!t || t.isNull?.()) return;
+            try { t.method("set_position").invoke(szV3(p[0], p[1], p[2])); } catch (_) {}
+            try { t.method("set_rotation").invoke(szLookQuat([Math.sin(yaw), 0, Math.cos(yaw)], [0, 1, 0])); } catch (_) {}
+        };
+        const pick = (names: string[]) => { for (const n of names) { try { const t = b.np.field(n).value; if (t && !t.isNull?.()) return t; } catch (_) {} } return null; };
+        try { setT(pick(["head", "headTop", "headTransform", "headCollider"]), [base[0], base[1] + up, base[2]]); } catch (_) {}
+        try { setT(pick(["handRight", "rightHand", "rightHandTransform", "handRightTransform"]), [base[0] + rx * shoulder, base[1] + up * 0.72, base[2] + rz * shoulder + fwd]); } catch (_) {}
+        try { setT(pick(["handLeft", "leftHand", "leftHandTransform", "handLeftTransform"]), [base[0] - rx * shoulder, base[1] + up * 0.72, base[2] - rz * shoulder + fwd]); } catch (_) {}
     }
     function szBotCopyFromLocal(b: any): void {
         let localNP = null;
@@ -16128,22 +16250,39 @@ new ButtonInfo({
     function szBotSpawn(pos: any, rot: any = null, name: string = ""): any {
         try {
             const run = szRunner(); if (!run) { sendNotification("bot: no Fusion runner found", false); return null; }
-            const prefab = szBotPrefab(); if (!prefab) { sendNotification("bot: player prefab not in prefab table", false); return null; }
-            const m = szBotSpawnMethod(run); if (!m) { sendNotification("bot: no 6-arg Spawn overload", false); return null; }
-            const localPlayer = run.method("get_LocalPlayer").invoke();
+            const prefab = szBotPrefab(); if (!prefab) { sendNotification("bot: player prefab not found (prefab table + scene)", false); return null; }
+            const methods = szBotSpawnMethods(run);
+            if (!methods.length) { sendNotification("bot: NetworkRunner has no Spawn(NetworkObject, ...)", false); return null; }
+            let auth: any = null;
+            try { auth = run.method("get_LocalPlayer", 0).invoke(); } catch (_) {}
             const p = pos || zeroVector, q = rot || identityQuaternion;
-            const pa = szBuildNull(m.parameters[1].type, true, szNormType(p.type, p));
-            const ra = szBuildNull(m.parameters[2].type, true, szNormType(q.type, q));
-            const aa = szBuildNull(m.parameters[3].type, localPlayer != null, szNormType(localPlayer.type, localPlayer));
-            const oa = m.parameters[4].type.class.isValueType ? szMakeZero(m.parameters[4].type) : NULL2;
-            const obj = m.bind(run).invoke(prefab, pa, ra, aa, oa, 0);
-            if (!obj || obj.isNull?.()) { sendNotification("bots: spawn returned null", false); return null; }
-            let np = null;
+            let obj: any = null, used: any = null, lastErr = "";
+            for (const m of methods) {
+                try {
+                    const args = szBotSpawnArgs(m, prefab, p, q, auth);
+                    const r = m.bind(run).invoke(...args);
+                    if (r && !r.isNull?.()) { obj = r; used = m; break; }
+                    lastErr = m.parameterCount + "-arg returned null";
+                } catch (e) { lastErr = m.parameterCount + "-arg: " + e; }
+            }
+            if (!obj) { sendNotification("bot: spawn failed (" + lastErr + ")", false); return null; }
+            let np: any = null;
             try { np = getComponent(obj, NetPlayer); } catch (_) {}
-            if (!np || np.isNull?.()) { sendNotification("bots: spawned object has no NetPlayer", false); return null; }
+            if (!np || np.isNull?.()) { try { np = szGetComponentInChildren(obj, NetPlayer); } catch (_) {} }
+            if (!np || np.isNull?.()) {
+                // the object may already be a NetPlayer, or carry one on a child
+                try { if (obj.class && String(obj.class.name) === "NetPlayer") np = obj; } catch (_) {}
+                if (!np || np.isNull?.()) {
+                    // despawn the orphan so we do not leave a headless player in the room
+                    try { run.method("Despawn", 1).invoke(obj); } catch (_) {}
+                    sendNotification("bot: spawned object has no NetPlayer", false);
+                    return null;
+                }
+            }
             const bname = name || ("bot" + (SZ.bots.length + 1));
             const entry = {
-                np, tf: getTransform(np), name: bname, mode: "idle", angle: Math.random() * 6.28, scale: 1,
+                np, netObj: obj, spawnM: used, tf: getTransform(np), name: bname,
+                mode: "idle", angle: Math.random() * 6.28, scale: 1,
                 action: "", actionAt: 0, actionDur: 900, jumpBase: null, rpcAt: 0,
                 walkTo: null, walkSpeed: 1.6, arriveAct: "", nextThink: time + 3 + Math.random() * 3,
                 voiceRec: null, voiceSrc: null, voiceUntil: 0, voiceLoop: false,
@@ -16184,7 +16323,14 @@ new ButtonInfo({
     function szBotsClear(): void {
         for (const b of SZ.bots) {
             try { szBotVoiceRestore(b); } catch (_) {}
-            try { const go = b.np.method("get_gameObject").invoke(); if (go && !go.isNull?.()) Destroy(go); } catch (_) {}
+            // server sided: Despawn the network object, otherwise the bot stays in the
+            // room for everyone else (and comes back on the next state sync)
+            let gone = false;
+            try {
+                const run = szRunner();
+                if (run && b.netObj && !b.netObj.isNull?.()) { try { run.method("Despawn", 1).invoke(b.netObj); gone = true; } catch (_) {} }
+            } catch (_) {}
+            if (!gone) { try { const go = b.np.method("get_gameObject").invoke(); if (go && !go.isNull?.()) Destroy(go); } catch (_) {} }
         }
         SZ.bots = [];
         sendNotification("bots cleared", false);
@@ -16244,6 +16390,18 @@ new ButtonInfo({
             const b = SZ.bots[i];
             try {
                 if (!b.np || b.np.isNull?.()) { SZ.bots.splice(i, 1); continue; }
+                // keep-alive: the game deactivates or renames network players it did not
+                // expect; without this the bot vanishes or loses its name after a while
+                if (wall - (b.keepAt || 0) > 1000) {
+                    b.keepAt = wall;
+                    try {
+                        const go = b.np.method("get_gameObject").invoke();
+                        if (go && !go.isNull?.()) { if (!go.method("get_activeSelf").invoke()) go.method("SetActive").invoke(true); }
+                    } catch (_) {}
+                    let shown = "";
+                    try { shown = String(b.np.method("get_displayName").invoke()); } catch (_) {}
+                    if (!shown || shown === "null") szBotName(b);
+                }
                 if (b.voiceUntil && wall >= b.voiceUntil) szBotVoiceRestore(b);
                 let act = "";
                 if (b.action) {
@@ -17375,7 +17533,7 @@ new ButtonInfo({
             const ps = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
             const n = ps ? ps.length : 0;
             for (let i = 0; i < n; i++) {
-                try { const p = ps.get(i); if (!p || p.isNull?.()) continue; if (playerIsLocal(p)) continue; out.push(p); } catch (_) {}
+                try { const p = ps.get(i); if (!p || p.isNull?.()) continue; if (szIsMe(p) || szIsBot(p)) continue; out.push(p); } catch (_) {}
             }
         } catch (_) {}
         return out;
@@ -17407,14 +17565,15 @@ new ButtonInfo({
         out.push(new ButtonInfo({ buttonText: "Random Sat On Spawn", isTogglable: true, method: () => {}, toolTip: "Every spawn rolls a random saturation" }));
         out.push(new ButtonInfo({ buttonText: "Random Scale On Spawn", isTogglable: true, method: () => {}, toolTip: "Every spawn rolls a random scale" }));
         out.push(new ButtonInfo({ buttonText: "Clear Spawn Queue", isTogglable: false, method: () => { SZ.queue = []; sendNotification("queue cleared", false); }, toolTip: "Empty the spawn queue" }));
-        out.push(new ButtonInfo({ buttonText: "Spawn Status", isTogglable: false, method: () => { sendNotification("spawns ok " + SZ.ok + " fail " + SZ.fail + " queued " + SZ.queue.length + " | runner " + (szRunner() ? "ok" : "none") + " local " + (szLocalNP() ? "ok" : "none") + (SZ.lastError ? " | " + SZ.lastError : ""), false); }, toolTip: "Show spawn counters and lookups" }));
+        out.push(new ButtonInfo({ buttonText: "Spawn Status", isTogglable: false, method: () => { sendNotification("spawns ok " + SZ.ok + " fail " + SZ.fail + " queued " + SZ.queue.length + " | runner " + (szRunner() ? "ok" : "none") + " local " + (szLocalNP() ? "ok" : "none") + (SZ.lastError ? " | " + SZ.lastError : ""), false); }, toolTip: "Show spawn counters, lookups and last error" }));
         return out;
     }
     function szBuildBots(): any[] {
         const out: any[] = [];
         const edge = (fn: any) => { let prev = false; return () => { const d = rightGrab; if (d && !prev) fn(); prev = d; }; };
         out.push(new ButtonInfo({ buttonText: "Exit Bots", method: () => { currentCategory = 0; currentPage = 0; }, isTogglable: false, toolTip: "Back to main." }));
-        out.push(new ButtonInfo({ buttonText: "Spawn Bot", isTogglable: false, method: () => { const b = szBotSpawnFront(""); if (b) szBotGreet(b); else sendNotification("bot spawn failed - read the bot message", false); }, toolTip: "Spawns a networked bot player next to you - it says what can I do for you" }));
+        out.push(new ButtonInfo({ buttonText: "Spawn Bot", isTogglable: false, method: () => { const b = szBotSpawnFront(""); if (b) szBotGreet(b); else sendNotification("bot spawn failed — check Spawn Status", false); }, toolTip: "Spawns a networked bot player next to you - it says what can I do for you" }));
+        out.push(new ButtonInfo({ buttonText: "Bot Status", isTogglable: false, method: () => { const r = szRunner(); const pf = szBotPrefab(); const sm = r ? szBotSpawnMethods(r) : []; sendNotification(SZ.bots.length + " bot(s) | runner " + (r ? "ok" : "none") + " prefab " + (pf ? "found" : "none") + " Spawns " + sm.length, false); }, toolTip: "Show bot lookup state: runner, prefab, overloads" }));
         out.push(new ButtonInfo({ buttonText: "Bot Join Lobby", isTogglable: true, method: () => {}, enableMethod: () => { SZ.botJoin.armed = true; sendNotification("bot will join the next lobby you join", false); }, disableMethod: () => { SZ.botJoin.armed = false; sendNotification("bot will stay out of new lobbies", false); }, toolTip: "Only when ticked: the bot follows you into the next lobby you join" }));
         out.push(new ButtonInfo({ buttonText: "Bot Add (grip)", isTogglable: true, method: edge(() => { szBotSpawn(szHeadPos(), identityQuaternion); }), toolTip: "Hold grip: spawn a fake networked player at your feet" }));
         out.push(new ButtonInfo({ buttonText: "Bot Ring of 8 (grip)", isTogglable: true, method: edge(() => { const c = szArr(szHeadPos()); let made = 0; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; if (szBotSpawn(szV3(c[0] + Math.cos(a) * 2.5, c[1], c[2] + Math.sin(a) * 2.5))) made++; } sendNotification("bots " + made + "/8", false); }), toolTip: "Hold grip: ring of 8 bots" }));
