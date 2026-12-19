@@ -441,9 +441,11 @@ let previousInvisKey = false;
 let previousRagdollKey = false;
 let previousSoundKey = false;
 let previousNoclipKey = false;
+let previousNoclipV2Key = false;
 let perviousTeleportKey = false;
 let perviousShootKey = false;
 let perviousSpawnKey = false;
+let perviousSpawnKeyHead = false;
 let previoussaaakey = false;
 let previousASCIIkey = false;
 
@@ -6580,7 +6582,7 @@ new ButtonInfo({
             new ButtonInfo({
                 buttonText: "Noclip V2",
                 method: () => {
-                    if (rightTrigger && !previousNoclipKey) {
+                    if (rightTrigger && !previousNoclipV2Key) {
                         //toggleColliders(false);
                         //{ const _gtp = getGTPlayer(); if (_gtp) _gtp.field("<bodyColliderEnabled>k__BackingField").value = false; }
                         { const _gtp = getGTPlayer(); if (_gtp) _gtp.field("<ignoreHeadCollisions>k__BackingField").value = true; }
@@ -6588,7 +6590,7 @@ new ButtonInfo({
                         //{ const _gtp = getGTPlayer(); if (_gtp) _gtp.field("<handSlideFriction>k__BackingField").value = 0; }
                     }
 
-                    if (!rightTrigger && previousNoclipKey) {
+                    if (!rightTrigger && previousNoclipV2Key) {
                         //toggleColliders(true);
                         //{ const _gtp = getGTPlayer(); if (_gtp) _gtp.field("<bodyColliderEnabled>k__BackingField").value = true; }
                         { const _gtp = getGTPlayer(); if (_gtp) _gtp.field("<ignoreHeadCollisions>k__BackingField").value = false; }
@@ -6596,7 +6598,7 @@ new ButtonInfo({
                         //{ const _gtp = getGTPlayer(); if (_gtp) _gtp.field("<handSlideFriction>k__BackingField").value = 1.2000000476837158; }
                     }
 
-                    previousNoclipKey = rightTrigger;
+                    previousNoclipV2Key = rightTrigger;
                 },
                 toolTip: "Lets you clip through objects while holding right trigger."
             }),
@@ -10538,7 +10540,7 @@ new ButtonInfo({
                 }
             
                 // spawn actual prefabs if right trigger pressed
-                if (rightPrimary && !perviousSpawnKey) {
+                if (rightPrimary && !perviousSpawnKeyHead) {
                     for (let i = 0; i < 4; i++) {
                         for (let j = 0; j < 4; j++) {
                             const offset = Vector3.method("op_Addition").invoke(
@@ -10557,7 +10559,7 @@ new ButtonInfo({
                     }
                 }
             
-                perviousSpawnKey = rightPrimary;
+                perviousSpawnKeyHead = rightPrimary;
               },
               isTogglable: true,
               toolTip: "Lets you spawn items in your right hand."
