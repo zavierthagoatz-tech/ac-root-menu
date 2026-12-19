@@ -4702,6 +4702,12 @@ function recenterMenu() {
                 toolTip: "Keeps the menu open without holding a button. Also: tap B/Y twice, hold both primary buttons 0.35s, or raise your left hand to your face."
             }),
             new ButtonInfo({
+                buttonText: "Spawn Bot",
+                method: () => { const b = szBotSpawnFront(""); if (b) szBotGreet(b); else sendNotification("bot spawn failed (not in a room?)", false); },
+                isTogglable: false,
+                toolTip: "Spawns a networked bot player next to you - it says what can I do for you"
+            }),
+            new ButtonInfo({
                 buttonText: "Settings",
                 method: () => { currentCategory = 2; currentPage = 0 },
                 isTogglable: false,
@@ -15198,7 +15204,8 @@ new ButtonInfo({
         espOn: false, espLabels: new Map<string, any>(), espCanvas: null as any, espCanvasT: null as any, espAt: 0, espMax: 200,
         wav: { files: [] as string[], index: 0, cache: new Map<string, any>(), restoreAt: 0, loop: false, status: "", monitor: true, monitorSrc: null as any },
         rpc: { guard: false, installed: false, armed: 0, blocked: 0 },
-        chat: { m: null as any, inst: null as any, argc: 0, strAt: -1, sending: false },
+        chat: { m: null as any, inst: null as any, argc: 0, strAt: -1, sending: false, lastText: "", lastAt: 0 },
+        botJoin: { armed: false, key: "", at: 0 },
         voiceCache: new Map<string, any>(),
         chatHooked: false,
         lastCmd: "",
@@ -15708,9 +15715,10 @@ new ButtonInfo({
         szBotPose(b, rig, vol, handR, handL, headC);
     }
     function szBotDo(b: any, action: string): boolean {
-        if (action !== "jump" && action !== "wave" && action !== "spin") return false;
-        b.action = action; b.actionAt = Date.now();
-        if (action === "jump") { try { b.jumpBase = szArr(b.tf.method("get_position").invoke()); } catch (_) { b.jumpBase = null; } }
+        const durs: any = { jump: 900, wave: 900, spin: 1200, dance: 2400, nod: 1200, crouch: 1500 };
+        if (!(action in durs)) return false;
+        b.action = action; b.actionAt = Date.now(); b.actionDur = durs[action];
+        if (action === "jump" || action === "crouch" || action === "nod") { try { b.jumpBase = szArr(b.tf.method("get_position").invoke()); } catch (_) { b.jumpBase = null; } }
         return true;
     }
     function szBotActionAll(action: string): number {
@@ -15737,16 +15745,36 @@ new ButtonInfo({
             const bname = name || ("bot" + (SZ.bots.length + 1));
             const entry = {
                 np, tf: getTransform(np), name: bname, mode: "idle", angle: Math.random() * 6.28, scale: 1,
-                action: "", actionAt: 0, jumpBase: null, rpcAt: 0,
+                action: "", actionAt: 0, actionDur: 900, jumpBase: null, rpcAt: 0,
+                walkTo: null, walkSpeed: 1.6, arriveAct: "", nextThink: 0,
                 voiceRec: null, voiceSrc: null, voiceUntil: 0, voiceLoop: false,
             };
             SZ.bots.push(entry);
             szBotName(entry);
             szBotVoiceInit(entry);
             szBotCopyFromLocal(entry);                 // it looks like a player on frame one
+            try { const go = entry.np.method("get_gameObject").invoke(); if (go && !go.isNull?.()) go.method("SetActive").invoke(true); } catch (_) {}
             sendNotification("bot " + bname + " spawned", false);
             return entry;
         } catch (e) { sendNotification("bot spawn: " + e, false); return null; }
+    }
+    function szBotSpawnFront(name: string = ""): any {
+        try {
+            const head = getTransform(safeField(getInstance(), "headCollider"));
+            let tp = [0, 0, 0];
+            if (head) {
+                const hp = szArr(head.method("get_position").invoke());
+                const f = szArr(head.method("get_forward").invoke());
+                const fl = szLen([f[0], 0, f[2]]) || 1;
+                tp = [hp[0] + (f[0] / fl) * 1.1, hp[1], hp[2] + (f[2] / fl) * 1.1];
+            }
+            return szBotSpawn(szV3(tp[0], tp[1] + 0.1, tp[2]), identityQuaternion, name);
+        } catch (_) { return szBotSpawn(zeroVector, identityQuaternion, name); }
+    }
+    function szBotGreet(b: any): void {
+        if (!b) return;
+        const lines = ["What can I do for you?", "What do you need?", "Hey — what can I do for you?", "I'm here. What can I do for you?"];
+        szBotSay(b, lines[Math.floor(Math.random() * lines.length)], true);
     }
     function szBotSetScale(b: any, k: number): void {
         b.scale = Math.max(0.1, Math.min(20, k));
@@ -15818,11 +15846,11 @@ new ButtonInfo({
                 if (b.voiceUntil && wall >= b.voiceUntil) szBotVoiceRestore(b);
                 let act = "";
                 if (b.action) {
-                    const lim = b.action === "spin" ? 1200 : 900;
+                    const lim = b.actionDur || 900;
                     if (wall - b.actionAt < lim) act = b.action; else b.action = "";
                 }
-                if (refresh && act !== "wave") szBotPose(b, rig, vol, handR, handL, headC);   // pose like a player
-                if (act === "wave") {
+                if (refresh && act !== "wave" && act !== "dance") szBotPose(b, rig, vol, handR, handL, headC);   // pose like a player
+                if (act === "wave" || act === "dance") {
                     try {
                         const hc = b.np.field("head").value, hr = b.np.field("handRight").value;
                         if (hc && !hc.isNull?.() && hr && !hr.isNull?.()) {
@@ -15867,13 +15895,42 @@ new ButtonInfo({
                 }
                 if (act === "jump") {
                     const jb = b.jumpBase || szArr(b.tf.method("get_position").invoke());
-                    const t = (wall - b.actionAt) / 900;
+                    const t = (wall - b.actionAt) / (b.actionDur || 900);
                     const amp = Math.sin(Math.max(0, Math.min(1, t)) * Math.PI) * 1.2;
                     target = target ? [target[0], target[1] + amp, target[2]] : [jb[0], jb[1] + amp, jb[2]];
                 }
-                if (act === "spin") {
-                    const ang = ((wall - b.actionAt) / 1200) * Math.PI * 2;
+                if (act === "crouch") {
+                    const cb = b.jumpBase || szArr(b.tf.method("get_position").invoke());
+                    target = [cb[0], cb[1] - 0.45, cb[2]];
+                }
+                if (act === "nod") {
+                    const nb = b.jumpBase || szArr(b.tf.method("get_position").invoke());
+                    const t = (wall - b.actionAt) / (b.actionDur || 1200);
+                    target = [nb[0], nb[1] + Math.sin(t * Math.PI * 4) * 0.06, nb[2]];
+                }
+                if (act === "spin" || act === "dance") {
+                    const t = (wall - b.actionAt) / (b.actionDur || 1200);
+                    const ang = act === "dance" ? Math.sin(t * Math.PI * 3) * 1.4 : t * Math.PI * 2;
                     try { b.tf.method("set_rotation").invoke(szLookQuat([Math.sin(ang), 0, Math.cos(ang)], [0, 1, 0])); } catch (_) {}
+                }
+                if (b.mode === "goto" && b.chase) {
+                    const ps = szAllOthers();
+                    let best = null, bestD = 1e9;
+                    for (const p of ps) {
+                        try {
+                            if (String(getPlayerName(p)).toLowerCase().indexOf(String(b.chase).toLowerCase()) < 0) continue;
+                            const pp = szArr(getTransform(p).method("get_position").invoke());
+                            const bp = szArr(b.tf.method("get_position").invoke());
+                            const d = Math.hypot(pp[0] - bp[0], pp[2] - bp[2]);
+                            if (d < bestD) { bestD = d; best = pp; }
+                        } catch (_) {}
+                    }
+                    if (best) {
+                        const wp = szArr(b.tf.method("get_position").invoke());
+                        const dx = best[0] - wp[0], dz = best[2] - wp[2], dl = Math.hypot(dx, dz);
+                        if (dl < 0.9) { b.mode = "idle"; b.chase = ""; if (!b.action) szBotDo(b, "wave"); }
+                        else { const step = Math.min(dl - 0.8, 1.8 * 0.05); target = [wp[0] + (dx / dl) * step, wp[1], wp[2] + (dz / dl) * step]; try { b.tf.method("set_rotation").invoke(szLookQuat([dx / dl, 0, dz / dl], [0, 1, 0])); } catch (_) {} }
+                    } else { b.mode = "idle"; b.chase = ""; }
                 }
                 if (target) szBotMove(b, szV3(target[0], target[1], target[2]), true);
             } catch (_) {}
@@ -15914,7 +15971,8 @@ new ButtonInfo({
                 const cleaned = rawQ.replace(/\b(this|the|a|an|to|at|for|me|my|please|some|item|items|here|feet|hand|in|front|of|new)\b/gi, " ").replace(/\s+/g, " ").trim();
                 if (cmd === "add" || cmd === "addbot" || /^(a\s+)?(bot|fakeplayer|fake player|player bot)$/i.test(rawQ.trim())) {
                     const hp = szArr(szHeadPos());
-                    const b = szBotSpawn(szV3(hp[0], hp[1] + 0.2, hp[2]), identityQuaternion, cleaned || "");
+                    const b = szBotSpawn(szV3(hp[0] + 0.6, hp[1] + 0.2, hp[2]), identityQuaternion, cleaned || "");
+                    if (b) szBotGreet(b);
                     out = b ? "bot " + (cleaned || b.name) + " spawned" : "bot spawn failed";
                 } else {
                     const item = cleaned ? szFindItemByName(cleaned) : selectedItemId;
@@ -15951,14 +16009,24 @@ new ButtonInfo({
                 else if (sub === "delete") sub = "clear";
                 else if (sub === "rename") sub = "name";
                 else if (sub === "talk" || sub === "speak") sub = "say";
-                else if (sub === "give" || sub === "drop") sub = "item";
+                else if (sub === "give" || sub === "drop" || sub === "throw") sub = "item";
                 else if (sub === "new" || sub === "create" || sub === "make") sub = "add";
                 if (sub === "" || sub === "add") {
                     const hp = szArr(szHeadPos());
                     const b = szBotSpawn(szV3(hp[0], hp[1] + 0.2, hp[2]), identityQuaternion, arg);
+                    if (b) szBotGreet(b);
                     out = b ? "bot " + (arg || b.name) + " spawned" : "bot spawn failed";
                 } else if (sub === "clear") { szBotsClear(); out = "bots cleared"; }
-                else if (sub === "follow" || sub === "orbit" || sub === "freeze" || sub === "idle") { for (const b of SZ.bots) b.mode = sub; out = "bots: " + sub; }
+                else if (sub === "follow" || sub === "orbit" || sub === "freeze" || sub === "idle") { for (const b of SZ.bots) { b.mode = sub; b.chase = ""; b.walkTo = null; } out = "bots: " + sub; }
+                else if (sub === "goto" || sub === "got") {
+                    if (!arg) out = "bot goto <player>";
+                    else { for (const b of SZ.bots) { b.mode = "goto"; b.chase = arg; b.walkTo = null; } out = "bots going to " + arg; }
+                }
+                else if (sub === "join") {
+                    const off = /\b(off|stop|stay|leave|no)\b/i.test(arg);
+                    SZ.botJoin.armed = !off;
+                    out = "bot join lobby " + (SZ.botJoin.armed ? "on (follows you into the next lobby)" : "off");
+                }
                 else if (sub === "tp") { out = "tp'd " + szBotTeleportHere() + " bot(s)"; }
                 else if (sub === "scale") {
                     let n = parseFloat(arg);
@@ -15977,8 +16045,8 @@ new ButtonInfo({
                     let n = 0;
                     for (const b of SZ.bots) { if (on) { if (szBotSpeak(b, null, true)) n++; } else szBotVoiceRestore(b); }
                     out = "bot voice " + (on ? "on x" + n : "off");
-                } else if (sub === "jump" || sub === "wave" || sub === "spin" || sub === "dance") {
-                    out = "bots " + sub + " x" + szBotActionAll(sub === "dance" ? "spin" : sub);
+                } else if (sub === "jump" || sub === "wave" || sub === "spin" || sub === "dance" || sub === "nod" || sub === "crouch") {
+                    out = "bots " + sub + " x" + szBotActionAll(sub);
                 } else if (sub === "item") {
                     const q = arg.replace(/\b(this|the|a|an|to|at|for|me|them|my|please|some|here|for|of)\b/gi, " ").replace(/\s+/g, " ").trim();
                     const item = q ? szFindItemByName(q) : selectedItemId;
@@ -15989,8 +16057,19 @@ new ButtonInfo({
                 else out = "bot add|clear|follow|orbit|freeze|idle|tp|scale <n>|name <name>|say <clip>|voice on/off|jump|wave|spin|item <item>|list";
             } else if (cmd === "go" || cmd === "wander" || cmd === "explore") {
                 let n = 0;
-                for (const b of SZ.bots) { szBotGoDo(b); n++; }
-                out = "bots on their way x" + n;
+                if (/\b(here|me|to me|back)\b/i.test(rest)) {
+                    const mp = szArr(szHeadPos());
+                    for (let i = 0; i < SZ.bots.length; i++) {
+                        const b = SZ.bots[i];
+                        const a = (i / Math.max(1, SZ.bots.length)) * Math.PI * 2;
+                        b.mode = "idle"; b.chase = ""; b.walkTo = [mp[0] + Math.cos(a) * 1.1, mp[1], mp[2] + Math.sin(a) * 1.1];
+                        b.walkSpeed = 1.8; b.arriveAct = "wave"; b.nextThink = time + 20; n++;
+                    }
+                    out = "bots coming to you x" + n;
+                } else {
+                    for (const b of SZ.bots) { szBotGoDo(b); n++; }
+                    out = "bots on their way x" + n;
+                }
             } else if (cmd === "fly") {
                 const want = !/\b(off|0|false|no)\b/i.test(rest);
                 if (/stick/i.test(rest)) { szSetBtn("Joystick Fly", want); out = "joystick fly " + (want ? "on" : "off"); }
@@ -16100,7 +16179,16 @@ new ButtonInfo({
         if (t.indexOf("?") >= 0) return szPickReply(SZ_REPLIES.yesno, name);
         return szPickReply(SZ_REPLIES.generic, name);
     }
-    function szChatInput(s: string): void {
+    function szChatSeen(s: string): boolean {
+        const now = Date.now();
+        if (SZ.chat.lastText === s && now - SZ.chat.lastAt < 1500) return true;
+        SZ.chat.lastText = s; SZ.chat.lastAt = now;
+        return false;
+    }
+    function szLooksLikeCommand(t: string): boolean {
+        return /^(bot|bots|clone|clones|fakeplayer|spawn|scale|hue|sat|rand|random|fly|stick|esp|invisible|invis|sound|play|stop|speed|noclip|help|tp|add|give|wave|jump|spin|dance|nod|crouch|come|follow|orbit|freeze|go|wander|explore|drop|throw)\b/i.test(t);
+    }
+    function szChatInput(s: string, fromLocal: boolean = true): void {
         try {
             if (!s) return;
             let t = String(s).trim();
@@ -16112,12 +16200,13 @@ new ButtonInfo({
             t = t.replace(/^(it|him|her|them)\b[\s,]+/i, "bot ");
             t = t.replace(/\s+please$/i, "").trim();
             if (!t) return;
-            const isCmd = prefixed || /^(bot|bots|clone|clones|fakeplayer|spawn|scale|hue|sat|rand|random|fly|stick|esp|invisible|invis|sound|play|stop|speed|noclip|help|tp|add|give|wave|jump|spin|dance|come|follow|orbit|freeze|go|wander|explore)\b/i.test(t);
+            const isCmd = prefixed || szLooksLikeCommand(t);
+            if (!fromLocal && !isCmd) return;          // other players: only real commands, not random chatter
             let b = SZ.bots.length ? SZ.bots[0] : null;
             if (!b) b = szEnsureBot();
             if (isCmd) {
                 let c = t;
-                if (!/^(bot|spawn|scale|hue|sat|rand|random|fly|stick|esp|invisible|invis|sound|play|stop|speed|noclip|help|tp|add|give|wave|jump|spin|dance|come|follow|orbit|freeze|go|wander|explore)\b/i.test(c)) c = "bot " + c;
+                if (!szLooksLikeCommand(c)) c = "bot " + c;
                 szCommand(c);
                 szBotSay(b, szAckFor(t), true);
             } else {
@@ -16127,31 +16216,30 @@ new ButtonInfo({
     }
     function szHookChat(): void {
         try {
-            const classes = AssemblyCSharp.classes;
-            if (!classes) return;
-            for (let ci = 0; ci < classes.length; ci++) {
-                const k = classes[ci];
+            const hookClass = (k: any, ident: string, isSender: boolean) => {
                 try {
-                    if (!/chat/i.test(String(k.name))) continue;
+                    if (!k) return;
                     const ms = k.methods;
                     for (let mi = 0; mi < ms.length; mi++) {
                         const m = ms[mi];
                         try {
                             const mn = String(m.name);
-                            if (m.isStatic || !/send|chat|message|say|talk/i.test(mn)) continue;
+                            if (m.isStatic) continue;
+                            if (!/send|chat|message|say|talk|receive|recv|add|show|display|handle|push|post|broadcast/i.test(mn)) continue;
                             const ps = m.parameters;
                             if (!ps || ps.length < 1) continue;
                             let strAt = -1;
                             for (let pi = 0; pi < ps.length; pi++) if (String(ps[pi].type.name).indexOf("String") >= 0) { strAt = pi; break; }
                             if (strAt < 0) continue;
-                            if (!SZ.chat.m) { SZ.chat.m = m; SZ.chat.argc = ps.length; SZ.chat.strAt = strAt; }
+                            const sender = isSender && /send|say|talk|submit|post/i.test(mn);
+                            if (sender && !SZ.chat.m) { SZ.chat.m = m; SZ.chat.argc = ps.length; SZ.chat.strAt = strAt; }
                             m.implementation = function (...args: any[]) {
                                 try {
                                     if (!SZ.chat.sending) {
-                                        SZ.chat.inst = this;
+                                        if (sender) SZ.chat.inst = this;
                                         const a = args[strAt];
                                         const s = a && a.content !== undefined ? String(a.content) : (typeof a === "string" ? a : "");
-                                        if (s) szChatInput(s);
+                                        if (s && !szChatSeen(s)) szChatInput(s, sender);
                                     }
                                 } catch (_) {}
                                 try { return m.invokeRaw(this, ...args); } catch (_) {}
@@ -16160,7 +16248,21 @@ new ButtonInfo({
                         } catch (_) {}
                     }
                 } catch (_) {}
-            }
+            };
+            const hooked = new Set<any>();
+            try {
+                const classes = AssemblyCSharp.classes;
+                if (classes) {
+                    for (let ci = 0; ci < classes.length; ci++) {
+                        const k = classes[ci];
+                        try {
+                            if (!/chat/i.test(String(k.name))) continue;
+                            hooked.add(k); hookClass(k, String(k.name), true);
+                        } catch (_) {}
+                    }
+                }
+            } catch (_) {}
+            try { if (NetPlayer && !hooked.has(NetPlayer)) hookClass(NetPlayer, "NetPlayer", false); } catch (_) {}
         } catch (_) {}
     }
 
@@ -16683,6 +16785,8 @@ new ButtonInfo({
         const out: any[] = [];
         const edge = (fn: any) => { let prev = false; return () => { const d = rightGrab; if (d && !prev) fn(); prev = d; }; };
         out.push(new ButtonInfo({ buttonText: "Exit Bots", method: () => { currentCategory = 0; currentPage = 0; }, isTogglable: false, toolTip: "Back to main." }));
+        out.push(new ButtonInfo({ buttonText: "Spawn Bot", isTogglable: false, method: () => { const b = szBotSpawnFront(""); if (b) szBotGreet(b); else sendNotification("bot spawn failed (not in a room?)", false); }, toolTip: "Spawns a networked bot player next to you - it says what can I do for you" }));
+        out.push(new ButtonInfo({ buttonText: "Bot Join Lobby", isTogglable: true, method: () => {}, enableMethod: () => { SZ.botJoin.armed = true; sendNotification("bot will join the next lobby you join", false); }, disableMethod: () => { SZ.botJoin.armed = false; sendNotification("bot will stay out of new lobbies", false); }, toolTip: "Only when ticked: the bot follows you into the next lobby you join" }));
         out.push(new ButtonInfo({ buttonText: "Bot Add (grip)", isTogglable: true, method: edge(() => { szBotSpawn(szHeadPos(), identityQuaternion); }), toolTip: "Hold grip: spawn a fake networked player at your feet" }));
         out.push(new ButtonInfo({ buttonText: "Bot Ring of 8 (grip)", isTogglable: true, method: edge(() => { const c = szArr(szHeadPos()); let made = 0; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; if (szBotSpawn(szV3(c[0] + Math.cos(a) * 2.5, c[1], c[2] + Math.sin(a) * 2.5))) made++; } sendNotification("bots " + made + "/8", false); }), toolTip: "Hold grip: ring of 8 bots" }));
         out.push(new ButtonInfo({ buttonText: "Bot Line of 10 (grip)", isTogglable: true, method: edge(() => { const c = szArr(szHeadPos()); let made = 0; for (let i = 0; i < 10; i++) { if (szBotSpawn(szV3(c[0] + (i - 4.5) * 1.2, c[1], c[2]))) made++; } sendNotification("bots " + made + "/10", false); }), toolTip: "Hold grip: line of 10 bots" }));
@@ -16700,6 +16804,9 @@ new ButtonInfo({
         out.push(new ButtonInfo({ buttonText: "Bots Jump", isTogglable: false, method: () => { sendNotification("bots jump x" + szBotActionAll("jump"), false); }, toolTip: "Make the bots jump" }));
         out.push(new ButtonInfo({ buttonText: "Bots Wave", isTogglable: false, method: () => { sendNotification("bots wave x" + szBotActionAll("wave"), false); }, toolTip: "Make the bots wave" }));
         out.push(new ButtonInfo({ buttonText: "Bots Spin", isTogglable: false, method: () => { sendNotification("bots spin x" + szBotActionAll("spin"), false); }, toolTip: "Make the bots spin" }));
+        out.push(new ButtonInfo({ buttonText: "Bots Dance", isTogglable: false, method: () => { sendNotification("bots dance x" + szBotActionAll("dance"), false); }, toolTip: "Make the bots dance" }));
+        out.push(new ButtonInfo({ buttonText: "Bots Nod", isTogglable: false, method: () => { sendNotification("bots nod x" + szBotActionAll("nod"), false); }, toolTip: "Make the bots nod" }));
+        out.push(new ButtonInfo({ buttonText: "Bots Crouch", isTogglable: false, method: () => { sendNotification("bots crouch x" + szBotActionAll("crouch"), false); }, toolTip: "Make the bots crouch" }));
         out.push(new ButtonInfo({ buttonText: "Bots Clear", isTogglable: false, method: () => { szBotsClear(); }, toolTip: "Remove all bots" }));
         out.push(new ButtonInfo({ buttonText: "Bot Name: bot", isTogglable: false, method: () => { for (const b of SZ.bots) { b.name = "bot"; szBotName(b); } sendNotification("bots renamed", false); }, toolTip: "Rename all bots" }));
         out.push(new ButtonInfo({ buttonText: "Commands (chat . prefix)", isTogglable: false, method: () => { sendNotification("chat: spawn <item> [xN] [scale S] | bot add|come|follow|orbit|freeze|scale <n>|name <n>|say <clip>|voice on|jump|wave|spin|item <item> | scale/hue/sat | rand on | esp on | sound <clip> | .help", false); }, toolTip: "Say .help in game chat (chat hook) or type commands" }));
@@ -16859,6 +16966,20 @@ new ButtonInfo({
 
     function szSuiteTick(): void {
         try { szMenuOpenCombo(); } catch (_) {}
+        // bot joins a lobby only when asked (Bot Join Lobby / "bot join"): respawn in the new room
+        try {
+            let key = "";
+            try { const lp = NetPlayer.method("get_localPlayer").invoke(); if (lp && !lp.isNull?.()) key = String(lp.handle); } catch (_) {}
+            if (!key) { try { const r = szRunner(); if (r) key = String(r.handle); } catch (_) {} }
+            if (key && key !== SZ.botJoin.key) {
+                const first = !SZ.botJoin.key;
+                SZ.botJoin.key = key;
+                if (!first && SZ.botJoin.armed) {
+                    SZ.bots = [];
+                    setTimeout(() => { try { const b = szBotSpawnFront(""); if (b) szBotSay(b, "I'm in. What can I do for you?", true); } catch (_) {} }, 1500);
+                }
+            }
+        } catch (_) {}
         try { szDrainQueue(); } catch (_) {}
         try { szFlushLooks(); } catch (_) {}
         try { szBotsTick(); } catch (_) {}
