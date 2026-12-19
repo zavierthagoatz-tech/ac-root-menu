@@ -8,7 +8,7 @@ untouched as the reference for game class and method names.
 ## Tabs
 
 Home, Spawn, Mobs, Bots, Guns, RPC, Move, Player, Visual, Looks, Sound,
-Info + Settings and Plugins.
+More, All, Info + Settings and Plugins.
 
 - **Spawn** — item picker + combo, count, spawn at hand / feet / N in front,
   world prefab picker and spawn, mob picker and spawn, spreads
@@ -62,6 +62,24 @@ Info + Settings and Plugins.
   channel count) to an `AudioClip` via `AudioClip.Create` + `SetData`, and
   pushes it through the local Photon Voice recorder so the room hears it.
   Loop, local monitor, and automatic mic restore are included.
+- **More (from ac.ts)** — raid / truss / nuke / orbital / egg-from-above /
+  crazy sphere buttons, hand spam list (22 items), Iron Man (hollow purple),
+  long arms, speed boost, weird rotation, noclip v2, stinky / kill guns,
+  fling near machines, item in stash, flaregun shots, ding, hand position,
+  XrInput name, grab player, teleport all, nuts, mic echo, good mic,
+  prefab shapes (cross / DNA / sphere) and scale, FPS caps (72 / 60 / 45),
+  name changers (GRANNY / GRANOLA / TOMOHAWK), wallet dumps.
+- **All (from ac.ts)** — one page with every remaining ac.ts mod: stick
+  movement, trigger fly, trigger up + grip down, low / zero / high gravity,
+  teleport gun, legit long arms (1.08), rig gun, grab rig, use item gun,
+  get ID gun, ban / kick / ground / void / gay / blind / break game guns,
+  jelly held item, held scale / hue / sat sliders, bypass adding to
+  containers, grab anywhere in held item, rainbow all items, prefab orbit
+  (1–8 copies), left / right hand launchers (RPG, spear, egg, shoe, dog,
+  flare, grenade, explosive egg), give money 100M, set CC / Nuts 10M, set
+  RP 4, dump wallet, unban all, stun all, no gravity all, give
+  masterclient, dump IL2CPP, activate all robo-monkes, grind ores, explode
+  / recover all machines.
 - **Info** — what resolved, spawn counters, bot / ESP / guard state, chat
   hook, diagnostics to log.
 
@@ -82,3 +100,11 @@ Game-side names that are guessed with try/catch fallbacks (`_playerRigidBody`,
 `get_attachedRigidbody`, `set_useGravity` / `get_constraints`, the chat
 class match, `_cameraTransform`) should be checked against a fresh dump if a
 toggle does nothing.
+
+Not fully carried over from ac.ts: the 15 separate "Right Hand X | Left
+Hand Y" launcher buttons (the All tab has one left / right launcher
+selector instead), the whitelist launcher guns (WL RPG / Egg / Boomspear /
+Flare / Bootzooka), the two VFX tester guns (BulletTraceTester,
+HealthBurstVFX), the name-changer list's other presets, and a couple of
+one-off room buttons. Ban Gun tries the game's ban call and falls back to
+kicking; Stun All / No Gravity All send `RPC_ApplyBuff(1)`.

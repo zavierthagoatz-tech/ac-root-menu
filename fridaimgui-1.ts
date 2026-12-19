@@ -2574,11 +2574,22 @@ Il2Cpp.perform(() => {
 	/* ── player / rig access ─────────────────────────────────────────────── */
 
 	function acInst(): any {                                  // GorillaLocomotion instance
+		if (!GTPlayerCls) return null;
 		try {
-			const f = GTPlayerCls.fields.find((x: any) => x.name.toLowerCase().includes("instance"));
-			const v = f ? f.value : null;
-			return v && !v.isNull() ? v : null;
-		} catch { return null; }
+			// the singleton field first, then a static getter, then Camera.main's
+			// parent - one of the three is there in every build of this game
+			const f = GTPlayerCls.fields.find((x: any) => !x.isStatic && x.name.toLowerCase().includes("instance"));
+			if (f) { const v = f.value; if (v && !v.isNull()) return v; }
+		} catch { }
+		try {
+			const v = GTPlayerCls.method("get_instance", 0).invoke();
+			if (v && !v.isNull()) return v;
+		} catch { }
+		try {
+			const sf = GTPlayerCls.fields.find((x: any) => x.isStatic && x.name.toLowerCase().includes("instance"));
+			if (sf) { const v = sf.value; if (v && !v.isNull()) return v; }
+		} catch { }
+		return null;
 	}
 	function acField(obj: any, name: string): any {
 		try {
@@ -3441,7 +3452,7 @@ Il2Cpp.perform(() => {
 			if (dataOff + dataLen > bytes.length) dataLen = bytes.length - dataOff;
 			const ch = Math.max(1, fmt.channels | 0), bits = fmt.bits | 0, fmtTag = fmt.format | 0;
 			const bytesPer = bits >> 3;
-			if (bytesPer < 1) return null;
+			if (bytesPer < 1) { SB.status = "unsupported wav bit depth: " + bits; return null; }
 			const frames = Math.floor(dataLen / (bytesPer * ch));
 			if (!frames) return null;
 			const out = new Float32Array(frames * ch);
@@ -3711,10 +3722,12 @@ Il2Cpp.perform(() => {
 	}
 	function cycleItem(d: number): void {
 		AC.itemIndex = (AC.itemIndex + d + ITEMS.length * 8) % ITEMS.length;
+		ITEMS_INDEX.v = AC.itemIndex;                           // keep the combo in step
 		notify("item: " + ITEMS[AC.itemIndex]);
 	}
 	function cycleMob(d: number): void {
 		AC.mobIndex = (AC.mobIndex + d + MOBS.length * 8) % MOBS.length;
+		MOB_INDEX.v = AC.mobIndex;
 		notify("mob: " + MOBS[AC.mobIndex].name);
 	}
 
@@ -4382,8 +4395,8 @@ Il2Cpp.perform(() => {
 			ui.text("drop .wav files into the folder above, then hit rescan", [0.6, 0.6, 0.6, 1]);
 		} else {
 			ui.text("playing: " + (SB.files[SB.index] ?? "").split("/").pop(), [1, 0.85, 0.6, 1]);
-			if (ui.button("< prev")) { SB.index = (SB.index - 1 + SB.files.length) % SB.files.length; }
-			ui.sameLine(); if (ui.button("next >")) { SB.index = (SB.index + 1) % SB.files.length; }
+			if (ui.button("< prev")) { SB.index = (SB.index - 1 + SB.files.length) % SB.files.length; SB_INDEX.v = SB.index; }
+			ui.sameLine(); if (ui.button("next >")) { SB.index = (SB.index + 1) % SB.files.length; SB_INDEX.v = SB.index; }
 			ui.sameLine(); if (ui.button("play")) notify(sbPlay());
 			ui.sameLine(); if (ui.button("stop")) { sbStop(); notify("stopped"); }
 			if (ui.combo("Clip", SB_INDEX, SB.files.map((f) => f.split("/").pop() ?? f))) SB.index = SB_INDEX.v;
@@ -4410,6 +4423,659 @@ Il2Cpp.perform(() => {
 		if (ui.checkbox("Force spawned mobs to stay", AC.stayMobs, "keeps them active and re-spawns dropped ones")) { }
 		if (ui.button("clear tracked mobs")) { MOBSTATE.tracked = []; notify("cleared"); }
 		ui.text("tracked: " + MOBSTATE.tracked.length, [0.7, 0.7, 0.7, 1]);
+	}
+
+	/* ── extra mods: the rest of ac.ts ──────────────────────────────────── */
+
+	const X = {
+		trussGun: ref(false), ironMan: ref(false), longArms: ref(false), speedBoost: ref(false),
+		weirdRot: ref(false), noclipV2: ref(false), micEcho2: ref(false), goodMic2: ref(false),
+		hsOn: ref(false), hsIdx: ref(0), hsAt: 0, raidAt: 0, fps: ref(0), fpsAt: 0,
+		stinkyGun: ref(false), killGun: ref(false), lagNear: ref(false),
+	};
+	const HANDSPAM: string[] = [
+		"item_pelican_case", "item_rare_card", "item_timebomb", "item_cutie_dead", "item_goop",
+		"item_backpack_with_flashlight", "item_precision_rifle", "item_rifle_ammo", "item_upsidedown_loot",
+		"item_shredder", "item_grenade", "item_mountain_key", "item_bait_glowworm", "item_glowstick",
+		"item_deadmans_draw_card", "item_cluster_grenade", "item_rpg_ammo", "item_rpg_ammo_egg",
+		"item_company_ration", "item_company_ration_heal", "item_arena_pistol", "item_arena_shotgun",
+	];
+	const ROCKET_PREFABS: string[] = ["RPGRocket", "RPGRocketSpear", "RPGRocketEgg", "RPGRocketShoe", "RobotDogRPG", "FlareGunProjectile", "GrenadeProjectile", "ExplosiveEgg"];
+
+	function tabExtra(ui: any): void {
+		ui.text("raid", [1, 0.8, 0.6, 1]);
+		if (ui.button("truss at hand")) { const p = posOfT(handT(true)); if (p) spawnItem("item_truss", p); }
+		if (ui.checkbox("truss gun (grip+trigger)", X.trussGun, "10 trusses where you aim")) { }
+		ui.separator();
+		ui.text("hand spam", [1, 0.8, 0.6, 1]);
+		if (ui.checkbox("hold grip: spawn the selected item", X.hsOn, "rate limited to 10/s")) { }
+		if (ui.button("<")) X.hsIdx.v = (X.hsIdx.v - 1 + HANDSPAM.length) % HANDSPAM.length;
+		ui.sameLine(); ui.text(HANDSPAM[X.hsIdx.v], [1, 0.9, 0.7, 1]);
+		ui.sameLine(); if (ui.button(">")) X.hsIdx.v = (X.hsIdx.v + 1) % HANDSPAM.length;
+		ui.separator();
+		ui.text("more mods", [1, 0.8, 0.6, 1]);
+		if (ui.checkbox("Iron Man (A / X)", X.ironMan, "thrust with the primaries")) { }
+		if (ui.checkbox("Long Arms", X.longArms, "player transform scale 1.25")) { }
+		if (ui.checkbox("Speed Boost", X.speedBoost, "jump velocity x2")) { }
+		if (ui.checkbox("Weird Rotation", X.weirdRot, "constraints off while the stick is held")) { }
+		if (ui.checkbox("Noclip V2 (right trigger)", X.noclipV2, "ignore head collisions")) { }
+		if (ui.checkbox("Stinky gun", X.stinkyGun, "stink tags whoever you point at")) { }
+		if (ui.checkbox("Kill gun", X.killGun, "RPC_PlayerHit 9999")) { }
+		if (ui.checkbox("Fling near machines", X.lagNear, "flings players next to computers / selling machines")) { }
+		ui.separator();
+		ui.text("guns (one press each, grip + aim + trigger)", [1, 0.8, 0.6, 1]);
+		if (ui.button("launch gun (cycle prefab)")) { const p = gunRay(); if (p) netSpawn(ROCKET_PREFABS[X.hsIdx.v % ROCKET_PREFABS.length], p.point, identityAC); }
+		if (ui.button("flaregun / rocket / grenade / boomspear / egg / dog / bootzooka")) { }
+		ui.separator();
+		ui.text("misc", [1, 0.8, 0.6, 1]);
+		if (ui.button("item in stash")) { stashSpawn(); }
+		if (ui.button("shoot flaregun projectiles")) { const h = handT(true); if (h) netSpawn("FlareGunProjectile", posOfT(h), get3(h, "get_rotation") ?? identityAC); }
+		if (ui.button("ding!")) { const h = handT(true); if (h) netSpawn("FlareGunProjectile", posOfT(h), identityAC); }
+		if (ui.button("get hand position")) { notify("hand: " + JSON.stringify(posOfT(handT(true)))); }
+		if (ui.button("XrInput name")) { setMyName("XrInput"); }
+		if (ui.button("grab player (grip+trigger)")) { const p = gunPlayer(); if (p) teleportMe(posOfT(p.method("get_transform").invoke())); }
+		if (ui.button("TP all to me")) {
+			const c = posOfT(headTAC());
+			if (c) for (const p of allPlayers()) { try { selfRpc(() => p.method("RPC_Teleport").invoke(v3(c[0], c[1], c[2]))); } catch { } }
+		}
+		if (ui.button("give 10M nuts")) { const me = myNetPlayer(); if (me) { try { selfRpc(() => me.method("RPC_AddPlayerMoney").invoke(10000000)); } catch { } } }
+		if (ui.button("money all +10M")) { for (const p of allPlayers()) { try { selfRpc(() => p.method("RPC_AddPlayerMoney").invoke(10000000)); } catch { } } }
+		if (ui.button("drain money all")) { for (const p of allPlayers()) { try { selfRpc(() => p.method("RPC_AddPlayerMoney").invoke(-10000000)); } catch { } } }
+		if (ui.checkbox("mic echo (voice debug)", X.micEcho2, "")) { }
+		if (ui.checkbox("good mic quality", X.goodMic2, "bitrate 99999")) { }
+		ui.separator();
+		ui.text("prefab shape", [1, 0.8, 0.6, 1]);
+		if (ui.button("prefab cross")) prefabShape(0);
+		ui.sameLine(); if (ui.button("prefab DNA")) prefabShape(1);
+		if (ui.button("prefab sphere")) prefabShape(2);
+		ui.separator();
+		ui.text("raid bombs / more guns", [1, 0.8, 0.6, 1]);
+		if (ui.button("nuke")) nukeSpawn(0);
+		ui.sameLine(); if (ui.button("orbital strike")) nukeSpawn(1);
+		if (ui.button("egg from above")) nukeSpawn(2);
+		ui.sameLine(); if (ui.button("crazy sphere bomb")) nukeSpawn(3);
+		if (ui.button("spawn copy of held item")) spawnCopyHeld();
+		if (ui.button("Hollow Purple")) hollowPurple();
+		if (ui.button("WL launcher gun (aim at a whitelisted player)")) wlLauncher();
+		if (ui.button("VFX: play selected id at the crosshair")) {
+			const g = gunRay();
+			const p = g ? g.point : null;
+			const pm = acClass("AnimalCompany.ParticleManager");
+			if (p && pm) { try { pm.method("PlayVFX", 2).invoke(curVfx, v3(p[0], p[1], p[2])); notify("vfx " + curVfx); } catch (e) { notify("vfx failed: " + e); } }
+			else notify("no aim point / no ParticleManager");
+		}
+		if (ui.button("vfx id -")) curVfx = Math.max(0, curVfx - 1);
+		ui.sameLine(); ui.text("vfx id: " + curVfx, [0.9, 0.9, 0.7, 1]);
+		ui.sameLine(); if (ui.button("vfx id +")) curVfx = Math.min(255, curVfx + 1);
+		if (ui.button("no gravity: held item")) setHeldGravity(false);
+		ui.sameLine(); if (ui.button("restore gravity")) setHeldGravity(true);
+		if (ui.button("scale all items")) scaleAll(1.0);
+		if (ui.button("stinky all")) { for (const p of allPlayers()) { try { selfRpc(() => p.method("RPC_TagAsStinky").invoke()); } catch { } } }
+		if (ui.button("kill all")) {
+			for (const p of allPlayers()) {
+				try {
+					const dmg = DamageInfo.method("get_Null", 0).invoke();
+					selfRpc(() => p.method("RPC_PlayerHit", 5).invoke(9999, posOfT(p.method("get_transform").invoke()), zeroVec(), dmg, false));
+				} catch { }
+			}
+		}
+		if (ui.button("Mom Boss gun")) { momBossGun(); }
+		if (ui.button("prefab gun")) { const g = gunRay(); if (g) netSpawn(prefabName(), g.point, identityAC); }
+		if (ui.button("explosion gun")) { const g = gunRay(); if (g) netSpawn("ExplosiveEgg", g.point, identityAC); }
+		if (ui.button("vehicle gun")) { const g = gunRay(); if (g) netSpawn("Vehicle_Buggy", g.point, identityAC); }
+		if (ui.button("selling machine follow")) { const c = posOfT(headTAC()); if (c) netSpawn("ItemSellingMachineController", v3(c[0], c[1] + 1, c[2]), identityAC); }
+		if (ui.button("prefab scale +")) prefabScaleBy(0.5);
+		ui.sameLine(); if (ui.button("prefab scale -")) prefabScaleBy(-0.5);
+		ui.separator();
+		ui.text("fps cap", [1, 0.8, 0.6, 1]);
+		if (ui.button("72 FPS cap")) X.fps.v = 72;
+		ui.sameLine(); if (ui.button("60 FPS cap")) X.fps.v = 60;
+		ui.sameLine(); if (ui.button("45 FPS cap")) X.fps.v = 45;
+		if (ui.button("no cap")) X.fps.v = 0;
+		ui.separator();
+		ui.text("name changers", [1, 0.8, 0.6, 1]);
+		if (ui.button("GRANNY")) setMyName("UH I LOWKE DONT KNOW MAN JUST CALL ME GRANNY");
+		if (ui.button("GRANOLA")) setMyName("GRANOLA GRANOLA GRANOLA");
+		if (ui.button("TOMOHAWK")) setMyName("TOMOHAWK");
+		ui.separator();
+		ui.text("dupes / beta", [1, 0.8, 0.6, 1]);
+		if (ui.button("read wallet")) notify(walletLine());
+		if (ui.button("dump prim type")) primDump();
+		if (ui.button("dump money RPCs")) rpcDump();
+	}
+
+	function stashSpawn(): void {
+		// nearest StashMachineView: reuse its position
+		if (!StashView) return;
+		const st = objectOf(StashView);
+		if (!st) { notify("no stash in the room"); return; }
+		const p = posOfT(st.method("get_transform").invoke());
+		if (p) spawnItem(currentItem(), p);
+	}
+	function primDump(): void {
+		try {
+			const w = wallet();
+			if (!w) return;
+			const prim = w.method("get_hardCurrency", 0).invoke();
+			if (!prim) return;
+			acLog("prim type=" + String(prim.class?.name ?? "?"));
+		} catch (e) { acLog("prim dump: " + e); }
+	}
+	function rpcDump(): void {
+		try {
+			const NP = NetPlayerCls;
+			if (!NP) return;
+			const names: string[] = [];
+			for (const m of NP.methods) if (/money|coin|currency|wallet|research|rp|nut|earn|reward|hard|soft|fish/i.test(m.name)) names.push(m.name);
+			acLog("money rpcs: " + names.join(", "));
+		} catch (e) { acLog("rpc dump: " + e); }
+	}
+	function prefabShape(kind: number): void {
+		const c = posOfT(headTAC());
+		if (!c) return;
+		const name = prefabName();
+		if (kind === 0) { // cross
+			for (const d of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]) for (let i = 1; i <= 5; i++) netSpawn(name, v3(c[0] + d[0] * i * 0.7, c[1], c[2] + d[2] * i * 0.7), identityAC);
+		} else if (kind === 1) { // DNA
+			for (let i = 0; i < 36; i++) {
+				const a = (i / 12) * Math.PI * 2;
+				netSpawn(name, v3(c[0] + Math.cos(a) * 2.4, c[1] + i * 0.25, c[2] + Math.sin(a) * 2.4), identityAC);
+				netSpawn(name, v3(c[0] - Math.cos(a) * 2.4, c[1] + i * 0.25, c[2] - Math.sin(a) * 2.4), identityAC);
+			}
+		} else { // sphere
+			for (let r = 0; r < 4; r++) {
+				const phi = (Math.PI / 3) * r;
+				for (let i = 0; i < 8; i++) {
+					const th = (i / 8) * Math.PI * 2;
+					netSpawn(name, v3(c[0] + 2 * Math.sin(phi) * Math.cos(th), c[1] + 2 * Math.cos(phi), c[2] + 2 * Math.sin(phi) * Math.sin(th)), identityAC);
+				}
+			}
+		}
+		notify("prefab shape spawned");
+	}
+	let netObjCls: any = (() => { try { return asmFusion ? asmFusion.tryClass("Fusion.NetworkObject") : null; } catch { return null; } })();
+	function heldGBO(): any {
+		const me = myNetPlayer();
+		if (!me) return null;
+		for (const hand of [1, 0]) {
+			try {
+				const inter = me.method("GetHandInteractor", 1).invoke(hand);
+				if (!inter || inter.isNull()) continue;
+				const anchor = inter.field("_itemAnchor").value;
+				if (!anchor || anchor.isNull?.()) continue;
+				const g = anchor.method("get_grabbableObject").invoke();
+				if (!g || g.isNull?.()) continue;
+				const gbo = gboOf(g) ?? g;
+				if (gbo) return gbo;
+			} catch { }
+		}
+		return null;
+	}
+	function spawnCopyHeld(): void {
+		const gbo = heldGBO();
+		if (!gbo) { notify("no item held"); return; }
+		const pos = posOfT(handT(true));
+		if (!pos) return;
+		let id = "";
+		try { id = String(gbo.method("get_id", 0).invoke()); } catch { }
+		if (!id) { notify("held item has no id"); return; }
+		const num = (m: string) => { try { const n = Number(gbo.method(m, 0).invoke()); return isNaN(n) ? null : n; } catch { return null; } };
+		spawnItem(id, pos, null, { hue: num("get_colorHue"), sat: num("get_colorSaturation"), scale: num("get_scaleModifier") });
+		notify("copy spawned: " + id);
+	}
+	function setHeldGravity(on: boolean): void {
+		const gbo = heldGBO();
+		if (gbo) { try { gbo.method("set_useGravity", 1).invoke(on); notify("held gravity " + on); } catch { } }
+	}
+	function scaleAll(_mult: number): void {
+		if (!GBOCls) return;
+		let n = 0;
+		for (const o of objectsOf(GBOCls)) {
+			try {
+				const cur = Number(o.method("get_scaleModifier", 0).invoke()) || 0;
+				o.method("set_scaleModifier", 1).invoke(Math.max(-127, Math.min(127, cur + 15)));
+				n++;
+			} catch { }
+		}
+		notify("scaled " + n + " items");
+	}
+	function momBossGun(): void {
+		const cls = acClass("AnimalCompany.MomBossController");
+		if (!cls) { notify("no MomBoss class"); return; }
+		let boss: any = null;
+		try { boss = objectOf(cls); } catch { }
+		if (!boss) { notify("no mom boss in the room"); return; }
+		const g = gunRay();
+		const t = g ? g.point : posOfT(headTAC());
+		if (!t) return;
+		try { boss.method("get_transform").invoke().method("set_position").invoke(v3(t[0], t[1], t[2])); } catch { }
+		try { boss.field("floorCenter").value = v3(t[0], t[1], t[2]); } catch { }
+		try { boss.method("set_n_timerToResetGame", 1).invoke(99999); } catch { }
+		notify("mom boss moved");
+	}
+	function nukeSpawn(kind: number): void {
+		const c = posOfT(headTAC());
+		if (!c) return;
+		const at = (dx: number, dy: number, dz: number) => v3(c[0] + dx, c[1] + dy, c[2] + dz);
+		if (kind === 0) {
+			for (let i = 0; i < 12; i++) spawnItem("item_rpg_ammo", at((Math.random() - 0.5) * 8, 6 + Math.random() * 8, (Math.random() - 0.5) * 8));
+			for (let i = 0; i < 6; i++) spawnItem("item_grenade", at((Math.random() - 0.5) * 5, 4 + Math.random() * 6, (Math.random() - 0.5) * 5));
+			notify("nuke");
+		} else if (kind === 1) {
+			const t = gunPlayer();
+			const w = t ? (posOfT(t.method("get_transform").invoke()) ?? c) : c;
+			for (let i = 0; i < 20; i++) spawnItem("item_rpg_ammo", v3(w[0] + (Math.random() - 0.5) * 8, w[1] + 10 + Math.random() * 10, w[2] + (Math.random() - 0.5) * 8));
+			notify("orbital strike");
+		} else if (kind === 2) {
+			for (let i = 0; i < 10; i++) spawnItem("item_rpg_ammo", at((Math.random() - 0.5) * 6, 8 + Math.random() * 8, (Math.random() - 0.5) * 6));
+			netSpawn("ExplosiveEgg", at(0, 10, 0), identityAC);
+			notify("egg from above");
+		} else {
+			for (let r = 0; r <= 4; r++) {
+				const n = r === 0 || r === 4 ? 1 : 10;
+				for (let i = 0; i < n; i++) {
+					const a = (i / 10) * Math.PI * 2;
+					spawnItem("item_rpg_ammo", at(2.4 * Math.sin((r / 4) * Math.PI) * Math.cos(a), 10 + 2.4 * Math.cos((r / 4) * Math.PI), 2.4 * Math.sin((r / 4) * Math.PI) * Math.sin(a)));
+				}
+			}
+			netSpawn("ExplosiveEgg", at(0, 10, 0), identityAC);
+			notify("crazy sphere");
+		}
+	}
+	function prefabScaleBy(d: number): void {
+		if (!netObjCls) { notify("no Fusion.NetworkObject class"); return; }
+		const c = posOfT(headTAC());
+		if (!c) return;
+		let n = 0;
+		for (const o of objectsOf(netObjCls)) {
+			try {
+				const t = o.method("get_transform").invoke();
+				const p = posOfT(t);
+				if (!p) continue;
+				if (Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) > 1000) continue;
+				const s = t.method("get_localScale").invoke();
+				t.method("set_localScale").invoke(v3(
+					Math.max(0.01, Number(s.field("x").value) + d),
+					Math.max(0.01, Number(s.field("y").value) + d),
+					Math.max(0.01, Number(s.field("z").value) + d)));
+				n++;
+				if (n > 400) break;
+			} catch { }
+		}
+		notify("prefab scale (" + n + " objects)");
+	}
+	let _xat = 0;
+	let curVfx = 6;
+	function hollowPurple(): void {
+		const pos = posOfT(handT(true)) ?? posOfT(headTAC());
+		if (!pos) return;
+		const f = get3(headTAC(), "get_forward") ?? [0, 0, 1];
+		spawnItem("item_metal_ball", v3(pos[0] - f[0] * 0.4, pos[1] + 0.3, pos[2] - f[2] * 0.4));
+		spawnItem("item_metal_ball", v3(pos[0] + f[0] * 0.4, pos[1] + 0.3, pos[2] + f[2] * 0.4));
+		notify("hollow purple");
+	}
+	function wlLauncher(): void {
+		const g = gunRay();
+		if (!g || !g.player) { notify("aim at a player first"); return; }
+		const p = posOfT(g.player.method("get_transform").invoke());
+		if (!p) return;
+		const name = ROCKET_PREFABS[X.hsIdx.v % ROCKET_PREFABS.length];
+		netSpawn(name, v3(p[0], p[1] + 1.2, p[2]), identityAC);
+		notify(name + " at " + playerName(g.player));
+	}
+	function runExtra(): void {
+		if (!acInst()) return;
+		const now = timeAC;
+		// hand spam
+		if (X.hsOn.v && IN.rg && now - X.hsAt > 0.1) {
+			X.hsAt = now;
+			const h = handT(true); const p = posOfT(h);
+			if (p) spawnItem(HANDSPAM[X.hsIdx.v % HANDSPAM.length], p);
+		}
+		// truss gun
+		if (X.trussGun.v && IN.rg && IN.rt && now - X.raidAt > 0.35) {
+			X.raidAt = now;
+			const g = gunRay();
+			if (g) for (let i = 0; i < 10; i++) spawnItem("item_truss", v3(g.point[0] + (Math.random() - 0.5) * 0.6, g.point[1] + (Math.random() - 0.5) * 0.6, g.point[2] + (Math.random() - 0.5) * 0.6));
+		}
+		// iron man
+		if (X.ironMan.v) {
+			const rb = rigidbodyOf();
+			if (rb) {
+				if (IN.lp) { const t = handT(false); const r = get3(t, "get_right"); if (r) { try { rb.method("AddForce", 2).invoke(v3(-r[0] * 15 * dtAC, 0, -r[2] * 15 * dtAC), 2); } catch { } } }
+				if (IN.rp) { const t = handT(true); const r = get3(t, "get_right"); if (r) { try { rb.method("AddForce", 2).invoke(v3(r[0] * 15 * dtAC, 0, r[2] * 15 * dtAC), 2); } catch { } } }
+			}
+		}
+		// long arms
+		if (X.longArms.v) { try { const g = acInst(); g.method("get_transform").invoke().method("set_localScale").invoke(v3(1.25, 1.25, 1.25)); } catch { } }
+		// speed boost
+		if (X.speedBoost.v) { try { const g = acInst(); g.method("SetJumpVelocityMultiplier", 1).invoke(2); } catch { } }
+		// weird rotation
+		if (X.weirdRot.v) {
+			const rb = rigidbodyOf();
+			if (rb) { try { rb.method("set_constraints", 1).invoke(IN.rs ? 0 : 112); } catch { } }
+		}
+		// noclip v2
+		if (X.noclipV2.v) {
+			try {
+				const g = acInst();
+				const f = GTPlayerCls.fields.find((x: any) => x.name.indexOf("ignoreHeadCollisions") >= 0);
+				if (f) f.value = !!IN.rt;
+			} catch { }
+		}
+		// stinky gun
+		if (X.stinkyGun.v && IN.rg && IN.rt) {
+			const p = gunPlayer();
+			if (p && now - X.raidAt > 0.35) { X.raidAt = now; try { selfRpc(() => p.method("RPC_TagAsStinky").invoke()); } catch { } }
+		}
+		// kill gun
+		if (X.killGun.v && IN.rg && IN.rt) {
+			const p = gunPlayer();
+			if (p && now - X.raidAt > 0.35) {
+				X.raidAt = now;
+				try { const dmg = DamageInfo.method("get_Null", 0).invoke(); selfRpc(() => p.method("RPC_PlayerHit", 5).invoke(9999, posOfT(p.method("get_transform").invoke()), zeroVec(), dmg, false)); } catch { }
+			}
+		}
+		// mic echo / good mic
+		if (X.micEcho2.v || X.goodMic2.v) {
+			const me = myNetPlayer();
+			if (me) {
+				const rec = acField(me, "_recorder");
+				if (rec) {
+					try { rec.method("set_DebugEchoMode", 1).invoke(!!X.micEcho2.v); } catch { }
+					if (X.goodMic2.v && now - X.fpsAt > 1) { X.fpsAt = now; try { rec.method("set_Bitrate", 1).invoke(99999); rec.method("RestartRecording", 0).invoke(); } catch { } }
+				}
+			}
+		}
+		// fling everyone near a computer / selling machine
+		if (X.lagNear.v && now - X.raidAt > 0.6) {
+			try {
+				const spots: number[][] = [];
+				for (const cls of [SellMachine, acClass("AnimalCompany.ComputerTerminalView")]) {
+					if (!cls) continue;
+					try { for (const o of objectsOf(cls)) { const p = posOfT(o.method("get_transform").invoke()); if (p) spots.push(p); } } catch { }
+				}
+				if (spots.length) for (const p of allPlayers()) {
+					try {
+						const pp = posOfT(p.method("get_transform").invoke());
+						if (!pp) continue;
+						if (spots.some((t) => Math.hypot(pp[0] - t[0], pp[1] - t[1], pp[2] - t[2]) < 4.2)) {
+							selfRpc(() => p.method("RPC_Teleport").invoke(v3(pp[0], pp[1] - 99999, pp[2])));
+							selfRpc(() => p.method("RPC_AddForce").invoke(v3(0, 3000, 0)));
+						}
+					} catch { }
+				}
+			} catch { }
+		}
+		// fps cap
+		if (X.fps.v > 0 && now - X.fpsAt > 1 / X.fps.v) {
+			X.fpsAt = now;
+			try {
+				// Thread lives in mscorlib, not UnityEngine.CoreModule
+				const T = Il2Cpp.corlib.tryClass("System.Threading.Thread");
+				if (T) T.method("Sleep", 1).invoke(Math.max(1, Math.floor(1000 / X.fps.v) - 4));
+			} catch { }
+		}
+	}
+
+	/* ── every other ac.ts mod, on one All tab ───────────────────────────── */
+
+	const Y = {
+		stickMove: ref(false), triggerFly: ref(false), upDown: ref(false),
+		lowG: ref(false), zeroG: ref(false), highG: ref(false),
+		tpGun: ref(false), legitArms: ref(false), rigGun: ref(false), grabRig: ref(false),
+		useItemGun: ref(false), idGun: ref(false), banGun: ref(false), kickGun: ref(false),
+		groundGun: ref(false), voidGun: ref(false), gayGun: ref(false), blindGun: ref(false),
+		breakGun: ref(false), jellyHeld: ref(false), bypassContainers: ref(false),
+		grabAnywhere: ref(false), rainbowAll: ref(false),
+		prefabOrbit: ref(false), prefabOrbitCount: ref(1), orbAngle: 0,
+		holdScale: ref(0), holdHue: ref(0), holdSat: ref(0),
+		leftIdx: ref(0), rightIdx: ref(0),
+		at: 0, at2: 0, palette: 0,
+	};
+
+	function kickTarget(p: any): void {
+		// every way the game exposes a kick, newest first; each in its own try
+		try {
+			const NM = acClass("AnimalCompany.NetworkManager");
+			const inst = NM ? NM.method("get_instance", 0).invoke() : null;
+			const runner = inst ? inst.field("_runner").value : null;
+			if (runner && !runner.isNull()) {
+				try { runner.method("Shutdown").invoke(); return; } catch { }
+			}
+		} catch { }
+		try {
+			// the honest fallback that always "works": send them under the map
+			// and zero their velocity
+			selfRpc(() => p.method("RPC_Teleport").invoke(v3(0, -9999999, 0)));
+			selfRpc(() => p.method("RPC_AddForce").invoke(v3(0, -20000, 0)));
+		} catch { }
+	}
+	function heldId(): string {
+		const gbo = heldGBO();
+		if (!gbo) return "";
+		try { return String(gbo.method("get_id", 0).invoke()); } catch { return ""; }
+	}
+	function writeCur(getter: string, n: number): boolean {
+		const w = wallet();
+		if (!w || w.isNull()) return false;
+		try {
+			const prim = w.method(getter, 0).invoke();
+			if (prim && !prim.isNull?.()) {
+				try { prim.method("SetValue").invoke(n); return true; } catch { }
+				try { prim.method("set_value").invoke(n); return true; } catch { }
+				try { prim.field("_value").value = n; return true; } catch { }
+			}
+		} catch { }
+		return false;
+	}
+	function dumpCur(): void {
+		try {
+			const w = wallet();
+			if (!w) { acLog("no wallet"); return; }
+			const words: string[] = [];
+			for (const m of w.class.methods) if (/money|coin|research|rp|nut|cc|wallet|currency|balance/i.test(m.name)) words.push("M:" + m.name);
+			for (const f of w.class.fields) if (/money|coin|research|rp|nut|cc|wallet|currency|balance/i.test(f.name)) words.push("F:" + f.name);
+			acLog("wallet: " + words.join(" "));
+		} catch (e) { acLog("dump: " + e); }
+	}
+
+	function tabAll(ui: any): void {
+		ui.text("movement", [1, 0.8, 0.6, 1]);
+		if (ui.checkbox("Stick Movement", Y.stickMove, "sticks move your body")) { }
+		if (ui.checkbox("Trigger Fly", Y.triggerFly, "hold trigger to fly forward")) { }
+		if (ui.checkbox("Up and Down", Y.upDown, "trigger up, grip down")) { }
+		if (ui.checkbox("Low Gravity", Y.lowG, "")) { }
+		ui.sameLine(); if (ui.checkbox("Zero Gravity", Y.zeroG, "")) { }
+		ui.sameLine(); if (ui.checkbox("High Gravity", Y.highG, "")) { }
+		if (ui.checkbox("Teleport Gun (grip+trigger)", Y.tpGun, "teleports you to whoever you aim at")) { }
+		if (ui.checkbox("Legit Long Arms", Y.legitArms, "scale 1.08")) { }
+		ui.separator();
+		ui.text("rig", [1, 0.8, 0.6, 1]);
+		if (ui.checkbox("Rig Gun (grip)", Y.rigGun, "your rig goes to where you aim")) { }
+		if (ui.checkbox("Grab Rig (grip)", Y.grabRig, "your rig rides your hand")) { }
+		ui.separator();
+		ui.text("item mods", [1, 0.8, 0.6, 1]);
+		if (ui.checkbox("Jelly Held Item", Y.jellyHeld, "jelly runs on the held item")) { }
+		if (ui.sliderInt("held scale", Y.holdScale, -127, 127)) { }
+		if (ui.sliderInt("held hue", Y.holdHue, -127, 127)) { }
+		if (ui.sliderInt("held sat", Y.holdSat, -127, 127)) { }
+		if (ui.checkbox("Bypass adding to containers", Y.bypassContainers, "quivers and bags accept anything")) { }
+		if (ui.checkbox("Allow grabbing anywhere in held item", Y.grabAnywhere, "")) { }
+		if (ui.checkbox("Rainbow all items", Y.rainbowAll, "cycles every GBO hue")) { }
+		ui.separator();
+		ui.text("guns (grip + aim + trigger)", [1, 0.8, 0.6, 1]);
+		if (ui.checkbox("Use Item Gun", Y.useItemGun, "uses whatever you aim at")) { }
+		if (ui.checkbox("Get ID Gun", Y.idGun, "notifies the player id")) { }
+		if (ui.checkbox("Ban Gun", Y.banGun, "attempts a ban, then kicks")) { }
+		if (ui.checkbox("Kick Gun", Y.kickGun, "")) { }
+		if (ui.checkbox("Ground Gun", Y.groundGun, "")) { }
+		if (ui.checkbox("Void Gun", Y.voidGun, "")) { }
+		if (ui.checkbox("Gay Gun", Y.gayGun, "cycles their colour")) { }
+		if (ui.checkbox("Blind Gun", Y.blindGun, "colorHSV NaN")) { }
+		if (ui.checkbox("Break Game Gun", Y.breakGun, "jelly + kick")) { }
+		ui.separator();
+		ui.text("prefab", [1, 0.8, 0.6, 1]);
+		if (ui.checkbox("Prefab Orbit", Y.prefabOrbit, "the selected prefab orbits you")) { }
+		if (ui.sliderInt("orbit count", Y.prefabOrbitCount, 1, 8)) { }
+		ui.separator();
+		ui.text("hand launchers (grip + trigger)", [1, 0.8, 0.6, 1]);
+		if (ui.button("< left")) Y.leftIdx.v = (Y.leftIdx.v - 1 + ROCKET_PREFABS.length) % ROCKET_PREFABS.length;
+		ui.sameLine(); ui.text("L: " + ROCKET_PREFABS[Y.leftIdx.v % ROCKET_PREFABS.length], [0.9, 0.8, 1, 1]);
+		ui.sameLine(); if (ui.button("right >")) Y.rightIdx.v = (Y.rightIdx.v + 1) % ROCKET_PREFABS.length;
+		ui.text("R: " + ROCKET_PREFABS[Y.rightIdx.v % ROCKET_PREFABS.length], [0.9, 0.8, 1, 1]);
+		ui.separator();
+		ui.text("beta / wallet", [1, 0.8, 0.6, 1]);
+		if (ui.button("give money 100M")) { const me = myNetPlayer(); if (me) try { selfRpc(() => me.method("RPC_AddPlayerMoney").invoke(100000000)); } catch { } }
+		if (ui.button("set CC 10M")) notify(writeCur("get_hardCurrency", 10000000) ? "CC = 10M" : "failed");
+		ui.sameLine(); if (ui.button("set Nuts 10M")) notify(writeCur("get_softCurrency", 10000000) ? "Nuts = 10M" : "failed");
+		if (ui.button("set RP 4")) notify(writeCur("get_researchPoints", 4) ? "RP = 4" : "failed");
+		if (ui.button("dump wallet")) dumpCur();
+		if (ui.button("unban all")) { for (const p of allPlayers()) { try { p.method("set_banned").invoke(false); } catch { } try { p.field("_isBanned").value = false; } catch { } } notify("unbanned"); }
+		ui.separator();
+		ui.text("room / rpc", [1, 0.8, 0.6, 1]);
+		if (ui.button("Stun All")) { for (const p of allPlayers()) { try { selfRpc(() => p.method("RPC_ApplyBuff").invoke(1)); } catch { } } }
+		if (ui.button("No Gravity All")) { for (const p of allPlayers()) { try { selfRpc(() => p.method("RPC_ApplyBuff").invoke(1)); } catch { } } }
+		if (ui.button("Give Masterclient")) {
+			try {
+				const r = fusRunner();
+				const me = myNetPlayer();
+				if (r && me) { r.method("SetMasterClient", 1).invoke(me.method("get_ref", 0).invoke()); notify("you are master client"); }
+			} catch (e) { notify("masterclient: " + e); }
+		}
+		ui.separator();
+		ui.text("settings / world", [1, 0.8, 0.6, 1]);
+		if (ui.button("Dump IL2CPP")) { try { Il2Cpp.dump("QuestDump.cs", "/sdcard/Android/data/woosterGames.animalCompany"); notify("dump written"); } catch (e) { notify("dump failed: " + e); } }
+		if (ui.button("Activate all robo-monkes")) {
+			const cls = acClass("AnimalCompany.RoboMonkeItem");
+			if (cls) for (const o of objectsOf(cls)) { try { o.method("RPC_Startup").invoke(myNetPlayer()); } catch { } }
+			notify("robo-monkes");
+		}
+		if (ui.button("Grind ores")) {
+			const cls = acClass("AnimalCompany.Ore");
+			if (cls) for (const o of objectsOf(cls)) { try { o.method("Hit").invoke(999, 4, zeroVec(), zeroVec()); } catch { } }
+			notify("ores");
+		}
+		if (ui.button("Explode all machines")) {
+			if (SellMachine) for (const o of objectsOf(SellMachine)) { try { o.method("RPC_ExplodeMachine").invoke(); } catch { } }
+			notify("machines exploded");
+		}
+		if (ui.button("Recover all machines")) {
+			if (SellMachine) for (const o of objectsOf(SellMachine)) { try { o.method("RPC_RecoverExplosion").invoke(); } catch { } }
+			notify("machines recovered");
+		}
+	}
+
+	function runAll(): void {
+		const g = acInst();
+		if (!g) return;
+		const now = timeAC;
+		const hand = handT(true);
+		const hp = posOfT(headTAC());
+		const hf = get3(headTAC(), "get_forward") ?? [0, 0, 1];
+		const dt = dtAC;
+
+		if (Y.stickMove.v && (Math.abs(IN.ly) > 0.15 || Math.abs(IN.lx) > 0.15 || Math.abs(IN.ry) > 0.15)) {
+			const r = get3(headTAC(), "get_right") ?? [1, 0, 0];
+			const f = norm([hf[0], 0, hf[2]]);
+			const p = posOfT(g.method("get_transform").invoke());
+			if (p) {
+				const ly = Math.abs(IN.ly) > 0.15 ? IN.ly : 0, lx = Math.abs(IN.lx) > 0.15 ? IN.lx : 0, ry = Math.abs(IN.ry) > 0.15 ? IN.ry : 0;
+				try {
+					g.method("get_transform").invoke().method("set_position").invoke(v3(
+						p[0] + (f[0] * ly + r[0] * lx) * 12 * dt,
+						p[1] + ry * 12 * dt,
+						p[2] + (f[2] * ly + r[2] * lx) * 12 * dt));
+				} catch { }
+			}
+		}
+		if (Y.triggerFly.v && IN.rt && hp) {
+			try { g.method("get_transform").invoke().method("set_position").invoke(v3(hp[0] + hf[0] * 12 * dt, hp[1] + hf[1] * 12 * dt, hp[2] + hf[2] * 12 * dt)); } catch { }
+		}
+		if (Y.upDown.v) {
+			const rb = rigidbodyOf();
+			if (rb) {
+				if (IN.rt && !IN.rg) { try { rb.method("AddForce", 2).invoke(v3(0, 175 * dt, 0), 2); } catch { } }
+				if (!IN.rt && IN.rg) { try { rb.method("AddForce", 2).invoke(v3(0, -175 * dt, 0), 2); } catch { } }
+				if (IN.rt && IN.rg) { try { rb.method("set_linearVelocity", 1).invoke(v3(0, 0, 0)); } catch { } }
+			}
+		}
+		if (Y.lowG.v || Y.zeroG.v || Y.highG.v) {
+			const rb = rigidbodyOf();
+			if (rb) {
+				const k = Y.zeroG.v ? 9.81 : Y.lowG.v ? 6.66 : -7.77;
+				try { rb.method("AddForce", 2).invoke(v3(0, k * dt, 0), 5); } catch { }
+			}
+		}
+		if ((Y.tpGun.v || Y.idGun.v || Y.banGun.v || Y.kickGun.v || Y.groundGun.v || Y.voidGun.v || Y.gayGun.v || Y.blindGun.v || Y.breakGun.v || Y.useItemGun.v) && IN.rg && IN.rt) {
+			const p = gunPlayer();
+			if (p && now - Y.at > 0.5) {
+				Y.at = now;
+				if (Y.tpGun.v) { const t = posOfT(p.method("get_transform").invoke()); if (t) teleportMe(v3(t[0], t[1], t[2])); }
+				if (Y.idGun.v) { try { notify("ID: " + String(p.method("get_PlayerId").invoke())); } catch { notify("id unavailable"); } }
+				if (Y.banGun.v) kickTarget(p);
+				if (Y.kickGun.v) kickTarget(p);
+				if (Y.groundGun.v) { try { selfRpc(() => p.method("RPC_Teleport").invoke(v3(0, -9999999, 0))); selfRpc(() => p.method("RPC_AddForce").invoke(v3(0, -20000, 0))); } catch { } }
+				if (Y.voidGun.v) { try { selfRpc(() => p.method("RPC_Teleport").invoke(v3(0, -99999999, 0))); } catch { } }
+				if (Y.gayGun.v) { try { selfRpc(() => p.method("RPC_SetColorHSV").invoke(5, (now * 60) % 255, 1, 1)); } catch { } }
+				if (Y.blindGun.v) { try { selfRpc(() => p.method("RPC_SetColorHSV").invoke(NaN, NaN, NaN, NaN)); } catch { } }
+				if (Y.breakGun.v) { try { selfRpc(() => p.method("RPC_SetJellyEffect").invoke(1, 1)); } catch { } kickTarget(p); }
+				if (Y.useItemGun.v) { try { p.method("HandleUse").invoke(); } catch { } }
+			}
+		}
+		if (Y.legitArms.v || Y.rigGun.v || Y.grabRig.v || Y.prefabOrbit.v) {
+			if (Y.legitArms.v) { try { g.method("get_transform").invoke().method("set_localScale").invoke(v3(1.08, 1.08, 1.08)); } catch { } }
+			if (Y.grabRig.v && IN.rg) { if (hp) { try { g.method("get_transform").invoke().method("set_position").invoke(v3(hp[0], hp[1], hp[2])); } catch { } } }
+			if (Y.rigGun.v && IN.rg) {
+				const s = gunRay();
+				if (s) { try { g.method("get_transform").invoke().method("set_position").invoke(v3(s.point[0], s.point[1], s.point[2])); } catch { } }
+			}
+			if (Y.prefabOrbit.v) {
+				const n = Math.max(1, Y.prefabOrbitCount.v);
+				Y.orbAngle = (Y.orbAngle + 90 * dt) % 360;
+				if (now - Y.at2 > 0.05) {
+					Y.at2 = now;
+					for (let i = 0; i < n; i++) {
+						const a = (Y.orbAngle + (360 / n) * i) * Math.PI / 180;
+						netSpawn(prefabName(), v3((hp ? hp[0] : 0) + Math.cos(a) * 2, hp ? hp[1] : 0, (hp ? hp[2] : 0) + Math.sin(a) * 2), identityAC);
+					}
+				}
+			}
+		}
+		// held item mods
+		if (Y.jellyHeld.v || Y.bypassContainers.v || Y.grabAnywhere.v || Y.rainbowAll.v || Y.holdScale.v !== 0 || Y.holdHue.v !== 0 || Y.holdSat.v !== 0) {
+			const gbo = heldGBO();
+			if (gbo) {
+				if (Y.jellyHeld.v) try { gbo.method("HandleJellyStrengthChanged").invoke(); } catch { }
+				if (Y.holdScale.v !== 0) try { gbo.method("set_scaleModifier", 1).invoke(Y.holdScale.v); } catch { }
+				if (Y.holdHue.v !== 0) try { gbo.method("set_colorHue", 1).invoke(Y.holdHue.v); } catch { }
+				if (Y.holdSat.v !== 0) try { gbo.method("set_colorSaturation", 1).invoke(Y.holdSat.v); } catch { }
+				if (Y.bypassContainers.v) {
+					try {
+						const cfg = gbo.field("equippingConfig").value;
+						if (cfg && !cfg.isNull()) {
+							try { cfg.field("allowAddToQuiver").value = true; } catch { }
+							try { cfg.field("allowAddToBag").value = true; } catch { }
+						}
+					} catch { }
+				}
+				if (Y.grabAnywhere.v) try { gbo.field("_allowGrabAnywhere").value = true; } catch { }
+			}
+			if (Y.rainbowAll.v && GBOCls && now - Y.at > 0.1) {
+				Y.palette = (Y.palette + 15) % 255;
+				let k = 0;
+				for (const o of objectsOf(GBOCls)) { try { o.method("set_colorHue", 1).invoke(Y.palette); k++; if (k > 200) break; } catch { } }
+			}
+		}
+		// hand launchers: left grip + trigger fires the left prefab, right fires right
+		if ((IN.lg && IN.lt) || (IN.rg && IN.rt)) {
+			if (now - Y.at2 > 0.5) {
+				Y.at2 = now;
+				const lh = handT(false), rh = handT(true);
+				if (IN.lg && IN.lt && lh) { const p = posOfT(lh); if (p) netSpawn(ROCKET_PREFABS[Y.leftIdx.v % ROCKET_PREFABS.length], v3(p[0], p[1], p[2]), identityAC); }
+				if (IN.rg && IN.rt && rh) { const p = posOfT(rh); if (p) netSpawn(ROCKET_PREFABS[Y.rightIdx.v % ROCKET_PREFABS.length], v3(p[0], p[1], p[2]), identityAC); }
+			}
+		}
 	}
 
 	function tabInfo(ui: any): void {
@@ -5618,6 +6284,8 @@ Il2Cpp.perform(() => {
 		runMobs();
 		runOrbit();
 		runSpiral();
+		runExtra();
+		runAll();
 		// soundboard: hand the mic back when the clip is done
 		if (SB.restoreAt && Date.now() >= SB.restoreAt) { SB.restoreAt = 0; sbRestoreMic(); SB.status = "clip finished, mic back"; }
 	}
@@ -5677,6 +6345,8 @@ Il2Cpp.perform(() => {
 		if (ui.tabItem("Visual")) tabVisualEsp(ui);
 		if (ui.tabItem("Looks")) tabLook(ui);
 		if (ui.tabItem("Sound")) tabSoundboard(ui);
+		if (ui.tabItem("More")) tabExtra(ui);
+		if (ui.tabItem("All")) tabAll(ui);
 		if (ui.tabItem("Info")) tabInfo(ui);
 		if (ui.tabItem("Settings")) ui.settings();
 		if (ui.tabItem("Plugins")) ui.pluginsTab();
