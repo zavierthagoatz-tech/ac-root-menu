@@ -18756,7 +18756,9 @@ new ButtonInfo({
                                 szOvr.one = bf("One", 1); szOvr.two = bf("Two", 2);
                                 szOvr.grip = bf("PrimaryHandTrigger", 0x4000); szOvr.trig = bf("PrimaryIndexTrigger", 0x2000);
                                 szOvr.l = cf("LTouch", 1); szOvr.r = cf("RTouch", 2);
-                                get = m; break;
+                                // keep scanning: the 2DAxis Get overload must be found too,
+                                // breaking here left the stick fallback dead
+                                if (!get) get = m;
                             } else if (/2DAxis$/.test(p0) && /Controller|Hand|Touch$/.test(p1)) {
                                 // Get(Axis2D, hand) -> Vector2 through the native converter
                                 const ac = m.parameters[0].type.class;
