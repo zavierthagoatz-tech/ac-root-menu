@@ -4223,7 +4223,7 @@ function recenterMenu() {
     }
 
     function reloadMenu(rebuildIfOpen: boolean = false) {
-        const gripHeld = (righthand && rightSecondary) || (!righthand && leftSecondary);
+        const gripHeld = szMenuWantOpen();
         const shouldRebuild = rebuildIfOpen && menu != null && gripHeld;
         if (menu != null) {
             Object.method("Destroy", 1).invoke(menu);
@@ -4694,6 +4694,12 @@ function recenterMenu() {
                 },
                 isTogglable: false,
                 toolTip: "Check PC"
+            }),
+            new ButtonInfo({
+                buttonText: "Menu Latch On/Off",
+                method: () => { szMenuLatch(null); },
+                isTogglable: false,
+                toolTip: "Keeps the menu open without holding a button. Also: tap B/Y twice, hold both primary buttons 0.35s, or raise your left hand to your face."
             }),
             new ButtonInfo({
                 buttonText: "Settings",
@@ -16320,6 +16326,88 @@ new ButtonInfo({
         rebuildButtonMap();
     } catch (e) { console.error("[sz] category build:", e); }
 
+    // ── OVRInput fallback (menu + buttons still work if XR InputDevices is dead) ──
+    const szOvr = { tried: false, ok: false, get: null as any, one: 1, two: 2, l: 1, r: 2, grip: 0, trig: 0 };
+    function szOvrSetup(): boolean {
+        if (szOvr.tried) return szOvr.ok;
+        szOvr.tried = true; szOvr.ok = false;
+        try {
+            for (const a of Il2Cpp.domain.assemblies) {
+                try {
+                    const k = a.image.tryClass("OVRInput");
+                    if (!k) continue;
+                    let get: any = null;
+                    for (const m of k.methods) {
+                        try {
+                            if (m.name !== "Get" || m.isGeneric || m.parameterCount !== 2) continue;
+                            if (!/Button$/.test(String(m.parameters[0].type.name))) continue;
+                            const bc = m.parameters[0].type.class;
+                            const cc = m.parameters[1].type.class;
+                            const bf = (n: string, fb: number) => { try { const v = Number(bc.field(n).value); if (!isNaN(v)) return v; } catch (_) {} return fb; };
+                            const cf = (n: string, fb: number) => { try { const v = Number(cc.field(n).value); if (!isNaN(v)) return v; } catch (_) {} return fb; };
+                            szOvr.one = bf("One", 1); szOvr.two = bf("Two", 2);
+                            szOvr.grip = bf("PrimaryHandTrigger", 0); szOvr.trig = bf("PrimaryIndexTrigger", 0);
+                            szOvr.l = cf("LTouch", 1); szOvr.r = cf("RTouch", 2);
+                            get = m; break;
+                        } catch (_) {}
+                    }
+                    if (get) { szOvr.get = get; szOvr.ok = true; return true; }
+                } catch (_) {}
+            }
+        } catch (_) {}
+        return false;
+    }
+    function szOvrBtn(btn: number, hand: number): boolean {
+        if (!szOvrSetup()) return false;
+        try { return !!szOvr.get.invoke(btn, hand); } catch (_) { return false; }
+    }
+
+    // ── menu opener: either secondary, double-tap secondary latches it open,
+    //    both primaries for 0.35s latches, left hand to your face latches ──
+    let szMenuSticky = false;
+    let szMenuPrevSec = false, szMenuLastSecTap = -10;
+    let szMenuComboHold = -1, szMenuComboFired = false;
+    let szMenuGestureAt = 0, szMenuGestureArmed = true;
+    function szMenuLatch(on: boolean | null = null): boolean {
+        szMenuSticky = on === null ? !szMenuSticky : !!on;
+        sendNotification(szMenuSticky ? "menu latched open" : "menu latched closed", false);
+        return szMenuSticky;
+    }
+    function szMenuOpenCombo(): void {
+        const now = time;
+        const sec = rightSecondary || leftSecondary;
+        if (sec && !szMenuPrevSec) {
+            if (now - szMenuLastSecTap < 0.45) { szMenuLastSecTap = -10; szMenuLatch(null); }
+            else szMenuLastSecTap = now;
+        }
+        szMenuPrevSec = sec;
+        const combo = leftPrimary && rightPrimary;
+        if (combo) {
+            if (szMenuComboHold < 0) szMenuComboHold = now;
+            if (!szMenuComboFired && now - szMenuComboHold > 0.35) { szMenuComboFired = true; szMenuLatch(null); }
+        } else { szMenuComboHold = -1; szMenuComboFired = false; }
+        try {
+            const headT = getTransform(safeField(getInstance(), "headCollider"));
+            const lh = safeField(getInstance(), "leftHandTransform");
+            if (headT && lh && !lh.isNull?.()) {
+                const hp = szArr(headT.method("get_position").invoke());
+                const lp = szArr(lh.method("get_position").invoke());
+                const d = Math.hypot(hp[0] - lp[0], hp[1] - lp[1], hp[2] - lp[2]);
+                if (d < 0.24) {
+                    szMenuGestureAt += deltaTime;
+                    if (szMenuGestureArmed && szMenuGestureAt > 0.35) { szMenuGestureArmed = false; szMenuLatch(null); }
+                } else {
+                    szMenuGestureAt = 0;
+                    if (d > 0.45) szMenuGestureArmed = true;
+                }
+            }
+        } catch (_) {}
+    }
+    function szMenuWantOpen(): boolean {
+        try { szMenuOpenCombo(); } catch (_) {}
+        return szMenuSticky || rightSecondary || leftSecondary;
+    }
+
     function szSuiteTick(): void {
         try { szDrainQueue(); } catch (_) {}
         try { szFlushLooks(); } catch (_) {}
@@ -16332,6 +16420,13 @@ new ButtonInfo({
         if (!SZ.chatHooked) { SZ.chatHooked = true; try { szHookChat(); } catch (_) {} }
     }
     try { (globalThis as any).acCmd = (s: string) => szCommand(s); } catch (_) {}
+    try {
+        (globalThis as any).acMenu = (on?: any) => {
+            if (on === true || on === false) return szMenuLatch(!!on);
+            if (typeof on === "string") return szMenuLatch(/^(on|1|true|open)$/i.test(on));
+            return szMenuLatch(null);
+        };
+    } catch (_) {}
 
     let buttonMap: Map<string, ButtonInfo> = new Map();
 
@@ -16850,55 +16945,70 @@ function raidOffset(center: any, x: number, y: number, z: number) {
         } 
     }
 
+    let szInBool: any = null, szInVec2: any = null, szInDeadFrames = 0;
     function updateInput() {
+        let xrOk = false;
         try {
             const leftDevice = InputDevices.method("GetDeviceAtXRNode", 1).invoke(4);
             const rightDevice = InputDevices.method("GetDeviceAtXRNode", 1).invoke(5);
-            if (!leftDevice || leftDevice.isNull() || !rightDevice || rightDevice.isNull()) return;
-            const leftValid = leftDevice.method("get_isValid").invoke();
-            const rightValid = rightDevice.method("get_isValid").invoke();
-            if (!leftValid || !rightValid) return;
-            const outBool = Il2Cpp.alloc(1);
-            leftDevice.method("TryGetFeatureValue", 2).invoke(CommonUsages.field("primaryButton").value, outBool);
-            leftPrimary = outBool.readU8() !== 0;
-            leftDevice.method("TryGetFeatureValue", 2).invoke(CommonUsages.field("secondaryButton").value, outBool);
-            leftSecondary = outBool.readU8() !== 0;
-            leftDevice.method("TryGetFeatureValue", 2).invoke(CommonUsages.field("gripButton").value, outBool);
-            leftGrab = outBool.readU8() !== 0;
-            leftDevice.method("TryGetFeatureValue", 2).invoke(CommonUsages.field("triggerButton").value, outBool);
-            leftTrigger = outBool.readU8() !== 0;
-            leftDevice.method("TryGetFeatureValue", 2).invoke(CommonUsages.field("primary2DAxisClick").value, outBool);
-            leftStick = outBool.readU8() !== 0;
-            rightDevice.method("TryGetFeatureValue", 2).invoke(CommonUsages.field("primaryButton").value, outBool);
-            rightPrimary = outBool.readU8() !== 0;
-            rightDevice.method("TryGetFeatureValue", 2).invoke(CommonUsages.field("secondaryButton").value, outBool);
-            rightSecondary = outBool.readU8() !== 0;
-            rightDevice.method("TryGetFeatureValue", 2).invoke(CommonUsages.field("triggerButton").value, outBool);
-            rightTrigger = outBool.readU8() !== 0;
-            rightDevice.method("TryGetFeatureValue", 2).invoke(CommonUsages.field("gripButton").value, outBool);
-            rightGrab = outBool.readU8() !== 0;
-            rightDevice.method("TryGetFeatureValue", 2).invoke(CommonUsages.field("primary2DAxisClick").value, outBool);
-            rightStick = outBool.readU8() !== 0;
-            try {
-    const vec2Method = getVec2FeatureMethod(leftDevice);
-    if (vec2Method) {
-        const outVec2 = Il2Cpp.alloc(8);
-        const axisUsage = CommonUsages.field("primary2DAxis").value;
-
-        vec2Method.invoke.call(leftDevice, axisUsage, outVec2);
-        leftStickX = outVec2.readFloat();
-        leftStickY = outVec2.add(4).readFloat();
-
-        vec2Method.invoke.call(rightDevice, axisUsage, outVec2);
-        rightStickX = outVec2.readFloat();
-        rightStickY = outVec2.add(4).readFloat();
-
-        Il2Cpp.free(outVec2);
-    }
-} catch (_) {}
-            Il2Cpp.free(outBool);
-        } catch (e) {
-            // Device not ready this frame, skip silently
+            if (leftDevice && !leftDevice.isNull() && rightDevice && !rightDevice.isNull()) {
+                const leftValid = leftDevice.method("get_isValid").invoke();
+                const rightValid = rightDevice.method("get_isValid").invoke();
+                if (leftValid && rightValid) {
+                    xrOk = true;
+                    // out buffers carved once: no Il2Cpp.alloc/free every frame
+                    if (!szInBool) szInBool = Il2Cpp.alloc(1);
+                    const outBool = szInBool;
+                    const readB = (dev: any, usage: string): boolean => {
+                        try {
+                            szInBool.writeU8(0);
+                            dev.method("TryGetFeatureValue", 2).invoke(CommonUsages.field(usage).value, outBool);
+                            return outBool.readU8() !== 0;
+                        } catch (_) { return false; }
+                    };
+                    leftPrimary = readB(leftDevice, "primaryButton");
+                    leftSecondary = readB(leftDevice, "secondaryButton");
+                    leftGrab = readB(leftDevice, "gripButton");
+                    leftTrigger = readB(leftDevice, "triggerButton");
+                    leftStick = readB(leftDevice, "primary2DAxisClick");
+                    rightPrimary = readB(rightDevice, "primaryButton");
+                    rightSecondary = readB(rightDevice, "secondaryButton");
+                    rightTrigger = readB(rightDevice, "triggerButton");
+                    rightGrab = readB(rightDevice, "gripButton");
+                    rightStick = readB(rightDevice, "primary2DAxisClick");
+                    try {
+                        const vec2Method = getVec2FeatureMethod(leftDevice);
+                        if (vec2Method) {
+                            if (!szInVec2) szInVec2 = Il2Cpp.alloc(8);
+                            const outVec2 = szInVec2;
+                            const axisUsage = CommonUsages.field("primary2DAxis").value;
+                            vec2Method.invoke.call(leftDevice, axisUsage, outVec2);
+                            leftStickX = outVec2.readFloat();
+                            leftStickY = outVec2.add(4).readFloat();
+                            vec2Method.invoke.call(rightDevice, axisUsage, outVec2);
+                            rightStickX = outVec2.readFloat();
+                            rightStickY = outVec2.add(4).readFloat();
+                        }
+                    } catch (_) {}
+                }
+            }
+        } catch (_) { xrOk = false; }
+        // XR read came back dead (no valid device / no button ever)? fall back to OVRInput
+        const anyBtn = leftPrimary || rightPrimary || leftSecondary || rightSecondary || leftGrab || rightGrab || leftTrigger || rightTrigger;
+        if (anyBtn) {
+            szInDeadFrames = 0;
+        } else {
+            szInDeadFrames = xrOk ? szInDeadFrames + 1 : 99;
+            if (szInDeadFrames > 30 && szOvrSetup()) {
+                leftPrimary = szOvrBtn(szOvr.one, szOvr.l);
+                rightPrimary = szOvrBtn(szOvr.one, szOvr.r);
+                leftSecondary = szOvrBtn(szOvr.two, szOvr.l);
+                rightSecondary = szOvrBtn(szOvr.two, szOvr.r);
+                leftGrab = szOvrBtn(szOvr.grip, szOvr.l);
+                rightGrab = szOvrBtn(szOvr.grip, szOvr.r);
+                leftTrigger = szOvrBtn(szOvr.trig, szOvr.l);
+                rightTrigger = szOvrBtn(szOvr.trig, szOvr.r);
+            }
         }
     }
 
@@ -18057,7 +18167,7 @@ function updateGunClones() {
         }
         // ─────────────────────────────────────────────────────────────────────
 
-        if ((righthand && rightSecondary) || (!righthand && leftSecondary)) {
+        if (szMenuWantOpen()) {
             if (currentNotification != "" && time > notifactionResetTime)
                 reloadMenu();
 

@@ -11,6 +11,13 @@ command hook (`.spawn`, `.bot`, `.scale`, `.rand`, `.esp`, `.sound`, ...),
 the invisible-rig fix and the full RPC guard / lag gun / crash gun.
 `get_IsMine` → `getIsMine` is fixed throughout `ac.ts`.
 
+Opening the N5O menu in `ac.ts`: hold either secondary button (B/Y), or
+latch it open — double-tap secondary, hold both primary buttons for 0.35s,
+raise your left hand to your face (no buttons at all), or toggle
+"Menu Latch On/Off" on the main page. `acMenu()` in the REPL toggles the
+latch too. If XR `InputDevices` comes back dead, input falls back to
+`OVRInput` so the menu and buttons keep working.
+
 ## Tabs
 
 Home, Spawn, Mobs, Bots, Guns, RPC, Move, Player, Visual, Looks, Sound,
