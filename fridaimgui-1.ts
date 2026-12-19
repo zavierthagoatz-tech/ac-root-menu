@@ -1,16 +1,6 @@
 declare const Il2Cpp: any;
 
 declare const console: any;
-declare const Module: any;
-declare const Interceptor: any;
-declare const Memory: any;
-declare const Process: any;
-declare const NativeFunction: any;
-declare var File: any;
-declare function setTimeout(handler: (...args: any[]) => void, timeout?: number, ...args: any[]): number;
-declare function clearTimeout(id?: number): void;
-declare function setInterval(handler: (...args: any[]) => void, timeout?: number, ...args: any[]): number;
-declare function clearInterval(id?: number): void;
 
 const MENU_TITLE     = "astraeus debug imgui";
 const DISCORD_URL    = "https://discord.gg/UxUGNmTKJG";
