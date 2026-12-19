@@ -15715,7 +15715,7 @@ new ButtonInfo({
         botSpawnM: undefined as any,
         botDriveAt: 0, botRigAt: 0, botScaleVal: 1,
         flyOn: false, flyStick: false, flySpeed: 9, flying: false, flySaved: null as any, nearestAt: 0,
-        fcamActive: false, fcamTf: null as any, fcamSaveP: null as any, fcamSaveR: null as any, fcamSpeed: 6,
+        fcamActive: false, fcamTf: null as any, fcamSaveP: null as any, fcamSaveR: null as any, fcamSpeed: 6, fcamTried: false,
         invActive: false, invRends: [] as any[],
         espOn: false, espLabels: new Map<string, any>(), espCanvas: null as any, espCanvasT: null as any, espAt: 0, espMax: 200,
         wav: { files: [] as string[], index: 0, cache: new Map<string, any>(), restoreAt: 0, loop: false, status: "", monitor: true, monitorSrc: null as any, pending: [] as any[], want: null as any, scanAt: 0 },
@@ -17980,19 +17980,38 @@ new ButtonInfo({
             }
         } else if (SZ.flying) szFlyStop();
     }
+    let szFcamTryAt = 0;
     function szFcamViewTf(): any {
+        // the player view field name is not guaranteed across builds: probe it, then
+        // fall back to the scene camera instead of silently doing nothing
         try {
             const pc = szPCInstance();
-            if (!pc || pc.isNull?.()) return null;
-            const pv = pc.method("get_playerView").invoke();
-            if (!pv || pv.isNull?.()) return null;
-            const cam = pv.field("_cameraTransform").value;
-            return cam && !cam.isNull?.() ? cam : null;
-        } catch (_) { return null; }
+            if (pc && !pc.isNull?.()) {
+                const pv = pc.method("get_playerView").invoke();
+                if (pv && !pv.isNull?.()) {
+                    const cam = szObjAny(pv, ["_cameraTransform", "cameraTransform", "CameraTransform", "_camera", "camera"]);
+                    if (cam && !cam.isNull?.()) { const t = getTransform(cam); if (t && !t.isNull?.()) return t; }
+                }
+                const cam2 = szObjAny(pc, ["_cameraTransform", "cameraTransform", "CameraTransform", "_playerCamera", "playerCamera"]);
+                if (cam2 && !cam2.isNull?.()) { const t = getTransform(cam2); if (t && !t.isNull?.()) return t; }
+            }
+        } catch (_) {}
+        try {
+            const camCls = images["UnityEngine.CoreModule"].class("UnityEngine.Camera");
+            const main = camCls.method("get_main", 0).invoke();
+            if (main && !main.isNull?.()) { const t = getTransform(main); if (t && !t.isNull?.()) return t; }
+            for (const c of szObjectsOf(camCls)) {
+                try { const t = getTransform(c); if (t && !t.isNull?.()) return t; } catch (_) {}
+            }
+        } catch (_) {}
+        return null;
     }
-    function szFcamEnter(): void {
+    function szFcamEnter(quiet: boolean = false): void {
         const cam = szFcamViewTf();
-        if (!cam) return;
+        if (!cam) {
+            if (!quiet) sendNotification("free cam: camera transform not found", false);
+            return;
+        }
         SZ.fcamTf = cam;
         try { SZ.fcamSaveP = cam.method("get_position").invoke(); } catch (_) {}
         try { SZ.fcamSaveR = cam.method("get_rotation").invoke(); } catch (_) {}
@@ -18012,7 +18031,16 @@ new ButtonInfo({
     }
     function szFcamTick(): void {
         if (!szBtn("Free Cam")) { if (SZ.fcamActive) szFcamExit(); return; }
-        if (!SZ.fcamActive) { szFcamEnter(); if (!SZ.fcamActive) return; }
+        if (!SZ.fcamActive) {
+            // retrying every frame while the toggle is on without a camera used to hammer
+            // the lookup (and re-notify) - try once a second and stay quiet on retries
+            const wall = Date.now();
+            if (wall - szFcamTryAt < 1000) return;
+            szFcamTryAt = wall;
+            szFcamEnter(!!SZ.fcamTried);
+            SZ.fcamTried = true;
+            if (!SZ.fcamActive) return;
+        }
         const cam = SZ.fcamTf;
         if (!cam || cam.isNull?.()) { SZ.fcamActive = false; return; }
         const p = szArr(cam.method("get_position").invoke());
