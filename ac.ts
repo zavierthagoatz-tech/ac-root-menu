@@ -2666,6 +2666,16 @@ function getBoolFeatureMethod(device: any): any {
         } catch (_) {}
         return false;
     }
+    function szSetGtpFlag(names: string[], v: any): boolean {
+        try {
+            const gtp = getGTPlayer();
+            if (!gtp) return false;
+            for (const n of names) {
+                try { const fd = gtp.field(n); if (fd.value !== undefined) { fd.value = v; return true; } } catch (_) {}
+            }
+        } catch (_) {}
+        return false;
+    }
     const getPlayerScaleNumber = (): number => szGetPlayerScale();
     const safeInvoke = (obj: any, methodName: string, ...args: any[]) => {
         try {
@@ -6601,7 +6611,7 @@ new ButtonInfo({
                     if (rightTrigger && !previousNoclipV2Key) {
                         //toggleColliders(false);
                         //{ const _gtp = getGTPlayer(); if (_gtp) _gtp.field("<bodyColliderEnabled>k__BackingField").value = false; }
-                        { const _gtp = getGTPlayer(); if (_gtp) _gtp.field("<ignoreHeadCollisions>k__BackingField").value = true; }
+                        szSetGtpFlag(["<ignoreHeadCollisions>k__BackingField", "ignoreHeadCollisions", "_ignoreHeadCollisions"], true);
                         //console.log(safeField(getGTPlayer(), "<handSlideFriction>k__BackingField"));
                         //{ const _gtp = getGTPlayer(); if (_gtp) _gtp.field("<handSlideFriction>k__BackingField").value = 0; }
                     }
@@ -6609,7 +6619,7 @@ new ButtonInfo({
                     if (!rightTrigger && previousNoclipV2Key) {
                         //toggleColliders(true);
                         //{ const _gtp = getGTPlayer(); if (_gtp) _gtp.field("<bodyColliderEnabled>k__BackingField").value = true; }
-                        { const _gtp = getGTPlayer(); if (_gtp) _gtp.field("<ignoreHeadCollisions>k__BackingField").value = false; }
+                        szSetGtpFlag(["<ignoreHeadCollisions>k__BackingField", "ignoreHeadCollisions", "_ignoreHeadCollisions"], false);
                         //<handSlideFriction>k__BackingField
                         //{ const _gtp = getGTPlayer(); if (_gtp) _gtp.field("<handSlideFriction>k__BackingField").value = 1.2000000476837158; }
                     }
