@@ -10633,7 +10633,8 @@ new ButtonInfo({
                                     if (isMine(netPlayer)) continue;
                                     //myNP = netPlayer; // cache it
                                     kickPlayer(netPlayer);
-                                    netPlayer.method("RPC_Teleport").invoke(szV3(-99999999, -99999999, -99999999), identityQuaternion)
+                                    try { netPlayer.method("RPC_Teleport").invoke(szV3(-99999999, -99999999, -99999999), identityQuaternion); }
+                                    catch (_) { try { netPlayer.method("RPC_Teleport").invoke(szV3(-99999999, -99999999, -99999999)); } catch (_) {} }
                                     //break; // stop once we found it
                                 }
                             }
@@ -10669,7 +10670,8 @@ new ButtonInfo({
 							if (playerIsLocal(target)) return;
                             if (isMine(target)) return;
                             kickPlayer(target);
-                            target.method("RPC_Teleport").invoke(szV3(-99999999, -99999999, -99999999), identityQuaternion)
+                            try { target.method("RPC_Teleport").invoke(szV3(-99999999, -99999999, -99999999), identityQuaternion); }
+                            catch (_) { try { target.method("RPC_Teleport").invoke(szV3(-99999999, -99999999, -99999999)); } catch (_) {} }
 						}
 					}
 				},
