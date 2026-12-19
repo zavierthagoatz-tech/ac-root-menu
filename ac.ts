@@ -16281,7 +16281,14 @@ new ButtonInfo({
         try {
             try { const vno = b.np.field("voiceNetworkObject").value; if (vno && !vno.isNull?.()) vno.method("SetupSpeaker").invoke(); } catch (_) {}
             const rec = szBotRec(b);
-            if (rec) { try { rec.method("set_DebugEchoMode").invoke(true); } catch (_) {} try { rec.method("set_SourceType").invoke(0); } catch (_) {} }
+            if (rec) {
+                try { rec.method("set_DebugEchoMode").invoke(true); } catch (_) {}
+                // AudioClip source + recorder off: the bot never grabs the device microphone
+                // from the local player's Recorder (two open mics break voice chat)
+                try { rec.method("set_SourceType").invoke(1); } catch (_) {}
+                try { rec.method("set_RecordingEnabled").invoke(false); } catch (_) {}
+                try { rec.method("set_TransmitEnabled").invoke(false); } catch (_) {}
+            }
             b.voiceRec = rec;
         } catch (_) {}
     }
@@ -16394,10 +16401,11 @@ new ButtonInfo({
         try {
             const rec = b.voiceRec || szBotRec(b);
             if (rec && !rec.isNull?.()) {
-                try { rec.method("set_SourceType").invoke(0); } catch (_) {}
+                try { rec.method("set_SourceType").invoke(1); } catch (_) {}
                 try { rec.method("set_AudioClip").invoke(ptr(0)); } catch (_) {}
                 try { rec.method("set_LoopAudioClip").invoke(false); } catch (_) {}
-                try { rec.method("RestartRecording").invoke(); } catch (_) {}
+                try { rec.method("set_RecordingEnabled").invoke(false); } catch (_) {}
+                try { rec.method("set_TransmitEnabled").invoke(false); } catch (_) {}
             }
             if (b.voiceSrc && !b.voiceSrc.isNull?.()) { try { b.voiceSrc.method("Stop").invoke(); } catch (_) {} }
         } catch (_) {}
