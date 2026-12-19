@@ -288,6 +288,12 @@ const API_URL = "https://moonylabs.org"
 const version = "1.6.5";
 let boardMaterial = null;
 let buttonClickDelay = 0.0;
+// Where the hand reference was when a menu button fired. The menu is rebuilt right after
+// a click, and the rebuilt button sits in the same place, so its trigger re-fired every
+// 0.2 s while the hand stayed there (Spawn Bot kept spawning bot after bot). A new click
+// now needs the hand to leave that spot first.
+let szClickRefAt: number[] | null = null;
+let szClickRefTime = 0;
 let menu: any = null;
 let reference: any = null;
 let referenceCollider: any = null;
@@ -3308,6 +3314,25 @@ let gunLineShader: any = null;
         }
     }
 
+    function szRefWorldPos(): number[] | null {
+        try {
+            const t = getTransform(reference);
+            if (!t || t.isNull?.()) return null;
+            return szArr(t.method("get_position").invoke());
+        } catch (_) { return null; }
+    }
+    // one click per hand visit: after a click the menu is rebuilt around the hand, so the
+    // fresh button trigger fires again at once. Wait until the hand really moves away.
+    function szClickArmed(_time: number): boolean {
+        if (!szClickRefAt) return true;
+        const p = szRefWorldPos();
+        if (!p) return true;
+        const d = Math.hypot(p[0] - szClickRefAt[0], p[1] - szClickRefAt[1], p[2] - szClickRefAt[2]);
+        if (d > 0.035) { szClickRefAt = null; return true; }
+        if (_time - szClickRefTime > 3.0) { szClickRefAt = null; return true; }
+        return false;
+    }
+
     function getMenuButtonKey(terminalKey: any): string {
         const readNameFrom = (obj: any): string => {
             try {
@@ -3600,7 +3625,12 @@ function stopGhostFollowing() {
         pos = zeroVector,
         size = oneVector
     ) {
-        const title = addComponent(createObject(zeroVector, identityQuaternion, oneVector, 3, [0, 0, 0, 0], getTransform(canvasObject)), Text);
+        const textGo = createObject(zeroVector, identityQuaternion, oneVector, 3, [0, 0, 0, 0], getTransform(canvasObject));
+        // the label is a primitive cube; its BoxCollider is a full menu-sized slab in the
+        // world and was the reason the menu shoved / lifted the player around. labels are
+        // never clickable, so drop the collider entirely.
+        try { const tc = getComponent(textGo, BoxCollider); if (tc && !tc.isNull?.()) Destroy(tc); } catch (_) {}
+        const title = addComponent(textGo, Text);
         title.method("set_text").invoke(Il2Cpp.string(text));
         title.method("set_font").invoke(arial);
         title.method("set_fontSize").invoke(1);
@@ -3999,6 +4029,7 @@ function stopGhostFollowing() {
         if (righthand) {
             reference = createObject(zeroVector, identityQuaternion, [0.01, 0.01, 0.01], 0, bgColor, safeField(getInstance(), "leftHandTransform"))
             referenceCollider = getComponent(reference, Collider);
+            try { if (referenceCollider && !referenceCollider.isNull?.()) referenceCollider.method("set_isTrigger").invoke(true); } catch (_) {}
 
             getTransform(reference).method("set_localPosition").invoke([0.01, -0.117, 0.05]);
             reference.method("set_layer").invoke(2);
@@ -4007,6 +4038,7 @@ function stopGhostFollowing() {
         else {
             reference = createObject(zeroVector, identityQuaternion, [0.01, 0.01, 0.01], 0, bgColor, safeField(getInstance(), "rightHandTransform"))
             referenceCollider = getComponent(reference, Collider);
+            try { if (referenceCollider && !referenceCollider.isNull?.()) referenceCollider.method("set_isTrigger").invoke(true); } catch (_) {}
 
             getTransform(reference).method("set_localPosition").invoke([0.01, -0.117, 0.05]);
             reference.method("set_layer").invoke(2);
@@ -5146,7 +5178,7 @@ function recenterMenu() {
             }),
             new ButtonInfo({
                 buttonText: "Spawn Bot",
-                method: () => { const b = szBotSpawnFront(""); if (b) szBotGreet(b); else sendNotification("bot spawn failed - read the bot message", false); },
+                method: () => { szBotSpawnButton(""); },
                 isTogglable: false,
                 toolTip: "Spawns a networked bot player next to you - it says what can I do for you"
             }),
@@ -16017,6 +16049,32 @@ new ButtonInfo({
         }
         return v;
     }
+    // Returns p only when it really is a Fusion.NetworkObject (a NetworkPrefab wrapper is
+    // unwrapped first - passing the wrapper to Spawn(NetworkObject, ...) would be a type mismatch).
+    function szAsNetObj(p: any): any {
+        if (!p || p.isNull?.()) return null;
+        try { if (String(p.class?.name ?? "").indexOf("NetworkObject") >= 0) return p; } catch (_) {}
+        try {
+            const inner = szObjAny(p, ["Prefab", "_prefab", "prefab", "NetworkObject", "_networkObject"]);
+            if (inner && !inner.isNull?.()) {
+                try { if (String(inner.class?.name ?? "").indexOf("NetworkObject") >= 0) return inner; } catch (_) {}
+            }
+        } catch (_) {}
+        return null;
+    }
+    function szNetObjPrefab(np: any): any {
+        try {
+            if (!np || np.isNull?.()) return null;
+            const no = getComponent(np, NetworkObjectClass);
+            if (no && !no.isNull?.()) {
+                // NetworkObject.Prefab is a property: its getter is get_Prefab in IL2CPP.
+                // The old code only tried method("Prefab"), which never resolved.
+                const p = szAsNetObj(szObjAny(no, ["Prefab", "_prefab", "prefab"]));
+                if (p) return p;
+            }
+        } catch (_) {}
+        return null;
+    }
     function szBotPrefab(): any {
         if (SZ.botPrefab && !SZ.botPrefab.isNull?.()) return SZ.botPrefab;
         SZ.botPrefab = undefined;
@@ -16024,44 +16082,58 @@ new ButtonInfo({
         try {
             const me = szLocalNP();
             if (me && !me.isNull?.()) {
-                const no = getComponent(me, NetworkObjectClass);
-                if (no && !no.isNull?.()) {
-                    for (const n of ["Prefab", "_prefab", "prefab"]) {
-                        try {
-                            const p = no.method(n, 0).invoke();
-                            if (p && !p.isNull?.()) { SZ.botPrefab = p; return p; }
-                        } catch (_) {}
-                    }
-                }
+                const p = szNetObjPrefab(me);
+                if (p) { SZ.botPrefab = p; return p; }
             }
         } catch (_) {}
-        // 2) the runner's prefab table
+        // 1b) any other real player in the room
+        try {
+            for (const np of szObjectsOf(NetPlayer)) {
+                const p = szNetObjPrefab(np);
+                if (p) { SZ.botPrefab = p; return p; }
+            }
+        } catch (_) {}
+        // 2) the runner's prefab table, best-matching "NetworkedPlayer" entry (a plain
+        // "NetworkedPlayer..." substring match could pick a helper prefab that has a
+        // NetPlayer but no body, which is why spawned bots had no animal/cosmetics)
         try {
             const run = szRunner();
             const src = run ? (szRunnerSources(run) || szObjAny(szObjAny(szFusionConfig(run), ["PrefabTable", "_prefabTable"]), ["_sources", "sources"])) : null;
             if (src) {
                 const n = src.method("get_Count").invoke();
-                let fallback: any = null;
+                let best: any = null, bestScore = 0;
+                const scoreOf = (d: string): number => {
+                    const low = d.toLowerCase();
+                    const tail = (low.split(/[\s/]+/).pop() || low);
+                    if (tail === "networkedplayer") return 100;
+                    if (low.endsWith("networkedplayer")) return 90;
+                    if (tail === "netplayer") return 85;
+                    if (low.endsWith("netplayer")) return 80;
+                    if (low.indexOf("networkedplayer") >= 0) return 60;
+                    if (low.indexOf("netplayer") >= 0) return 50;
+                    if (/(^|\/)player$/.test(low)) return 40;
+                    if (low.indexOf("player") >= 0) return 20;
+                    return 0;
+                };
                 for (let i = 0; i < n; i++) {
                     try {
                         const s = src.method("get_Item").invoke(i);
                         const d = String(s.method("get_Description").invoke());
-                        if (d.indexOf("NetworkedPlayer") >= 0 || d.indexOf("NetPlayer") >= 0) {
-                            const o = s.method("WaitForResult").invoke();
-                            if (o && !o.isNull?.()) { SZ.botPrefab = o; return o; }
-                        }
-                        if (!fallback && /player/i.test(d)) { const o = s.method("WaitForResult").invoke(); if (o && !o.isNull?.()) fallback = o; }
+                        const sc = scoreOf(d);
+                        if (sc <= bestScore) continue;
+                        const o = szAsNetObj(s.method("WaitForResult").invoke());
+                        if (o) { best = o; bestScore = sc; if (sc >= 90) break; }
                     } catch (_) {}
                 }
-                if (fallback) { SZ.botPrefab = fallback; return fallback; }
+                if (best) { SZ.botPrefab = best; return best; }
             }
         } catch (_) {}
         // 3) any prefab in the scene that names itself a player
         try {
             for (const nop of szObjectsOf(NetworkObjectClass)) {
                 try {
-                    const p = nop.method("Prefab", 0).invoke();
-                    if (!p || p.isNull?.()) continue;
+                    const p = szAsNetObj(szObjAny(nop, ["Prefab", "_prefab", "prefab"]));
+                    if (!p) continue;
                     const nm = String(p.method("get_name", 0).invoke()).toLowerCase();
                     if (nm.indexOf("player") >= 0 || nm.indexOf("netplayer") >= 0) { SZ.botPrefab = p; return p; }
                 } catch (_) {}
@@ -16119,7 +16191,8 @@ new ButtonInfo({
                 if (/Vector3/.test(n)) { out.push(szBotArgFor(t, pos, !!pos)); continue; }
                 if (/Quaternion/.test(n)) { out.push(szBotArgFor(t, rot, !!rot)); continue; }
                 if (/PlayerRef/.test(n)) { out.push(szBotArgFor(t, auth, !!auth)); continue; }
-                if (/OnBeforeSpawned|SpawnDelegate|Action|Delegate/.test(n)) { out.push(szMakeZero(t)); continue; }
+                if (/OnBeforeSpawned/.test(n)) { out.push(szBotBeforeSpawn()); continue; }
+                if (/SpawnDelegate|Action|Delegate/.test(n)) { out.push(szMakeZero(t)); continue; }
                 if (/NetworkSpawnFlags|SpawnFlags/.test(n)) { out.push(0); continue; }
                 out.push(szMakeZero(t));
             } catch (_) { out.push(0); }
@@ -16394,19 +16467,182 @@ new ButtonInfo({
         for (const b of SZ.bots) if (szBotDo(b, action)) n++;
         return n;
     }
+    function szBotGoIsBot(go: any): boolean {
+        if (!go || go.isNull?.()) return false;
+        for (const b of SZ.bots) {
+            try { if (b.botGo && !b.botGo.isNull?.() && b.botGo.handle.equals(go.handle)) return true; } catch (_) {}
+        }
+        return false;
+    }
+    function szSameObj(a: any, b: any): boolean {
+        try { return !!a && !!b && !!a.handle && !!b.handle && a.handle.equals(b.handle); } catch (_) { return false; }
+    }
+    // A player prefab carries the same local-only components as our player. Their Awake /
+    // OnEnable set the static singletons (GorillaLocomotion.instance, PlayerController.instance)
+    // to the bot, and then the game treats the bot as the local player - it moves your view
+    // and keeps lifting you into the air. Save them, and put them back when the bot stole them.
+    function szBotStaticInst(cls: any): any {
+        if (!cls) return null;
+        for (const n of ["instance", "Instance", "_instance"]) {
+            const cap = n.charAt(0).toUpperCase() + n.slice(1);
+            for (const f of [n, "_" + n.toLowerCase(), "<" + cap + ">k__BackingField"]) {
+                try {
+                    const fd = cls.field(f);
+                    if (!fd.isStatic) continue;
+                    const v = fd.value;
+                    if (szAlive(v)) return { f: fd, v, name: f };
+                } catch (_) {}
+            }
+        }
+        return null;
+    }
+    function szBotStaticRestore(cls: any, saved: any, botGo: any): boolean {
+        if (!saved || !saved.f || !saved.v) return false;
+        try {
+            const cur = saved.f.value;
+            if (szSameObj(cur, saved.v)) return false;
+            let onBot = false;
+            try {
+                const g = cur.method("get_gameObject").invoke();
+                onBot = !!g && !g.isNull?.() && !!botGo && !botGo.isNull?.() && g.handle.equals(botGo.handle);
+            } catch (_) {}
+            if (!onBot) return false;
+            saved.f.value = saved.v;
+            return true;
+        } catch (_) { return false; }
+    }
+    const SZ_BOT_LOOK_SKIP = /(NetworkObject|NetworkRunner|PlayerRef|Transform|GameObject|Renderer|AudioSource|Recorder|Camera|Collider|Rigidbody|Dict|List|HashSet|Array|\[\]|Delegate|EventHandler|Material|Mesh|Texture|Sprite|Shader)/i;
+    // Make a spawned bot look like a player: copy the cosmetic data our own NetPlayer
+    // carries (the equipped animal + outfit is not part of the prefab; without it the bot
+    // is a headless, invisible player) and let the game rebuild its rig + turn its
+    // renderers on.
+    function szBotLook(b: any, fieldsOnly: boolean = false): number {
+        let applied = 0;
+        let localNP: any = null;
+        try { localNP = szLocalNP(); } catch (_) {}
+        if (!b || !b.np || !localNP || localNP.isNull?.()) return 0;
+        try {
+            const seen: Record<string, boolean> = {};
+            for (const klass of NetPlayer.hierarchy()) {
+                let fs: any[] = [];
+                try { fs = klass.fields; } catch (_) {}
+                for (const f of fs) {
+                    try {
+                        if (f.isStatic) continue;
+                        const n = String(f.name);
+                        if (seen[n]) continue;
+                        seen[n] = true;
+                        if (!/(rig|cosmetic|avatar|outfit|animal|skin|equip|colou?r|hue|sat|volume)/i.test(n)) continue;
+                        if (/^_?(hand|head|voice|netObj|network|playerid)/i.test(n)) continue;
+                        let tn = "";
+                        try { tn = String(f.type?.name ?? ""); } catch (_) {}
+                        if (SZ_BOT_LOOK_SKIP.test(tn)) continue;
+                        const v = localNP.field(n).value;
+                        if (v === undefined) continue;
+                        if (v && v.isNull?.()) continue;
+                        b.np.field(n).value = v;
+                        applied++;
+                    } catch (_) {}
+                }
+            }
+        } catch (_) {}
+        // the game's own rig/cosmetic refresh + any RPC that carries the rig data across
+        if (!fieldsOnly) {
+            try {
+                let localRig: any = null, rigType = "";
+                try {
+                    localRig = localNP.method("get_rigData").invoke();
+                    rigType = String(localRig?.type?.class?.name ?? localRig?.class?.name ?? "");
+                } catch (_) {}
+                const done: Record<string, boolean> = {};
+                for (const klass of NetPlayer.hierarchy()) {
+                    let ms: any[] = [];
+                    try { ms = klass.methods; } catch (_) {}
+                    for (const m of ms) {
+                        try {
+                            if (m.isStatic || m.isAbstract) continue;
+                            const mn = String(m.name);
+                            if (!/(rig|cosmetic|avatar|outfit|animal|skin|equip|look|visual)/i.test(mn)) continue;
+                            if (/^(get_|set_|add_|remove_|On)/.test(mn)) continue;
+                            if (m.parameterCount === 0) {
+                                if (done[mn]) continue; done[mn] = true;
+                                m.bind(b.np).invoke();
+                                applied++;
+                            } else if (m.parameterCount === 1 && localRig && rigType) {
+                                let pt = ""; try { pt = String(m.parameters[0].type.name); } catch (_) {}
+                                if (pt !== rigType) continue;
+                                if (done[mn + "/1"]) continue; done[mn + "/1"] = true;
+                                m.bind(b.np).invoke(localRig);
+                                applied++;
+                            }
+                        } catch (_) {}
+                    }
+                }
+            } catch (_) {}
+        }
+        // renderers on + root active: an inactive or disabled robot body is invisible even
+        // when every networked value is right
+        try {
+            const go = b.botGo || b.np.method("get_gameObject").invoke();
+            if (go && !go.isNull?.()) {
+                try { if (!go.method("get_activeSelf").invoke()) go.method("SetActive").invoke(true); } catch (_) {}
+                const rType = images["UnityEngine.CoreModule"].class("UnityEngine.Renderer").type;
+                const arr = go.method("GetComponentsInChildren", 2).invoke(rType, true);
+                const n = Number(arr?.length) || 0;
+                b.rendCount = n;
+                for (let i = 0; i < n; i++) {
+                    try {
+                        const r = arr.get(i);
+                        if (!r.method("get_enabled").invoke()) { r.method("set_enabled").invoke(true); applied++; }
+                    } catch (_) {}
+                }
+            }
+        } catch (_) {}
+        b.lookApplied = applied;
+        return applied;
+    }
+    let szBotBeforeSpawnDel: any = null;
+    // Fusion's OnBeforeSpawned runs on the fresh object before it is enabled/registered.
+    // Setting the cosmetic data here (not after Spawn) is what the game's own join path
+    // does, so the avatar/animal is built on the very first frame of the bot's life.
+    function szBotBeforeSpawn(): any {
+        if (szBotBeforeSpawnDel) return szBotBeforeSpawnDel;
+        try {
+            const cls = Il2Cpp.domain.assembly("Fusion.Runtime").image.class("Fusion.NetworkRunner").tryNested("OnBeforeSpawned");
+            szBotBeforeSpawnDel = Il2Cpp.delegate(cls, (_runner: any, networkObject: any) => {
+                try {
+                    if (!networkObject || networkObject.handle?.isNull?.()) return;
+                    let np: any = null;
+                    try { np = getComponent(networkObject, NetPlayer); } catch (_) {}
+                    if (!np || np.isNull?.()) { try { np = szGetComponentInChildren(networkObject, NetPlayer); } catch (_) {} }
+                    if (!np || np.isNull?.()) return;
+                    const tmp = { np, botGo: null, lookApplied: 0, rendCount: 0 };
+                    szBotLook(tmp, true);
+                } catch (_) {}
+            });
+            return szBotBeforeSpawnDel;
+        } catch (_) {}
+        szBotBeforeSpawnDel = ptr(0);
+        return szBotBeforeSpawnDel;
+    }
     function szBotSpawn(pos: any, rot: any = null, name: string = ""): any {
         try {
             const run = szRunner(); if (!run) { sendNotification("bot: no Fusion runner found", false); return null; }
             const prefab = szBotPrefab(); if (!prefab) { sendNotification("bot: player prefab not found (prefab table + scene)", false); return null; }
             const methods = szBotSpawnMethods(run);
             if (!methods.length) { sendNotification("bot: NetworkRunner has no Spawn(NetworkObject, ...)", false); return null; }
-            let auth: any = null;
-            try { auth = run.method("get_LocalPlayer", 0).invoke(); } catch (_) {}
+            const gtpSaved = szBotStaticInst(GTPlayerClass);
+            const pcSaved = szBotStaticInst(PCClass);
+            // if the singleton already points at a bot, do not "restore" to that bot later
+            try { if (gtpSaved && gtpSaved.v && szBotGoIsBot(gtpSaved.v.method("get_gameObject").invoke())) gtpSaved.v = null; } catch (_) {}
+            try { if (pcSaved && pcSaved.v && szBotGoIsBot(pcSaved.v.method("get_gameObject").invoke())) pcSaved.v = null; } catch (_) {}
+            // no input authority: HasInputAuthority is what the game reads as "this is me",
+            // and the bot must never be mistaken for the local player
             const p = pos || zeroVector, q = rot || identityQuaternion;
             let obj: any = null, used: any = null, lastErr = "";
             for (const m of methods) {
                 try {
-                    const args = szBotSpawnArgs(m, prefab, p, q, auth);
+                    const args = szBotSpawnArgs(m, prefab, p, q, null);
                     const r = m.bind(run).invoke(...args);
                     if (r && !r.isNull?.()) { obj = r; used = m; break; }
                     lastErr = m.parameterCount + "-arg returned null";
@@ -16426,6 +16662,10 @@ new ButtonInfo({
                     return null;
                 }
             }
+            let botGo: any = null;
+            try { botGo = np.method("get_gameObject").invoke(); } catch (_) {}
+            try { szBotStaticRestore(GTPlayerClass, gtpSaved, botGo); } catch (_) {}
+            try { szBotStaticRestore(PCClass, pcSaved, botGo); } catch (_) {}
             const bname = name || ("bot" + (SZ.bots.length + 1));
             const entry = {
                 np, netObj: obj, spawnM: used, tf: getTransform(np), name: bname,
@@ -16433,31 +16673,78 @@ new ButtonInfo({
                 action: "", actionAt: 0, actionDur: 900, jumpBase: null, rpcAt: 0,
                 walkTo: null, walkSpeed: 1.6, arriveAct: "", nextThink: time + 3 + Math.random() * 3,
                 voiceRec: null, voiceSrc: null, voiceUntil: 0, voiceLoop: false,
+                colliders: null as any[] | null, collidersOnAt: 0,
+                lookAt: 0, lookStep: 0, lookApplied: 0, rendCount: 0,
+                gtpSaved, pcSaved, botGo,
             };
             SZ.bots.push(entry);
             szBotOwn(entry);                  // state authority: other clients receive its moves
             szBotName(entry);
             szBotVoiceInit(entry);
             szBotCopyFromLocal(entry);        // looks like a player on frame one
+            try { szBotLook(entry); } catch (_) {}
+            // an invisible body spawned on top of you shoves the player up: stop any velocity
+            // it came with and keep its colliders off for a moment
+            try {
+                const rb = getComponent(botGo, Rigidbody);
+                if (rb && !rb.isNull?.()) { try { szSetVel(rb, zeroVector); } catch (_) {} }
+            } catch (_) {}
+            try {
+                const cType = images["UnityEngine.PhysicsModule"].class("UnityEngine.Collider").type;
+                const arr = botGo.method("GetComponentsInChildren", 2).invoke(cType, true);
+                const n = Number(arr?.length) || 0;
+                const cols: any[] = [];
+                for (let i = 0; i < n; i++) {
+                    try { const c = arr.get(i); c.method("set_enabled").invoke(false); cols.push(c); } catch (_) {}
+                }
+                entry.colliders = cols;
+                entry.collidersOnAt = Date.now() + 1200;
+            } catch (_) {}
             try { if (szBtn("Bot Voice Loop")) szBotSpeak(entry, null, true); } catch (_) {}
-            try { const go = entry.np.method("get_gameObject").invoke(); if (go && !go.isNull?.()) go.method("SetActive").invoke(true); } catch (_) {}
+            try { if (botGo && !botGo.isNull?.()) botGo.method("SetActive").invoke(true); } catch (_) {}
             sendNotification("bot " + bname + " spawned", false);
             return entry;
         } catch (e) { sendNotification("bot spawn: " + e, false); return null; }
     }
     function szBotSpawnFront(name: string = ""): any {
         try {
-            const head = getTransform(safeField(getInstance(), "headCollider"));
-            let tp = [0, 0, 0];
-            if (head) {
-                const hp = szArr(head.method("get_position").invoke());
-                const f = szArr(head.method("get_forward").invoke());
-                const fl = szLen([f[0], 0, f[2]]) || 1;
-                const feet = szFeetPos();
-                tp = [hp[0] + (f[0] / fl) * 1.1, feet[1], hp[2] + (f[2] / fl) * 1.1];
-            }
-            return szBotSpawn(szV3(tp[0], tp[1] + 0.1, tp[2]), identityQuaternion, name);
-        } catch (_) { return szBotSpawn(zeroVector, identityQuaternion, name); }
+            const feet = szFeetPos();
+            const hp = szArr(szHeadPos());
+            let fx = 0, fz = 1;
+            try {
+                const inst = getInstance();
+                const head = getTransform(safeField(inst, "headCollider"));
+                let f = head ? szArr(head.method("get_forward").invoke()) : [0, 0, 1];
+                if (Math.hypot(f[0], f[2]) < 0.15) {
+                    const rt = getTransform(inst);
+                    if (rt && !rt.isNull?.()) f = szArr(rt.method("get_forward").invoke());
+                }
+                const l = Math.hypot(f[0], f[2]);
+                if (l > 0.05) { fx = f[0] / l; fz = f[2] / l; }
+            } catch (_) {}
+            const dist = 1.8;
+            let px = (feet[0] || 0) + fx * dist, pz = (feet[2] || 0) + fz * dist;
+            // never spawn the bot on top of the player (it shoves you into the air)
+            if (Math.hypot(px - (hp[0] || 0), pz - (hp[2] || 0)) < 1.5) { px += fx * 1.0; pz += fz * 1.0; }
+            return szBotSpawn(szV3(px, (feet[1] || 0) + 0.02, pz), identityQuaternion, name);
+        } catch (_) {
+            try {
+                const ft = szFeetPos();
+                return szBotSpawn(szV3((ft[0] || 0) + 2.2, (ft[1] || 0) + 0.02, ft[2] || 0), identityQuaternion, name);
+            } catch (__) { return szBotSpawn(zeroVector, identityQuaternion, name); }
+        }
+    }
+    let szLastBotSpawnAt = 0;
+    // One press = one bot. The rebuilt menu (and a held hand) used to fire the button
+    // again right away, so bots spawned over and over on top of you.
+    function szBotSpawnButton(name: string = ""): any {
+        const now = Date.now();
+        if (now - szLastBotSpawnAt < 900) return null;
+        szLastBotSpawnAt = now;
+        const b = szBotSpawnFront(name);
+        if (b) szBotGreet(b);
+        else sendNotification("bot spawn failed — read the bot message", false);
+        return b;
     }
     function szBotGreet(b: any): void {
         if (!b) return;
@@ -16485,10 +16772,12 @@ new ButtonInfo({
     }
     function szBotTeleportHere(): number {
         const c = szArr(szHeadPos());
+        let cy = c[1];
+        try { cy = szFeetPos()[1] || c[1]; } catch (_) {}
         let n = 0;
         for (let i = 0; i < SZ.bots.length; i++) {
             const a = (i / Math.max(1, SZ.bots.length)) * Math.PI * 2;
-            try { szBotMove(SZ.bots[i], szV3(c[0] + Math.cos(a) * 1.2, c[1], c[2] + Math.sin(a) * 1.2), true); n++; } catch (_) {}
+            try { szBotMove(SZ.bots[i], szV3(c[0] + Math.cos(a) * 1.2, cy, c[2] + Math.sin(a) * 1.2), true); n++; } catch (_) {}
         }
         return n;
     }
@@ -16635,6 +16924,8 @@ new ButtonInfo({
         let localNP = null;
         try { localNP = szLocalNP(); } catch (_) {}
         const c = szArr(szHeadPos());
+        let cy = 0;
+        try { cy = szFeetPos()[1] || 0; } catch (_) { cy = c[1] || 0; }
         let rig = null, vol = null, handR = null, handL = null, headC = null;
         if (localNP && !localNP.isNull?.()) {
             try { rig = localNP.method("get_rigData").invoke(); } catch (_) {}
@@ -16651,17 +16942,32 @@ new ButtonInfo({
             const b = SZ.bots[i];
             try {
                 if (!b.np || b.np.isNull?.()) { SZ.bots.splice(i, 1); continue; }
+                if (b.colliders && b.collidersOnAt && wall >= b.collidersOnAt) {
+                    for (const col of b.colliders) { try { if (col && !col.isNull?.()) col.method("set_enabled").invoke(true); } catch (_) {} }
+                    b.colliders = null;
+                }
                 // keep-alive: the game deactivates or renames network players it did not
                 // expect; without this the bot vanishes or loses its name after a while
                 if (wall - (b.keepAt || 0) > 1000) {
                     b.keepAt = wall;
                     try {
-                        const go = b.np.method("get_gameObject").invoke();
+                        const go = b.botGo || b.np.method("get_gameObject").invoke();
                         if (go && !go.isNull?.()) { if (!go.method("get_activeSelf").invoke()) go.method("SetActive").invoke(true); }
                     } catch (_) {}
+                    // the bot's own player components keep grabbing the player singletons -
+                    // put the local player back so the game does not move your view to the bot
+                    try { szBotStaticRestore(GTPlayerClass, b.gtpSaved, b.botGo); } catch (_) {}
+                    try { szBotStaticRestore(PCClass, b.pcSaved, b.botGo); } catch (_) {}
                     let shown = "";
                     try { shown = String(b.np.method("get_displayName").invoke()); } catch (_) {}
                     if (!shown || shown === "null") szBotName(b);
+                    // spawned rigs build their avatar async - re-apply the look a couple of
+                    // times so the animal + cosmetics actually show up
+                    if ((b.lookStep || 0) < 3 && wall >= (b.lookAt || 0)) {
+                        b.lookStep = (b.lookStep || 0) + 1;
+                        b.lookAt = wall + (b.lookStep === 1 ? 900 : 2500);
+                        if (b.lookStep > 1) { try { szBotLook(b); } catch (_) {} }
+                    }
                 }
                 if (b.voiceUntil && wall >= b.voiceUntil) szBotVoiceRestore(b);
                 let act = "";
@@ -16687,11 +16993,11 @@ new ButtonInfo({
                 let target: any = null;
                 if (b.mode === "follow") {
                     const a = (i / Math.max(1, SZ.bots.length)) * Math.PI * 2 + now;
-                    target = [c[0] + Math.cos(a) * 1.4, c[1], c[2] + Math.sin(a) * 1.4];
+                    target = [c[0] + Math.cos(a) * 1.4, cy, c[2] + Math.sin(a) * 1.4];
                 } else if (b.mode === "orbit") {
                     b.angle += 70 * deltaTime;
                     const a = b.angle + (Math.PI * 2 / Math.max(1, SZ.bots.length)) * i;
-                    target = [c[0] + Math.cos(a) * 2, c[1] + 0.1, c[2] + Math.sin(a) * 2];
+                    target = [c[0] + Math.cos(a) * 2, cy, c[2] + Math.sin(a) * 2];
                 } else if (b.mode === "wander") {
                     if (!b.walkTo) szBotThink(b, i, c, true);
                 }
@@ -16896,8 +17202,7 @@ new ButtonInfo({
                 const rawQ = toks.join(" ");
                 const cleaned = rawQ.replace(/\b(this|the|a|an|to|at|for|me|my|please|some|item|items|here|feet|hand|in|front|of|new)\b/gi, " ").replace(/\s+/g, " ").trim();
                 if (cmd === "add" || cmd === "addbot" || /^(a\s+)?(bot|fakeplayer|fake player|player bot)$/i.test(rawQ.trim())) {
-                    const ft = szFeetPos();
-                    const b = szBotSpawn(szV3(ft[0] + 0.6, ft[1] + 0.1, ft[2]), identityQuaternion, cleaned || "");
+                    const b = szBotSpawnFront(cleaned || "");
                     if (b) szBotGreet(b);
                     out = b ? "bot " + (cleaned || b.name) + " spawned" : "bot spawn failed";
                 } else {
@@ -16938,8 +17243,7 @@ new ButtonInfo({
                 else if (sub === "give" || sub === "drop" || sub === "throw") sub = "item";
                 else if (sub === "new" || sub === "create" || sub === "make") sub = "add";
                 if (sub === "" || sub === "add") {
-                    const ft = szFeetPos();
-                    const b = szBotSpawn(szV3(ft[0], ft[1] + 0.1, ft[2]), identityQuaternion, arg);
+                    const b = szBotSpawnFront(arg);
                     if (b) szBotGreet(b);
                     out = b ? "bot " + (arg || b.name) + " spawned" : "bot spawn failed";
                 } else if (sub === "clear") { szBotsClear(); out = "bots cleared"; }
@@ -17028,7 +17332,7 @@ new ButtonInfo({
     // ── bot chat + voice replies ───────────────────────────────────────────
     function szEnsureBot(): any {
         if (SZ.bots.length) return SZ.bots[0];
-        try { const ft = szFeetPos(); return szBotSpawn(szV3(ft[0] + 0.6, ft[1] + 0.1, ft[2]), identityQuaternion, ""); } catch (_) { return null; }
+        try { return szBotSpawnFront(""); } catch (_) { return null; }
     }
     function szSendChat(text: string): boolean {
         try {
@@ -17949,13 +18253,35 @@ new ButtonInfo({
         const out: any[] = [];
         const edge = (fn: any) => { let prev = false; return () => { const d = rightGrab; if (d && !prev) fn(); prev = d; }; };
         out.push(new ButtonInfo({ buttonText: "Exit Bots", method: () => { currentCategory = 0; currentPage = 0; }, isTogglable: false, toolTip: "Back to main." }));
-        out.push(new ButtonInfo({ buttonText: "Spawn Bot", isTogglable: false, method: () => { const b = szBotSpawnFront(""); if (b) szBotGreet(b); else sendNotification("bot spawn failed — check Spawn Status", false); }, toolTip: "Spawns a networked bot player next to you - it says what can I do for you" }));
-        out.push(new ButtonInfo({ buttonText: "Bot Status", isTogglable: false, method: () => { const r = szRunner(); const pf = szBotPrefab(); const sm = r ? szBotSpawnMethods(r) : []; sendNotification(SZ.bots.length + " bot(s) | room " + (szInRoom() ? "yes" : "no (" + szRoomDetail + ")") + " runner " + (r ? "ok" : "none") + " prefab " + (pf ? "found" : "none") + " Spawns " + sm.length, false); }, toolTip: "Show bot lookup state: room, runner, prefab, overloads" }));
+        out.push(new ButtonInfo({ buttonText: "Spawn Bot", isTogglable: false, method: () => { szBotSpawnButton(""); }, toolTip: "Spawns a networked bot player next to you - it says what can I do for you" }));
+        out.push(new ButtonInfo({ buttonText: "Bot Status", isTogglable: false, method: () => {
+            const r = szRunner(); const pf = szBotPrefab(); const sm = r ? szBotSpawnMethods(r) : [];
+            let pn = "";
+            try { if (pf) pn = String(pf.method("get_name", 0).invoke()); } catch (_) {}
+            const b0 = SZ.bots[0];
+            const extra = b0 ? (" | look " + (b0.lookApplied || 0) + " rend " + (b0.rendCount || 0)) : "";
+            sendNotification(SZ.bots.length + " bot(s) | room " + (szInRoom() ? "yes" : "no (" + szRoomDetail + ")") + " runner " + (r ? "ok" : "none") + " prefab " + (pf ? "found" + (pn ? " " + pn : "") : "none") + " Spawns " + sm.length + extra, false);
+        }, toolTip: "Show bot lookup state: room, runner, prefab, overloads, look" }));
+        out.push(new ButtonInfo({ buttonText: "Bot Look Refresh", isTogglable: false, method: () => { let n = 0; for (const b of SZ.bots) { try { if (szBotLook(b) > 0) n++; } catch (_) {} } sendNotification(n ? "re-applied the look on " + n + " bot(s)" : "no bot to refresh", false); }, toolTip: "Copies your animal/cosmetics onto the bots again and turns their renderers on" }));
         out.push(new ButtonInfo({ buttonText: "Bot Dump (console)", isTogglable: false, method: () => { const t = szBotDump(); sendNotification("bot dump -> console (NetPlayer methods, Spawn overloads)", false); }, toolTip: "Writes the real NetPlayer API and Spawn overloads to the log - send me that if the bot still fails" }));
         out.push(new ButtonInfo({ buttonText: "Bot Join Lobby", isTogglable: true, method: () => {}, enableMethod: () => { SZ.botJoin.armed = true; sendNotification("bot will join the next lobby you join", false); }, disableMethod: () => { SZ.botJoin.armed = false; sendNotification("bot will stay out of new lobbies", false); }, toolTip: "Only when ticked: the bot follows you into the next lobby you join" }));
-        out.push(new ButtonInfo({ buttonText: "Bot Add (grip)", isTogglable: true, method: edge(() => { szBotSpawn(szHeadPos(), identityQuaternion); }), toolTip: "Hold grip: spawn a fake networked player at your feet" }));
-        out.push(new ButtonInfo({ buttonText: "Bot Ring of 8 (grip)", isTogglable: true, method: edge(() => { const c = szArr(szHeadPos()); let made = 0; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; if (szBotSpawn(szV3(c[0] + Math.cos(a) * 2.5, c[1], c[2] + Math.sin(a) * 2.5))) made++; } sendNotification("bots " + made + "/8", false); }), toolTip: "Hold grip: ring of 8 bots" }));
-        out.push(new ButtonInfo({ buttonText: "Bot Line of 10 (grip)", isTogglable: true, method: edge(() => { const c = szArr(szHeadPos()); let made = 0; for (let i = 0; i < 10; i++) { if (szBotSpawn(szV3(c[0] + (i - 4.5) * 1.2, c[1], c[2]))) made++; } sendNotification("bots " + made + "/10", false); }), toolTip: "Hold grip: line of 10 bots" }));
+        out.push(new ButtonInfo({ buttonText: "Bot Add (grip)", isTogglable: true, method: edge(() => { szBotSpawnFront(""); }), toolTip: "Hold grip: spawn a fake networked player in front of you" }));
+        out.push(new ButtonInfo({ buttonText: "Bot Ring of 8 (grip)", isTogglable: true, method: edge(() => { const c = szArr(szHeadPos()); let cy8 = c[1]; try { cy8 = szFeetPos()[1] || c[1]; } catch (_) {} let made = 0; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; if (szBotSpawn(szV3(c[0] + Math.cos(a) * 2.5, cy8, c[2] + Math.sin(a) * 2.5))) made++; } sendNotification("bots " + made + "/8", false); }), toolTip: "Hold grip: ring of 8 bots" }));
+        out.push(new ButtonInfo({ buttonText: "Bot Line of 10 (grip)", isTogglable: true, method: edge(() => {
+            const c = szArr(szHeadPos());
+            let cy10 = c[1]; try { cy10 = szFeetPos()[1] || c[1]; } catch (_) {}
+            let fx = 0, fz = 1;
+            try {
+                const head = getTransform(safeField(getInstance(), "headCollider"));
+                const f = head ? szArr(head.method("get_forward").invoke()) : [0, 0, 1];
+                const l = Math.hypot(f[0], f[2]);
+                if (l > 0.05) { fx = f[0] / l; fz = f[2] / l; }
+            } catch (_) {}
+            const bx = c[0] + fx * 3.2, bz = c[2] + fz * 3.2, rx = fz, rz = -fx;
+            let made = 0;
+            for (let i = 0; i < 10; i++) { const o = (i - 4.5) * 1.2; if (szBotSpawn(szV3(bx + rx * o, cy10, bz + rz * o))) made++; }
+            sendNotification("bots " + made + "/10", false);
+        }), toolTip: "Hold grip: line of 10 bots in front of you" }));
         out.push(new ButtonInfo({ buttonText: "Bots Follow Me", isTogglable: true, method: () => { for (const b of SZ.bots) b.mode = "follow"; }, toolTip: "Bots follow your position" }));
         out.push(new ButtonInfo({ buttonText: "Bots Orbit Me", isTogglable: true, method: () => { for (const b of SZ.bots) b.mode = "orbit"; }, toolTip: "Bots orbit around you" }));
         out.push(new ButtonInfo({ buttonText: "Bots Freeze", isTogglable: true, method: () => { for (const b of SZ.bots) b.mode = "freeze"; }, toolTip: "Bots stay where they are" }));
@@ -18410,8 +18736,10 @@ function raidOffset(center: any, x: number, y: number, z: number) {
             if (menuCollidersMatch(collider, referenceCollider)) {
                 const _time = Time.method("get_time").invoke();
 
-                if (_time > buttonClickDelay) {
-                    buttonClickDelay = _time + 0.2;
+                if (_time > buttonClickDelay && szClickArmed(_time)) {
+                    buttonClickDelay = _time + 0.3;
+                    szClickRefAt = szRefWorldPos();
+                    szClickRefTime = _time;
 
                     playButtonSound();
 
@@ -20037,6 +20365,7 @@ function updateGunClones() {
                 Destroy(menu);
                 menu = null;
             }
+            szClickRefAt = null;
         }
 
         if (menu == null) {

@@ -17,10 +17,25 @@ to your face (no buttons at all), "Menu Latch On/Off" on the main page, or
 `OVRInput` so the menu and buttons keep working.
 
 Bots are networked Fusion players (visible to you and the room), spawned from
-the main "Spawn Bot" button or the Bots tab, placed at your feet in front of
-you, posed from your rig on spawn and every 0.15 s, moved through the game's
-`RPC_Teleport` (throttled), and given a voice: their own Photon Voice recorder
-plays the selected `.wav` (or a generated tone when none is found). Chat
+the main "Spawn Bot" button or the Bots tab, placed on the ground 1.8 m in front
+of you (never on top of the player), spawned with **no input authority** so the
+game never mistakes the bot for you, posed from your rig on spawn and every
+0.15 s, moved through the game's `RPC_Teleport` (throttled), and given a voice:
+their own Photon Voice recorder plays the selected `.wav` (or a generated tone
+when none is found). The bot prefab is resolved from the local/remote players'
+`NetworkObject` prefab first (`get_Prefab`), then a scored `NetworkedPlayer`
+prefab-table match; the look (equipped animal + cosmetics) is copied from your
+own `NetPlayer` in Fusion's `OnBeforeSpawned` and again after spawn, the game's
+own rig/cosmetic methods are called on the bot, and its renderers are forced
+on — "Bot Status" shows the prefab name and the look/renderer counts, "Bot Look
+Refresh" re-applies it. The bot's own player components cannot steal the
+`GorillaLocomotion` / `PlayerController` singletons from the local player (the
+previous value is restored, which is what used to lift the player up), its
+colliders are off for the first 1.2 s and any spawn velocity is cleared.
+One press of "Spawn Bot" spawns one bot: the rebuilt menu cannot fire the same
+button again until the hand leaves the button (the hand reference's collider is
+a trigger, and every label cube's collider is destroyed, which is what made the
+menu shove the player around). Chat
 messages from you are answered by the bot — every message gets a reply
 (questions, greetings, commands), spoken with a synthesized bot voice and
 written back into chat when the chat sender can be captured (HUD toast
