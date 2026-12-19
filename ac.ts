@@ -2077,6 +2077,12 @@ function getBoolFeatureMethod(device: any): any {
         if (!out.length) { try { grab(Resources.method("FindObjectsOfTypeAll", 1).invoke(klass.type)); } catch (_) {} }
         return out;
     }
+    // Array-like (length + get(i)) over szObjectsOf, so old code that used the Il2Cpp
+    // array returned by FindObjectsOfType works even when that method is gone from the build.
+    function szFindAll(klass: any): any {
+        const list = szObjectsOf(klass);
+        return { length: list.length, get: (i: number) => list[i] };
+    }
     let szPgInstC: any = null;
     function szPrefabGenInst(): any {
         if (szAlive(szPgInstC)) return szPgInstC;
@@ -3434,10 +3440,9 @@ function startGhostFollowing() {
     // Find all NetPlayer objects
     const NetPlayer = AssemblyCSharp.class("AnimalCompany.NetPlayer");
     
-    const findObjectsOfTypeMethod = Object.method("FindObjectsOfType").inflate(NetPlayer);
-    const netPlayersArray = findObjectsOfTypeMethod.invoke();
+    const netPlayersArray = szFindAll(NetPlayer);
     
-    if (netPlayersArray.isNull()) {
+    if (!netPlayersArray.length) {
         console.log("[-] No NetPlayer objects found");
         isGhostFollowingActive = false;
         return;
@@ -3514,7 +3519,7 @@ function updateGhostFollowing() {
 function kickAllPlayers() {
     try {
         let kickCount = 0;
-        const rigs = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+        const rigs = szFindAll(NetPlayer);
         for (let i = 0; i < rigs.length; i++) {
             const rig = rigs.get(i);
             if (playerIsLocal(rig)) continue;
@@ -4198,7 +4203,7 @@ let physicsRaycastOutVec5: any = null;
                     const pointerPos = pointerT.method("get_position").invoke();
                     let nearest = null;
                     let nearestDist = maxDistance;
-                    const players = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+                    const players = szFindAll(NetPlayer);
                     if (players) {
                         for (let i = 0; i < players.length; i++) {
                             try {
@@ -4761,7 +4766,7 @@ function recenterMenu() {
     }
 
     function toggleColliders(enabled: any) {
-        const meshColliders = Object.method("FindObjectsOfType").inflate(MeshCollider).invoke();
+        const meshColliders = szFindAll(MeshCollider);
 
         for (let i = 0; i < meshColliders.length; i++) {
             const meshCollider = meshColliders.get(i);
@@ -6473,7 +6478,7 @@ new ButtonInfo({
                     //const vrrigs = GorillaParent.field("vrrigs").value;
                     //const vrrigtotal = vrrigs.method("get_Count").invoke();
                     //const playerRig = vrrigs.method("get_Item").invoke(Math.floor(Math.random() * vrrigtotal));
-                    const rigs = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+                    const rigs = szFindAll(NetPlayer);
                     if (!rigs) return null;
 
                     const otherRigs = [];
@@ -7240,7 +7245,7 @@ new ButtonInfo({
                 buttonText: "Stinky All",
                 isTogglable: false,
                 method: () => {
-                    const rigs = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+                    const rigs = szFindAll(NetPlayer);
                     if (!rigs) return null;
 
                     for (let i = 0; i < rigs.length; i++) {
@@ -7846,7 +7851,7 @@ new ButtonInfo({
         try {
             // find the stash machine
             const StashMachine = AssemblyCSharp.class("AnimalCompany.StashMachine.StashMachineView");
-            const stashes = Object.method("FindObjectsOfType").inflate(StashMachine).invoke();
+            const stashes = szFindAll(StashMachine);
             if (!stashes || stashes.length === 0) {
                 sendNotification("No stash found in room!", false);
                 return;
@@ -8545,7 +8550,7 @@ new ButtonInfo({
                 },
                 method: () => {
                     //if (frameCount % 5 != 0) {
-                    //                        const rigs = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+                    //                        const rigs = szFindAll(NetPlayer);
                     //if (!rigs) return null;
 //
                     //for (let i = 0; i < rigs.length; i++) {
@@ -8559,7 +8564,7 @@ new ButtonInfo({
                         for (let line of linePool) {
                             line.method("get_gameObject").invoke().method("SetActive").invoke(false);
                         }
-                        const rigs = Object.method("FindObjectsOfType").inflate(GBOClass).invoke();
+                        const rigs = szFindAll(GBOClass);
                         if (!rigs) return null;
                         const rigstotal = rigs.length;
                         for (let i = 0; i < rigstotal; i++) {
@@ -8618,7 +8623,7 @@ new ButtonInfo({
                         for (let line of linePool) {
                             line.method("get_gameObject").invoke().method("SetActive").invoke(false);
                         }
-                        const vrrigs = Object.method("FindObjectsOfType").inflate(GBOClass).invoke();
+                        const vrrigs = szFindAll(GBOClass);
                         if (!vrrigs) return null;
                         const vrrigtotal = vrrigs.length;
                         const rigs = [];
@@ -8684,7 +8689,7 @@ new ButtonInfo({
                 },
                 method: () => {
                     //if (frameCount % 5 != 0) {
-                    //                        const rigs = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+                    //                        const rigs = szFindAll(NetPlayer);
                     //if (!rigs) return null;
 //
                     //for (let i = 0; i < rigs.length; i++) {
@@ -8697,7 +8702,7 @@ new ButtonInfo({
                         for (let line of linePool) {
                             line.method("get_gameObject").invoke().method("SetActive").invoke(false);
                         }
-                        const rigs = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+                        const rigs = szFindAll(NetPlayer);
                         if (!rigs) return null;
                         const rigstotal = rigs.length;
                         for (let i = 0; i < rigstotal; i++) {
@@ -8756,7 +8761,7 @@ new ButtonInfo({
                         for (let line of linePool) {
                             line.method("get_gameObject").invoke().method("SetActive").invoke(false);
                         }
-                        const vrrigs = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+                        const vrrigs = szFindAll(NetPlayer);
                         if (!vrrigs) return null;
                         const vrrigtotal = vrrigs.length;
                         const rigs = [];
@@ -8861,7 +8866,7 @@ new ButtonInfo({
                                 if (!rht || !lht) return;
                                 const rPos = rht.method("get_position").invoke();
                                 const lPos = lht.method("get_position").invoke();
-                                const players = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+                                const players = szFindAll(NetPlayer);
                                 if (!players) return;
                                 let bestDist = GRAB_RANGE;
                                 for (let i = 0; i < players.length; i++) {
@@ -8925,7 +8930,7 @@ new ButtonInfo({
 
                 const _hc_cp = safeField(getInstance(), "headCollider"); if (!_hc_cp || _hc_cp.isNull?.()) return; const centerPos = getTransform(_hc_cp).method("get_position").invoke(); if (!centerPos) return;
 
-                const players = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+                const players = szFindAll(NetPlayer);
                 if (!players) return;
 
                 const otherPlayers: any[] = [];
@@ -8963,7 +8968,7 @@ new ButtonInfo({
     buttonText: "TP All To Me",
     method: () => {
         const myPos = getTransform(getGTPlayer()).method("get_position").invoke();
-        const players = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+        const players = szFindAll(NetPlayer);
         if (!players) return;
         for (let i = 0; i < players.length; i++) {
             const netPlayer = players.get(i);
@@ -9011,7 +9016,7 @@ new ButtonInfo({
                 buttonText: "Money All +10M",
                 method: () => {
                     try {
-                        const players = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+                        const players = szFindAll(NetPlayer);
                         if (!players) return;
                         let count = 0;
                         for (let i = 0; i < players.length; i++) {
@@ -9029,7 +9034,7 @@ new ButtonInfo({
                 buttonText: "Drain Money All",
                 method: () => {
                     try {
-                        const players = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+                        const players = szFindAll(NetPlayer);
                         if (!players) return;
                         let count = 0;
                         for (let i = 0; i < players.length; i++) {
@@ -10131,7 +10136,7 @@ new ButtonInfo({
             new ButtonInfo({
 				buttonText: "Fling All",
 				method: () => {
-					const players = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+					const players = szFindAll(NetPlayer);
 					if (players) {
 						for (let i = 0; i < players.length; i++) {
 							const netPlayer = players.get(i);
@@ -10153,7 +10158,7 @@ new ButtonInfo({
 			new ButtonInfo({
 				buttonText: "Ground All",
 				method: () => {
-					const players = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+					const players = szFindAll(NetPlayer);
 					if (players) {
 						for (let i = 0; i < players.length; i++) {
 							const netPlayer = players.get(i);
@@ -10177,7 +10182,7 @@ new ButtonInfo({
 				method: () => {
 					const voidPos = Vector3.new(0,-99999999,0)
 
-					const players = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+					const players = szFindAll(NetPlayer);
 					if (!players) return;
 
 					for (let i = 0; i < players.length; i++) {
@@ -10237,7 +10242,7 @@ new ButtonInfo({
             new ButtonInfo({
                 buttonText: "Kick All",
                 method: () => {
-                    const players = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+                    const players = szFindAll(NetPlayer);
                         if (players) {
                             for (let i = 0; i < players.length; i++) {
                                 const netPlayer = players.get(i);
@@ -10267,7 +10272,7 @@ new ButtonInfo({
                     hue += 5;
                     if (hue > 255) hue = 0.0;
                     if(rightGrab){
-                        const players = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+                        const players = szFindAll(NetPlayer);
                         if (players) {
                             for (let i = 0; i < players.length; i++) {
                                 const netPlayer = players.get(i);
@@ -10286,7 +10291,7 @@ new ButtonInfo({
                 buttonText: "Blind/BlackScreen All",
                 method: () => {
                     if(rightGrab){
-                        const players = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+                        const players = szFindAll(NetPlayer);
                         if (players) {
                             for (let i = 0; i < players.length; i++) {
                                 const netPlayer = players.get(i);
@@ -10305,7 +10310,7 @@ new ButtonInfo({
                 buttonText: "Blind/BlackScreen Self",
                 method: () => {
                     if(rightGrab){
-                        //const players = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+                        //const players = szFindAll(NetPlayer);
                         //if (players) {
                         //    for (let i = 0; i < players.length; i++) {
                         //        const netPlayer = players.get(i);
@@ -10576,7 +10581,7 @@ new ButtonInfo({
                 //}
                 if (rightGrab) {
                     if(rightTrigger){
-                        const players = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+                        const players = szFindAll(NetPlayer);
                             if (players) {
                                 for (let i = 0; i < players.length; i++) {
                                     const netPlayer = players.get(i);
@@ -10643,7 +10648,7 @@ new ButtonInfo({
                     const gunData = renderGun();
                     const gunPointer = gunData.gunPointer;
                     if(rightTrigger){
-                        const players = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+                        const players = szFindAll(NetPlayer);
                             if (players) {
                                 for (let i = 0; i < players.length; i++) {
                                     const netPlayer = players.get(i);
@@ -10682,7 +10687,7 @@ new ButtonInfo({
                   const theclass = AssemblyCSharp.class("AnimalCompany.ItemVendingMachineView");
                   if (!theclass) return;
                     if(!devEnabled){
-                        const vendingmachines = Object.method("FindObjectsOfType").inflate(theclass).invoke();
+                        const vendingmachines = szFindAll(theclass);
                         
                         for (let i = 0; i < vendingmachines.length; i++) {
                           const vendingmachine = vendingmachines.get(i);
@@ -10698,7 +10703,7 @@ new ButtonInfo({
                   const theclass = AssemblyCSharp.class("AnimalCompany.ItemVendingMachineView");
                   if (!theclass) return;
                     if(!devEnabled){
-                        const vendingmachines = Object.method("FindObjectsOfType").inflate(theclass).invoke();
+                        const vendingmachines = szFindAll(theclass);
                         
                         for (let i = 0; i < vendingmachines.length; i++) {
                           const vendingmachine = vendingmachines.get(i);
@@ -11099,7 +11104,7 @@ new ButtonInfo({
                 buttonText: "Activate all robo-monkes",
                 method: () => {
                      const networkrunner = szFusionRunner();
-                        const vendingmachines = Object.method("FindObjectsOfType").inflate(AssemblyCSharp.class("AnimalCompany.RoboMonkeItem")).invoke();
+                        const vendingmachines = szFindAll(AssemblyCSharp.class("AnimalCompany.RoboMonkeItem"));
                         
                         for (let i = 0; i < vendingmachines.length; i++) {
                           const vendingmachine = vendingmachines.get(i);
@@ -11113,7 +11118,7 @@ new ButtonInfo({
                 buttonText: "Grind ores",
                 method: () => {
                     if(rightGrab){
-                        const vendingmachines = Object.method("FindObjectsOfType").inflate(AssemblyCSharp.class("AnimalCompany.Ore")).invoke();
+                        const vendingmachines = szFindAll(AssemblyCSharp.class("AnimalCompany.Ore"));
                         
                         for (let i = 0; i < vendingmachines.length; i++) {
                           const vendingmachine = vendingmachines.get(i);
@@ -11133,8 +11138,8 @@ new ButtonInfo({
                   //if (!theclass) return;
                     //if(!devEnabled){
                      //const networkrunner = szFusionRunner();
-                        const vendingmachines = Object.method("FindObjectsOfType").inflate(AssemblyCSharp.class("AnimalCompany.GiantController")).invoke();
-                        const rigs = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+                        const vendingmachines = szFindAll(AssemblyCSharp.class("AnimalCompany.GiantController"));
+                        const rigs = szFindAll(NetPlayer);
                         if (!rigs) return null;
 
                         PrefabGen.method("SpawnItem", 4).invoke(
@@ -11192,7 +11197,7 @@ new ButtonInfo({
                     //}
                     
                     if (rightStick && !perviousShootKey) {
-                        const rigs = Object.method("FindObjectsOfType").inflate(AssemblyCSharp.class("AnimalCompany.DisposableCamera")).invoke();
+                        const rigs = szFindAll(AssemblyCSharp.class("AnimalCompany.DisposableCamera"));
                         if (!rigs) return null;
                         const head = getTransform(safeField(getInstance(), "headCollider"));
                         if(!head) return null;
@@ -12041,7 +12046,7 @@ new ButtonInfo({
                 hueVal += 15;
                 if (hueVal > 127) hueVal = -127;
                 if(rightGrab){
-                    const players = Object.method("FindObjectsOfType").inflate(GBOClass).invoke();
+                    const players = szFindAll(GBOClass);
                     if (players) {
                         for (let i = 0; i < players.length; i++) {
                             const netPlayer = players.get(i);
@@ -12172,7 +12177,7 @@ new ButtonInfo({
                 isTogglable: false,
                 method: () => {
                     try {
-                        const players = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+                        const players = szFindAll(NetPlayer);
                         if (!players) return;
                         const now = Time.method("get_time").invoke();
 						for (let i = 0; i < players.length; i++) {
@@ -12197,7 +12202,7 @@ new ButtonInfo({
                 scaleVal += 15;
                 if (scaleVal > 127) scaleVal = -127;
                 if(rightGrab){
-                    const players = Object.method("FindObjectsOfType").inflate(GBOClass).invoke();
+                    const players = szFindAll(GBOClass);
                     if (players) {
                         for (let i = 0; i < players.length; i++) {
                             const netPlayer = players.get(i);
@@ -12500,7 +12505,7 @@ new ButtonInfo({
             sizespawner += 10;
             if (sizespawner > 1000.0) sizespawner = 1000.0;
 
-            const items = Object.method("FindObjectsOfType").inflate(NetworkObjectClass).invoke();
+            const items = szFindAll(NetworkObjectClass);
             if (!items) return;
 
             const playerPos = getTransform(safeField(getInstance(), "headCollider")).method("get_position").invoke();
@@ -12523,7 +12528,7 @@ new ButtonInfo({
                 } catch (_) {}
             }
 
-            const gbos = Object.method("FindObjectsOfType").inflate(GBOClass).invoke();
+            const gbos = szFindAll(GBOClass);
             if (gbos) {
                 for (let i = 0; i < gbos.length; i++) {
                     const gbo = gbos.get(i);
@@ -12564,7 +12569,7 @@ new ButtonInfo({
             sizespawner -= 10;
             if (sizespawner <0) sizespawner = 0;
 
-            const items = Object.method("FindObjectsOfType").inflate(NetworkObjectClass).invoke();
+            const items = szFindAll(NetworkObjectClass);
             if (!items) return;
 
             const playerPos = getTransform(safeField(getInstance(), "headCollider")).method("get_position").invoke();
@@ -12587,7 +12592,7 @@ new ButtonInfo({
                 } catch (_) {}
             }
 
-            const gbos = Object.method("FindObjectsOfType").inflate(GBOClass).invoke();
+            const gbos = szFindAll(GBOClass);
             if (gbos) {
                 for (let i = 0; i < gbos.length; i++) {
                     const gbo = gbos.get(i);
@@ -12629,7 +12634,7 @@ new ButtonInfo({
 
             const playerPos = getTransform(safeField(getInstance(), "headCollider")).method("get_position").invoke();
 
-            const items = Object.method("FindObjectsOfType").inflate(NetworkObjectClass).invoke();
+            const items = szFindAll(NetworkObjectClass);
             if (items) {
                 for (let i = 0; i < items.length; i++) {
                     const item = items.get(i);
@@ -12648,7 +12653,7 @@ new ButtonInfo({
                 }
             }
 
-            const gbos = Object.method("FindObjectsOfType").inflate(GBOClass).invoke();
+            const gbos = szFindAll(GBOClass);
             if (gbos) {
                 for (let i = 0; i < gbos.length; i++) {
                     const gbo = gbos.get(i);
@@ -13368,7 +13373,7 @@ new ButtonInfo({
 
                     // search GrabbableObjects (includes GrabbableItem like frog camera)
                     try {
-                        const gbos = Object.method("FindObjectsOfType").inflate(GBOClass).invoke();
+                        const gbos = szFindAll(GBOClass);
                         if (gbos) {
                             for (let i = 0; i < gbos.length; i++) {
                                 const gbo = gbos.get(i);
@@ -13390,7 +13395,7 @@ new ButtonInfo({
 
                     // also search NetworkObjects as fallback
                     try {
-                        const netObjs = Object.method("FindObjectsOfType").inflate(NetworkObjectClass).invoke();
+                        const netObjs = szFindAll(NetworkObjectClass);
                         if (netObjs) {
                             for (let i = 0; i < netObjs.length; i++) {
                                 const no = netObjs.get(i);
@@ -14161,7 +14166,7 @@ new ButtonInfo({
                 isTogglable: true,
                 method: () => {
                     try {
-                        const players = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+                        const players = szFindAll(NetPlayer);
                         if (!players) return;
                         const now = Time.method("get_time").invoke();
                         for (let i = 0; i < players.length; i++) {
@@ -14214,7 +14219,7 @@ new ButtonInfo({
                 isTogglable: true,
                 method: () => {
                     try {
-                        const players = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+                        const players = szFindAll(NetPlayer);
                         if (!players) return;
                         const now = Time.method("get_time").invoke();
                         for (let i = 0; i < players.length; i++) {
@@ -14267,7 +14272,7 @@ new ButtonInfo({
                 isTogglable: true,
                 method: () => {
                     try {
-                        const players = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+                        const players = szFindAll(NetPlayer);
                         if (!players) return;
                         const now = Time.method("get_time").invoke();
                         for (let i = 0; i < players.length; i++) {
@@ -14320,7 +14325,7 @@ new ButtonInfo({
                 isTogglable: true,
                 method: () => {
                     try {
-                        const players = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+                        const players = szFindAll(NetPlayer);
                         if (!players) return;
                         const now = Time.method("get_time").invoke();
                         for (let i = 0; i < players.length; i++) {
@@ -15772,7 +15777,7 @@ new ButtonInfo({
         const p = szArr(pos);
         let best: any = null, bestD = 2.5;
         try {
-            const arr = Object.method("FindObjectsOfType").inflate(GBOClass).invoke();
+            const arr = szFindAll(GBOClass);
             const n = arr ? arr.length : 0;
             for (let i = 0; i < n && i < 1500; i++) {
                 try {
@@ -17279,7 +17284,7 @@ new ButtonInfo({
         if (!names && !dist) { for (const k of Array.from(SZ.espLabels.keys())) szEspDrop(k); return; }
         const seen: any = {};
         try {
-            const ps = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+            const ps = szFindAll(NetPlayer);
             const n = ps ? ps.length : 0;
             for (let i = 0; i < n && i < 64; i++) {
                 try {
@@ -17324,7 +17329,7 @@ new ButtonInfo({
         try {
             const root = getTransform(getInstance());
             if (!root) return;
-            const arr = Object.method("FindObjectsOfType").inflate(Renderer).invoke();
+            const arr = szFindAll(Renderer);
             const n = arr ? arr.length : 0;
             const rp = szArr(root.method("get_position").invoke());
             SZ.invRends = [];
@@ -17902,7 +17907,7 @@ new ButtonInfo({
     function szAllOthers(): any[] {
         const out: any[] = [];
         try {
-            const ps = Object.method("FindObjectsOfType").inflate(NetPlayer).invoke();
+            const ps = szFindAll(NetPlayer);
             const n = ps ? ps.length : 0;
             for (let i = 0; i < n; i++) {
                 try { const p = ps.get(i); if (!p || p.isNull?.()) continue; if (szIsMe(p) || szIsBot(p)) continue; out.push(p); } catch (_) {}
@@ -19863,7 +19868,7 @@ function updateGunClones() {
         if (noShotgunCooldown) {
             try {
                 const _cls = AssemblyCSharp.class("AnimalCompany.Shotgun");
-                const _arr = Object.method("FindObjectsOfType", 0).inflate(_cls).invoke();
+                const _arr = szFindAll(_cls);
                 const _len = (_arr && typeof _arr.length === "number") ? _arr.length : 0;
                 for (let _i = 0; _i < _len; _i++) {
                     const _sg = _arr.get ? _arr.get(_i) : _arr[_i];
@@ -20128,10 +20133,8 @@ function updateFlingNearMachines() {
 
             // Selling Machines
             try {
-                const machines = Object.method("FindObjectsOfType", 0)
-                    .inflate(ItemSellingMachineController)
-                    .invoke();
-                if (machines && !machines.isNull()) {
+                const machines = szFindAll(ItemSellingMachineController);
+                if (machines && machines.length) {
                     const len = machines.length || 0;
                     for (let i = 0; i < len; i++) {
                         const m = machines.get ? machines.get(i) : machines[i];
@@ -20145,10 +20148,8 @@ function updateFlingNearMachines() {
 
             // Leave Computers
             try {
-                const terminals = Object.method("FindObjectsOfType", 0)
-                    .inflate(ACTerminal)
-                    .invoke();
-                if (terminals && !terminals.isNull()) {
+                const terminals = szFindAll(ACTerminal);
+                if (terminals && terminals.length) {
                     const len = terminals.length || 0;
                     for (let i = 0; i < len; i++) {
                         const t = terminals.get ? terminals.get(i) : terminals[i];
