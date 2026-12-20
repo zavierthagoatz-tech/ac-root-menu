@@ -16645,6 +16645,35 @@ new ButtonInfo({
         try { headC = localNP.field("head").value; } catch (_) {}
         szBotPose(b, rig, vol, handR, handL, headC);
     }
+    // The spawned player prefab still carries the local player's own control scripts
+    // (GorillaLocomotion, PlayerController, GorillaTagger, ...). They read your headset
+    // and drive the bot like a second you: it walks where you walk and copies every move.
+    // Switch them off on the bot, but never the network / voice / cosmetic scripts.
+    function szBotFreezeDrivers(b: any): number {
+        let n = 0;
+        try {
+            const go = b.botGo || b.np.method("get_gameObject").invoke();
+            if (!go || go.isNull?.()) return 0;
+            const compType = images["UnityEngine.CoreModule"].class("UnityEngine.Component").type;
+            const comps = go.method("GetComponentsInChildren", 2).invoke(compType, true);
+            const len = Number(comps?.length) || 0;
+            for (let i = 0; i < len; i++) {
+                try {
+                    const c = comps.get(i);
+                    if (!c || c.isNull?.()) continue;
+                    const cn = String(c.class?.name ?? "");
+                    if (/NetPlayer|Network|Fusion|Photon|Voice|Recorder|Audio|Cosmetic|Renderer/.test(cn)) continue;
+                    const driver = cn === "GorillaLocomotion" || cn === "PlayerController" || cn === "GorillaTagger" || cn === "Camera" ||
+                        /(GorillaLocomotion|PlayerController|Locomotion|PlayerInput|InputHandler|InputManager|VRInput|PlayerMovement|PlayerTagger|PlayerLook|CameraRig|HandController|ControllerManager|XRController|Tagger)/i.test(cn);
+                    if (!driver) continue;
+                    let on = true;
+                    try { on = !!c.method("get_enabled").invoke(); } catch (_) {}
+                    if (on) { try { c.method("set_enabled").invoke(false); n++; } catch (_) {} }
+                } catch (_) {}
+            }
+        } catch (_) {}
+        return n;
+    }
     function szBotDo(b: any, action: string): boolean {
         const durs: any = { jump: 900, wave: 900, spin: 1200, dance: 2400, nod: 1200, crouch: 1500 };
         if (!(action in durs)) return false;
@@ -17109,6 +17138,7 @@ new ButtonInfo({
             szBotName(entry);
             szBotVoiceInit(entry);
             szBotCopyFromLocal(entry);        // looks like a player on frame one
+            try { szBotFreezeDrivers(entry); } catch (_) {}
             try { szBotLook(entry); } catch (_) {}
             // an invisible body spawned on top of you shoves the player up: stop any velocity
             // it came with and keep its colliders off for a moment
@@ -17424,6 +17454,9 @@ new ButtonInfo({
                     // put the local player back so the game does not move your view to the bot
                     try { szBotStaticRestore(GTPlayerClass, b.gtpSaved, b.botGo); } catch (_) {}
                     try { szBotStaticRestore(PCClass, b.pcSaved, b.botGo); } catch (_) {}
+                    // and keep the local player's control scripts off the bot, or it
+                    // follows you and mirrors your headset movements
+                    try { szBotFreezeDrivers(b); } catch (_) {}
                     let shown = "";
                     try { shown = String(b.np.method("get_displayName").invoke()); } catch (_) {}
                     if (!shown || shown === "null") szBotName(b);
