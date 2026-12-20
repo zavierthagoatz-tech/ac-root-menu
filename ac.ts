@@ -16539,9 +16539,44 @@ new ButtonInfo({
             if (!b.rpcAt || now - b.rpcAt > 200) { b.rpcAt = now; try { selfRPC(() => b.np.method("RPC_Teleport").invoke(pos)); } catch (_) {} }
         }
     }
-    // Pose the bot around its own body. Copying the local player's world-space head and
-    // hand positions (as this used to) put the bot's head inside your head - it looked
-    // like the bot was not there at all.
+    // rotate an offset around +Y by a yaw in radians (Unity's left-handed yaw)
+    function szYawVec(v: number[], yaw: number): number[] {
+        const c = Math.cos(yaw), s = Math.sin(yaw);
+        return [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c];
+    }
+    // The real player's head and hands sit at their own offsets from the rig root (an
+    // animal is not human sized). The bot is posed with those measured offsets instead
+    // of hard-coded numbers: 1.55 up / 0.22 sideways pulled the head and hands away from
+    // the body of every smaller model (the gaping mouth / floating rig look).
+    function szBotCapturePose(b: any): void {
+        try {
+            const localNP = szLocalNP();
+            const root = getTransform(getInstance());
+            if (!localNP || localNP.isNull?.() || !root || root.isNull?.()) return;
+            const rp = szArr(root.method("get_position").invoke());
+            let ryaw = 0;
+            try { const e = root.method("get_eulerAngles").invoke(); ryaw = (Number(e.field("y").value) || 0) * Math.PI / 180; } catch (_) {}
+            const cap = (names: string[]) => {
+                for (const n of names) {
+                    try {
+                        const t = localNP.field(n).value;
+                        if (!t || t.isNull?.()) continue;
+                        const wp = szArr(t.method("get_position").invoke());
+                        const rel = [wp[0] - rp[0], wp[1] - rp[1], wp[2] - rp[2]];
+                        const off = szYawVec(rel, -ryaw);
+                        if (isFinite(off[0]) && isFinite(off[1]) && isFinite(off[2]) && Math.hypot(off[0], off[1], off[2]) < 6) return off;
+                    } catch (_) {}
+                }
+                return null;
+            };
+            const h = cap(["head", "headTop", "headTransform", "headCollider"]);
+            const r = cap(["handRight", "rightHand", "rightHandTransform", "handRightTransform"]);
+            const l = cap(["handLeft", "leftHand", "leftHandTransform", "handLeftTransform"]);
+            if (h) b.offHead = h;
+            if (r) b.offHandR = r;
+            if (l) b.offHandL = l;
+        } catch (_) {}
+    }
     function szBotPose(b: any, rig: any, vol: any, handR: any, handL: any, headC: any): void {
         // the rig/volume are [Networked] properties: setting them marks the bot dirty and
         // replicates to the whole room. Pose refreshes run at ~7 Hz, so only push the data
@@ -16552,28 +16587,48 @@ new ButtonInfo({
         let base = [0, 0, 0], yaw = 0;
         try { base = szArr(b.tf.method("get_position").invoke()); } catch (_) { return; }
         try { const e = b.tf.method("get_eulerAngles").invoke(); yaw = (Number(e.field("y").value) || 0) * Math.PI / 180; } catch (_) {}
-        const up = 1.55 * (b.scale || 1);
-        const shoulder = 0.22 * (b.scale || 1);
-        const fwd = 0.16 * (b.scale || 1);
-        const rx = Math.cos(yaw), rz = -Math.sin(yaw);            // bot's right vector
-        const setT = (t: any, p: number[]) => {
-            if (!t || t.isNull?.()) return;
-            try { t.method("set_position").invoke(szV3(p[0], p[1], p[2])); } catch (_) {}
-            try { t.method("set_rotation").invoke(szLookQuat([Math.sin(yaw), 0, Math.cos(yaw)], [0, 1, 0])); } catch (_) {}
-        };
+        const k = b.scale || 1;
         const pick = (names: string[]) => { for (const n of names) { try { const t = b.np.field(n).value; if (t && !t.isNull?.()) return t; } catch (_) {} } return null; };
-        const headP = [base[0], base[1] + up, base[2]];
-        const rP = [base[0] + rx * shoulder, base[1] + up * 0.72, base[2] + rz * shoulder + fwd];
-        const lP = [base[0] - rx * shoulder, base[1] + up * 0.72, base[2] - rz * shoulder + fwd];
-        try { setT(pick(["head", "headTop", "headTransform", "headCollider"]), headP); } catch (_) {}
-        try { setT(pick(["handRight", "rightHand", "rightHandTransform", "handRightTransform"]), rP); } catch (_) {}
-        try { setT(pick(["handLeft", "leftHand", "leftHandTransform", "handLeftTransform"]), lP); } catch (_) {}
-        // the local stand-in model (see szBotBuildVisual) is posed the same way
+        // the bot's own player bones: the measured offset, turned with the bot and
+        // placed from its root (never a guessed height)
+        const place = (t: any, off: number[]) => {
+            if (!t || t.isNull?.() || !off) return;
+            const w = szYawVec([off[0] * k, off[1] * k, off[2] * k], yaw);
+            try { t.method("set_position").invoke(szV3(base[0] + w[0], base[1] + w[1], base[2] + w[2])); } catch (_) {}
+            try { t.method("set_rotation").invoke(b.tf.method("get_rotation").invoke()); } catch (_) {}
+        };
+        try { place(pick(["head", "headTop", "headTransform", "headCollider"]), b.offHead); } catch (_) {}
+        try { place(pick(["handRight", "rightHand", "rightHandTransform", "handRightTransform"]), b.offHandR); } catch (_) {}
+        try { place(pick(["handLeft", "leftHand", "leftHandTransform", "handLeftTransform"]), b.offHandL); } catch (_) {}
+        // the local stand-in copy keeps its own skeleton: it was copied from the real
+        // player model, so its local bone layout is already correct. Put its bones back
+        // to that rest layout after a wave / dance.
         try {
             if (b.vis) {
-                setT(b.vis.head, headP);
-                setT(b.vis.handR, rP);
-                setT(b.vis.handL, lP);
+                // keep the copy's root on the bot even if the parent reference did not
+                // take (see szBotBuildVisual): an unparented copy stays at your position
+                try {
+                    const cg = b.vis.go;
+                    if (cg && !cg.isNull?.()) {
+                        const ct = cg.method("get_transform").invoke();
+                        let par: any = null;
+                        try { par = ct.method("get_parent").invoke(); } catch (_) {}
+                        const onBot = !!(par && !par.isNull?.() && b.tf && !b.tf.isNull?.() && par.handle.equals(b.tf.handle));
+                        if (onBot) {
+                            ct.method("set_localPosition").invoke(szV3(0, 0, 0));
+                            ct.method("set_localRotation").invoke(szFreshQuat(0, 0, 0, 1));
+                        } else {
+                            ct.method("set_position").invoke(b.tf.method("get_position").invoke());
+                            ct.method("set_rotation").invoke(b.tf.method("get_rotation").invoke());
+                        }
+                    }
+                } catch (_) {}
+                const home = (v: any) => {
+                    if (!v || !v.t || !v.lp) return;
+                    try { if (!v.t.isNull?.()) v.t.method("set_localPosition").invoke(szV3(v.lp[0], v.lp[1], v.lp[2])); } catch (_) {}
+                    if (v.lr) { try { v.t.method("set_localRotation").invoke(v.lr); } catch (_) {} }
+                };
+                home(b.vis.headBase); home(b.vis.handRBase); home(b.vis.handLBase);
             }
         } catch (_) {}
     }
@@ -16581,6 +16636,7 @@ new ButtonInfo({
         let localNP = null;
         try { localNP = szLocalNP(); } catch (_) {}
         if (!localNP || localNP.isNull?.()) return;
+        szBotCapturePose(b);
         let rig = null, vol = null, handR = null, handL = null, headC = null;
         try { rig = localNP.method("get_rigData").invoke(); } catch (_) {}
         try { vol = localNP.method("get_playerVolume").invoke(); } catch (_) {}
@@ -16680,7 +16736,14 @@ new ButtonInfo({
                         let tn = "";
                         try { tn = String(f.type?.name ?? ""); } catch (_) {}
                         if (SZ_BOT_LOOK_SKIP.test(tn)) continue;
-                        const v = localNP.field(n).value;
+                        const cap0 = n.charAt(0).toUpperCase() + n.slice(1);
+                        // read through the getter: a [Networked] property keeps its live
+                        // value there, the backing field can be the stale default
+                        let v: any = undefined;
+                        for (const getter of ["get_" + n, "get_" + cap0]) {
+                            try { const got = localNP.method(getter, 0).invoke(); if (got !== undefined) { v = got; break; } } catch (_) {}
+                        }
+                        if (v === undefined) { try { v = localNP.field(n).value; } catch (_) {} }
                         if (v === undefined) continue;
                         if (v && v.isNull?.()) continue;
                         // the setter first: a [Networked] property only replicates (and only
@@ -16723,6 +16786,59 @@ new ButtonInfo({
                                 if (done[mn + "/1"]) continue; done[mn + "/1"] = true;
                                 m.bind(b.np).invoke(localRig);
                                 applied++;
+                            }
+                        } catch (_) {}
+                    }
+                }
+            } catch (_) {}
+        }
+        // the animal and its cosmetics can live in their own component on the player
+        // object instead of on NetPlayer. Mirror the matching fields onto the bot's
+        // same component so the other clients' game builds its body from the same data.
+        if (!fieldsOnly) {
+            try {
+                const localGo = localNP.method("get_gameObject").invoke();
+                const botGo2 = b.botGo || b.np.method("get_gameObject").invoke();
+                if (localGo && botGo2 && !localGo.isNull?.() && !botGo2.isNull?.()) {
+                    const compType = images["UnityEngine.CoreModule"].class("UnityEngine.Component").type;
+                    const lc = localGo.method("GetComponentsInChildren", 2).invoke(compType, true);
+                    const cn2 = Number(lc?.length) || 0;
+                    for (let i = 0; i < cn2; i++) {
+                        try {
+                            const c = lc.get(i);
+                            if (!c || c.isNull?.()) continue;
+                            const compName = String(c.class?.name ?? "");
+                            if (!/(cosmetic|vis|rig|avatar|outfit|animal)/i.test(compName)) continue;
+                            if (/^(NetPlayer|.*Renderer|MeshFilter|Transform|Animator)$/i.test(compName)) continue;
+                            const tc = getComponent(botGo2, c.class);
+                            if (!tc || tc.isNull?.()) continue;
+                            const seenC: Record<string, boolean> = {};
+                            for (const klass of c.class.hierarchy()) {
+                                let fs: any[] = [];
+                                try { fs = klass.fields; } catch (_) {}
+                                for (const f of fs) {
+                                    try {
+                                        if (f.isStatic) continue;
+                                        const fn = String(f.name);
+                                        if (seenC[fn]) continue; seenC[fn] = true;
+                                        if (!/(rig|cosmetic|avatar|outfit|animal|skin|equip|colou?r|hue|sat|volume|look|item|body|wear|hat|accessor|style|model|visual|character|pet|face|eye)/i.test(fn)) continue;
+                                        let ftn = ""; try { ftn = String(f.type?.name ?? ""); } catch (_) {}
+                                        if (SZ_BOT_LOOK_SKIP.test(ftn)) continue;
+                                        let cv: any = undefined;
+                                        for (const getter of ["get_" + fn, "get_" + (fn.charAt(0).toUpperCase() + fn.slice(1))]) {
+                                            try { const got = c.method(getter, 0).invoke(); if (got !== undefined) { cv = got; break; } } catch (_) {}
+                                        }
+                                        if (cv === undefined) { try { cv = c.field(fn).value; } catch (_) {} }
+                                        if (cv === undefined) continue;
+                                        if (cv && cv.isNull?.()) continue;
+                                        let wroteC = false;
+                                        const fcap = fn.charAt(0).toUpperCase() + fn.slice(1);
+                                        for (const setter of ["set_" + fn, "set_" + fcap]) {
+                                            try { tc.method(setter, 1).invoke(cv); wroteC = true; applied++; break; } catch (_) {}
+                                        }
+                                        if (!wroteC) { try { tc.field(fn).value = cv; applied++; } catch (_) {} }
+                                    } catch (_) {}
+                                }
                             }
                         } catch (_) {}
                     }
@@ -16784,7 +16900,7 @@ new ButtonInfo({
             try { beforeLocal = szLocalNP(); } catch (_) {}
             const clone = Object.method("Instantiate", 1).invoke(srcGo);
             if (!clone || clone.isNull?.()) return 0;
-            const vis: any = { go: clone, head: null, handR: null, handL: null, rends: 0 };
+            const vis: any = { go: clone, head: null, handR: null, handL: null, headBase: null, handRBase: null, handLBase: null, rends: 0 };
             // the copy's own head / hand bones (it is a full player copy until the
             // player + network scripts below are removed)
             try {
@@ -16795,6 +16911,21 @@ new ButtonInfo({
                     vis.handR = pick(["handRight", "rightHand", "rightHandTransform"]);
                     vis.handL = pick(["handLeft", "leftHand", "leftHandTransform"]);
                 }
+            } catch (_) {}
+            // remember where each bone rests in the copy's own hierarchy: the copy was
+            // taken from a real player model, so these locals are the body's real shape.
+            // Posing with them (instead of world heights) keeps the model in one piece.
+            try {
+                const keepLocal = (t: any) => {
+                    if (!t || t.isNull?.()) return null;
+                    let lp: number[] = null, lr: any = null;
+                    try { lp = szArr(t.method("get_localPosition").invoke()); } catch (_) {}
+                    try { lr = t.method("get_localRotation").invoke(); } catch (_) {}
+                    return lp ? { t, lp, lr } : null;
+                };
+                vis.headBase = keepLocal(vis.head);
+                vis.handRBase = keepLocal(vis.handR);
+                vis.handLBase = keepLocal(vis.handL);
             } catch (_) {}
             // remove every script that would make the copy act like another player:
             // all MonoBehaviours (NetPlayer, PlayerController, GorillaLocomotion, ...)
@@ -16808,13 +16939,21 @@ new ButtonInfo({
                     try {
                         const c = comps.get(i);
                         const cn = String(c.class?.name ?? "");
-                        let isMono = false;
+                        let isMono = false, isBeh = false;
                         try {
                             for (const k of c.class.hierarchy()) {
-                                if (String(k.name) === "UnityEngine.MonoBehaviour") { isMono = true; break; }
+                                const kn = String(k.name);
+                                if (kn === "UnityEngine.MonoBehaviour") isMono = true;
+                                if (kn === "UnityEngine.Behaviour") isBeh = true;
                             }
                         } catch (_) {}
-                        if (isMono || /NetPlayer|Network|Audio|Camera|Recorder|Voice|Photon/.test(cn)) {
+                        // any script (MonoBehaviour) or other behaviour (Animator, AudioSource,
+                        // Camera, ...) would drive the copy from your input or the network.
+                        // Animator especially: cloned with the local player's controller and
+                        // none of its parameters it snapped to a strange frozen pose (the
+                        // gaping mouth). The skeleton keeps the pose it was copied in.
+                        const keepBeh = /^(Light|Canvas|CanvasGroup)$/.test(cn);
+                        if (isMono || (isBeh && !keepBeh) || /NetPlayer|Network|Audio|Camera|Recorder|Voice|Photon|Animator/.test(cn)) {
                             // disable right away: Destroy only happens at the end of the frame,
                             // and the copy's scripts must not run even once with no network state
                             try { c.method("set_enabled").invoke(false); } catch (_) {}
@@ -16835,10 +16974,26 @@ new ButtonInfo({
             } catch (_) {}
             try {
                 const ct = clone.method("get_transform").invoke();
-                ct.method("SetParent", 2).invoke(b.tf, false);
+                // parent the copy to the bot and verify it took: with no parent the copy
+                // stays at your own position (inside you) while its bones are dragged to
+                // the bot - the "it only moves up and down / it is inside me" look
+                let parented = false;
+                for (const argc of [2, 1]) {
+                    try {
+                        if (argc === 2) ct.method("SetParent", 2).invoke(b.tf, false);
+                        else ct.method("SetParent", 1).invoke(b.tf);
+                        let pp: any = null;
+                        try { pp = ct.method("get_parent").invoke(); } catch (_) {}
+                        if (pp && !pp.isNull?.() && b.tf && !b.tf.isNull?.() && pp.handle.equals(b.tf.handle)) { parented = true; break; }
+                    } catch (_) {}
+                }
                 ct.method("set_localPosition").invoke(szV3(0, 0, 0));
                 ct.method("set_localRotation").invoke(szFreshQuat(0, 0, 0, 1));
                 ct.method("set_localScale").invoke(szV3(1, 1, 1));
+                if (!parented) {
+                    try { ct.method("set_position").invoke(b.tf.method("get_position").invoke()); } catch (_) {}
+                    try { ct.method("set_rotation").invoke(b.tf.method("get_rotation").invoke()); } catch (_) {}
+                }
                 try { clone.method("SetActive").invoke(true); } catch (_) {}
             } catch (_) {}
             try {
@@ -16947,6 +17102,7 @@ new ButtonInfo({
                 lookAt: 0, lookStep: 0, lookApplied: 0, rendCount: 0,
                 gtpSaved, pcSaved, botGo,
                 vis: null as any, visTries: 0, talk: false, talkAt: 0,
+                offHead: null as number[] | null, offHandR: null as number[] | null, offHandL: null as number[] | null,
             };
             SZ.bots.push(entry);
             szBotOwn(entry);                  // state authority: other clients receive its moves
@@ -16993,11 +17149,17 @@ new ButtonInfo({
                 const l = Math.hypot(f[0], f[2]);
                 if (l > 0.05) { fx = f[0] / l; fz = f[2] / l; }
             } catch (_) {}
-            const dist = 1.8;
+            const dist = 2.6;
             let px = (feet[0] || 0) + fx * dist, pz = (feet[2] || 0) + fz * dist;
             // never spawn the bot on top of the player (it shoves you into the air)
-            if (Math.hypot(px - (hp[0] || 0), pz - (hp[2] || 0)) < 1.5) { px += fx * 1.0; pz += fz * 1.0; }
-            return szBotSpawn(szV3(px, (feet[1] || 0) + 0.02, pz), identityQuaternion, name);
+            if (Math.hypot(px - (hp[0] || 0), pz - (hp[2] || 0)) < 2.2) { px += fx * 1.2; pz += fz * 1.2; }
+            // face the player so its greeting is aimed at you
+            let rot: any = identityQuaternion;
+            try {
+                const lf = Math.hypot(fx, fz);
+                rot = lf > 0.05 ? szLookQuat([-fx / lf, 0, -fz / lf], [0, 1, 0]) : szLookQuat([0, 0, -1], [0, 1, 0]);
+            } catch (_) {}
+            return szBotSpawn(szV3(px, (feet[1] || 0) + 0.02, pz), rot, name);
         } catch (_) {
             try {
                 const ft = szFeetPos();
@@ -17048,7 +17210,7 @@ new ButtonInfo({
         let n = 0;
         for (let i = 0; i < SZ.bots.length; i++) {
             const a = (i / Math.max(1, SZ.bots.length)) * Math.PI * 2;
-            try { szBotMove(SZ.bots[i], szV3(c[0] + Math.cos(a) * 1.2, cy, c[2] + Math.sin(a) * 1.2), true); n++; } catch (_) {}
+            try { szBotMove(SZ.bots[i], szV3(c[0] + Math.cos(a) * 1.9, cy, c[2] + Math.sin(a) * 1.9), true); n++; } catch (_) {}
         }
         return n;
     }
@@ -17056,11 +17218,27 @@ new ButtonInfo({
         try {
             const r = Math.random();
             const base = szArr(b.tf.method("get_position").invoke());
+            const by = Number(base[1]) || 0;
+            const hasC = !!(c && isFinite(c[0]) && isFinite(c[2]) && Math.hypot(c[0], c[2]) > 0.001);
             if (forceWalk || r < 0.45) {
-                const ang = Math.random() * Math.PI * 2;
-                const dist = 1.5 + Math.random() * 2.5;
-                let tp = [base[0] + Math.cos(ang) * dist, base[1], base[2] + Math.sin(ang) * dist];
-                if (!forceWalk && c && Math.random() < 0.5) tp = [c[0] + Math.cos(ang) * dist, c[1], c[2] + Math.sin(ang) * dist];
+                // pick a spot that is not inside the player and keep the bot on its own
+                // floor height (walkTo y used to be the player's head height)
+                let tp: number[] = null;
+                for (let tries = 0; tries < 8 && !tp; tries++) {
+                    const ang = Math.random() * Math.PI * 2;
+                    const dist = 2.0 + Math.random() * 3.0;
+                    const aroundPlayer = !forceWalk && hasC && Math.random() < 0.45;
+                    const ax = aroundPlayer ? c[0] : base[0], az = aroundPlayer ? c[2] : base[2];
+                    const cand = [ax + Math.cos(ang) * dist, by, az + Math.sin(ang) * dist];
+                    if (hasC && Math.hypot(cand[0] - c[0], cand[2] - c[2]) < 1.9) continue;
+                    tp = cand;
+                }
+                if (!tp) {
+                    let ax = base[0] - (hasC ? c[0] : 0), az = base[2] - (hasC ? c[2] : 0);
+                    let al = Math.hypot(ax, az);
+                    if (al < 0.05) { ax = 0; az = 1; al = 1; }
+                    tp = [base[0] + (ax / al) * 2.2, by, base[2] + (az / al) * 2.2];
+                }
                 b.walkTo = tp;
                 b.walkSpeed = 1.3 + Math.random() * 0.7;
                 b.arriveAct = Math.random() < 0.55 ? (Math.random() < 0.5 ? "wave" : "jump") : "";
@@ -17249,11 +17427,15 @@ new ButtonInfo({
                     let shown = "";
                     try { shown = String(b.np.method("get_displayName").invoke()); } catch (_) {}
                     if (!shown || shown === "null") szBotName(b);
+                    // state authority can arrive a little after the spawn: ask again for
+                    // the first few seconds so the bot's moves and cosmetic data really
+                    // replicate to the other players
+                    if ((b.ownStep || 0) < 6) { b.ownStep = (b.ownStep || 0) + 1; try { szBotOwn(b); } catch (_) {} }
                     // spawned rigs build their avatar async - re-apply the look a couple of
                     // times so the animal + cosmetics actually show up
-                    if ((b.lookStep || 0) < 3 && wall >= (b.lookAt || 0)) {
+                    if ((b.lookStep || 0) < 4 && wall >= (b.lookAt || 0)) {
                         b.lookStep = (b.lookStep || 0) + 1;
-                        b.lookAt = wall + (b.lookStep === 1 ? 900 : 2500);
+                        b.lookAt = wall + (b.lookStep === 1 ? 900 : b.lookStep === 2 ? 2500 : 6000);
                         if (b.lookStep > 1) { try { szBotLook(b); } catch (_) {} }
                     }
                     // still no visible body: copy a real player's model onto the bot
@@ -17277,29 +17459,40 @@ new ButtonInfo({
                 if (refresh && act !== "wave" && act !== "dance") szBotPose(b, rig, vol, handR, handL, headC);   // pose like a player
                 if (act === "wave" || act === "dance") {
                     try {
-                        const hc = b.np.field("head").value, hr = b.np.field("handRight").value;
-                        const vhr = b.vis ? b.vis.handR : null;
-                        if (hc && !hc.isNull?.() && ((hr && !hr.isNull?.()) || (vhr && !vhr.isNull?.()))) {
-                            const hp = szArr(hc.method("get_position").invoke());
-                            const up = szArr(hc.method("get_up").invoke());
-                            const rt = szArr(hc.method("get_right").invoke());
-                            const fx = szArr(hc.method("get_forward").invoke());
-                            const wv = 0.28 + s2 * 0.14;
-                            const wp = szV3(hp[0] + rt[0] * wv + fx[0] * 0.22 + up[0] * 0.28, hp[1] + rt[1] * wv + fx[1] * 0.22 + up[1] * 0.28, hp[2] + rt[2] * wv + fx[2] * 0.22 + up[2] * 0.28);
-                            if (hr && !hr.isNull?.()) { try { hr.method("set_position").invoke(wp); } catch (_) {} }
-                            if (vhr && !vhr.isNull?.()) { try { vhr.method("set_position").invoke(wp); } catch (_) {} }
+                        // wave the hand in the copy's own local space: setting a world
+                        // position pulled the hand bone out of the body on animal models
+                        const swing = 0.2 + s2 * 0.12;
+                        const lift = 0.12 + Math.sin(now * 6) * 0.08;
+                        const waveBone = (v: any, sx: number) => {
+                            if (!v || !v.t || !v.lp) return;
+                            try {
+                                if (v.t.isNull?.()) return;
+                                v.t.method("set_localPosition").invoke(szV3(v.lp[0] + sx * swing, v.lp[1] + lift, v.lp[2]));
+                            } catch (_) {}
+                        };
+                        if (b.vis) {
+                            waveBone(b.vis.handRBase, act === "dance" ? 1 : -1);
+                            if (act === "dance") waveBone(b.vis.handLBase, 1);
                         }
+                        // the bot's own right hand follows the copy's hand, so the other
+                        // clients see the wave too
+                        try {
+                            const hr = b.np.field("handRight").value;
+                            if (hr && !hr.isNull?.() && b.vis && b.vis.handR && !b.vis.handR.isNull?.()) {
+                                hr.method("set_position").invoke(b.vis.handR.method("get_position").invoke());
+                            }
+                        } catch (_) {}
                     } catch (_) {}
                 }
                 if (i < 0 || !SZ.bots[i]) continue;
                 let target: any = null;
                 if (b.mode === "follow") {
                     const a = (i / Math.max(1, SZ.bots.length)) * Math.PI * 2 + now;
-                    target = [c[0] + Math.cos(a) * 1.4, cy, c[2] + Math.sin(a) * 1.4];
+                    target = [c[0] + Math.cos(a) * 2.0, cy, c[2] + Math.sin(a) * 2.0];
                 } else if (b.mode === "orbit") {
                     b.angle += 70 * deltaTime;
                     const a = b.angle + (Math.PI * 2 / Math.max(1, SZ.bots.length)) * i;
-                    target = [c[0] + Math.cos(a) * 2, cy, c[2] + Math.sin(a) * 2];
+                    target = [c[0] + Math.cos(a) * 2.4, cy, c[2] + Math.sin(a) * 2.4];
                 } else if (b.mode === "wander") {
                     if (!b.walkTo) szBotThink(b, i, c, true);
                 }
@@ -17312,7 +17505,18 @@ new ButtonInfo({
                         if (b.arriveAct) { const a = b.arriveAct; b.arriveAct = ""; if (a === "say") szBotSpeak(b, null, false); else szBotDo(b, a); }
                     } else if (b.mode !== "follow" && b.mode !== "orbit") {
                         const step = Math.min(dl, (b.walkSpeed || 1.6) * 0.05);
-                        target = [wp[0] + (dx / dl) * step, wp[1], wp[2] + (dz / dl) * step];
+                        let nx = wp[0] + (dx / dl) * step, nz = wp[2] + (dz / dl) * step;
+                        // do not walk straight through the player: near them, slide around
+                        const pdx = nx - c[0], pdz = nz - c[2], pd = Math.hypot(pdx, pdz);
+                        if (pd < 0.95 && Math.abs(wp[1] - cy) < 2.0) {
+                            const rx2 = pd > 0.001 ? pdx / pd : -(dz / dl), rz2 = pd > 0.001 ? pdz / pd : dx / dl;
+                            const tx2 = -rz2, tz2 = rx2;
+                            const sgn = (dx / dl) * tx2 + (dz / dl) * tz2 >= 0 ? 1 : -1;
+                            const slide = Math.min(step, 0.2) * sgn;
+                            nx = c[0] + rx2 * 0.95 + tx2 * slide;
+                            nz = c[2] + rz2 * 0.95 + tz2 * slide;
+                        }
+                        target = [nx, wp[1], nz];
                         b.angle = Math.atan2(dx, dz);
                         try { b.tf.method("set_rotation").invoke(szLookQuat([dx / dl, 0, dz / dl], [0, 1, 0])); } catch (_) {}
                     }
