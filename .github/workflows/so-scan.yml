@@ -1,13 +1,13 @@
-name: so disasm
+name: so syms
 on:
   push:
     paths-ignore:
-      - so-disasm.txt
+      - so-*.txt
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
-  disasm:
+  syms:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,46 +15,21 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq binutils-aarch64-linux-gnu
-      - name: disassemble
+      - name: list symbols
         run: |
-          set -x
           {
-            echo "== sections"
-            aarch64-linux-gnu-objdump -h libbunimod.so
-            echo "== toggle page"
-            aarch64-linux-gnu-objdump -d --start-address=0x3956ba4 --stop-address=0x3957600 libbunimod.so
-            echo "== stubs a"
-            aarch64-linux-gnu-objdump -d --start-address=0x3d1f5c0 --stop-address=0x3d1f740 libbunimod.so
-            echo "== stubs b"
-            aarch64-linux-gnu-objdump -d --start-address=0x3d1e000 --stop-address=0x3d1e100 libbunimod.so
-            echo "== checkbox helper"
-            aarch64-linux-gnu-objdump -d --start-address=0x39522f0 --stop-address=0x3952500 libbunimod.so
-          } > so-disasm.txt 2>&1
-          node <<'EOF' >> so-disasm.txt 2>&1
-          const fs = require("fs");
-          const buf = fs.readFileSync("libbunimod.so");
-          function str(va) {
-            let off = va;
-            if (va >= 64210480 && va < 64226864 + 700640) off = va - 0x4000;
-            else if (va >= 64943888) off = va - 0x8000;
-            else if (va >= 65056768) off = va - 65056768 + 64946176;
-            let s = "";
-            for (let i = off; i < off + 160 && i < buf.length; i++) {
-              const c = buf[i];
-              if (c === 0) break;
-              s += (c >= 32 && c < 127) ? String.fromCharCode(c) : ".";
-            }
-            return s;
-          }
-          for (const va of [0x3df02ac, 0x39cfdb, 0x3af31d, 0x37a78a]) {
-            console.log("STR va 0x" + va.toString(16) + ": " + JSON.stringify(str(va)));
-          }
-          EOF
-          wc -l so-disasm.txt
+            echo "== VoiceBot symbols"
+            aarch64-linux-gnu-nm -D -S --defined-only libbunimod.so | grep -i -E 'VoiceBot' | sort
+            echo "== other interesting symbols"
+            aarch64-linux-gnu-nm -D --defined-only libbunimod.so | grep -i -E 'spawn|photon|player|tts|speak|chat|say|voice|clone|rig' | grep -v -i 'VoiceBot' | head -400
+            echo "== total dynsyms"
+            aarch64-linux-gnu-nm -D --defined-only libbunimod.so | wc -l
+          } > so-syms.txt 2>&1
+          wc -c so-syms.txt
       - name: commit
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add so-disasm.txt
-          git commit -m "disasm output" || true
+          git add so-syms.txt
+          git commit -m "symbols output" || true
           git push || true
