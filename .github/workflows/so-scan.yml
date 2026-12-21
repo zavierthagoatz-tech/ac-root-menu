@@ -834,7 +834,7 @@ jobs:
           aarch64-linux-gnu-objcopy --set-section-flags .bss=alloc,load,contents -O binary /tmp/blob.elf /tmp/blob.bin
           ls -l /tmp/blob.bin
           aarch64-linux-gnu-nm -n /tmp/blob.elf > /tmp/syms.txt
-          node <<'EOF' > so-patch.txt 2>&1
+          (node <<'EOF' > so-patch.txt 2>&1
           const fs = require("fs");
           const log = (...a) => console.log(a.join(" "));
           const syms = {};
@@ -1013,6 +1013,7 @@ jobs:
           fs.writeFileSync("libbunimod.so", cur);
           log("written", cur.length.toString(16));
           EOF
+          ) || { cat so-patch.txt; exit 1; }
           cat so-patch.txt
           {
             echo "== sample archive check"
