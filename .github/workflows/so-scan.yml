@@ -1,68 +1,50 @@
-name: so bot refs
+name: so bot lines
 on:
   push:
     paths-ignore:
-      - so-bot-refs.txt
+      - so-bot-lines.txt
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
-  refs:
+  lines:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: find refs to the voice bot toggles
+      - name: stage the OllieBox intro and shutdown lines
         run: |
           node <<'EOF'
           const fs = require("fs");
-          const buf = fs.readFileSync("libbunimod.so");
+          const crypto = require("crypto");
           const out = [];
           try {
-            const phoff = Number(buf.readBigUInt64LE(0x20)), phentsize = buf.readUInt16LE(0x36), phnum = buf.readUInt16LE(0x38);
-            const phdrs = [];
-            for (let i = 0; i < phnum; i++) { const o = phoff + i * phentsize; phdrs.push({ type: buf.readUInt32LE(o), off: Number(buf.readBigUInt64LE(o + 8)), vaddr: Number(buf.readBigUInt64LE(o + 16)), filesz: Number(buf.readBigUInt64LE(o + 32)) }); }
-            const vaddrOf = (fo) => { for (const p of phdrs) { if (p.type === 1 && fo >= p.off && fo < p.off + p.filesz) return p.vaddr + (fo - p.off); } return null; };
-            const shoff = Number(buf.readBigUInt64LE(0x28)), shentsize = buf.readUInt16LE(0x3A), shnum = buf.readUInt16LE(0x3C), shstrndx = buf.readUInt16LE(0x3E);
-            const strOff = Number(buf.readBigUInt64LE(shoff + shstrndx * shentsize + 0x18));
-            let text = null;
-            for (let s = 0; s < shnum; s++) { const e = shoff + s * shentsize; const no = buf.readUInt32LE(e); let n = no + strOff, end = n; while (end < buf.length && buf[end] !== 0) end++; const nm = buf.toString("latin1", n, end); if (nm === ".text") text = { off: Number(buf.readBigUInt64LE(e + 0x18)), size: Number(buf.readBigUInt64LE(e + 0x20)) }; }
-            out.push("text " + JSON.stringify(text));
-            const targets = [
-              ["Bot on##vb", 4043858],
-              ["vb_greet", 3748582],
-              ["Answer questions##vb", 3864950],
-              ["Greet players who join##vb", 3864971],
-              ["vb_maxinone", 4043145],
-              ["vb_maxcount", 3647151],
-              ["VoiceBotToggle", 3660664],
-            ];
-            const tinfo = targets.map(([n, fo]) => ({ n, fo, va: vaddrOf(fo) }));
-            for (const t of tinfo) out.push("T " + t.n + " fo=" + t.fo + " va=" + t.va + " str=" + JSON.stringify(buf.toString("latin1", t.fo, t.fo + 28)));
-            const hits = tinfo.map(t => ({ n: t.n, list: [] }));
-            for (let i = text.off; i + 16 <= text.off + text.size; i += 4) {
-              const w = buf.readUInt32LE(i);
-              if (((w & 0x9F000000) >>> 0) !== 0x90000000) continue;
-              const rd = w & 31, immlo = (w >>> 29) & 3, immhi = (w >>> 5) & 0x7FFFF;
-              let imm = (immhi << 2) | immlo; if (imm & (1 << 20)) imm -= (1 << 21);
-              const pc = vaddrOf(i), page = ((pc & ~0xFFF) + imm * 4096) >>> 0;
-              for (let d = 1; d <= 3; d++) {
-                const w2 = buf.readUInt32LE(i + d * 4);
-                if (((w2 >>> 5) & 31) !== rd) continue;
-                if ((((w2 & 0xFF800000) >>> 0)) !== 0x91000000) continue;
-                const imm12 = (w2 >>> 10) & 0xFFF, sh = (w2 >>> 22) & 3;
-                const a = page + (sh === 1 ? imm12 << 12 : imm12);
-                tinfo.forEach((t, ti) => { if (a === t.va) hits[ti].list.push("@" + i + "+" + (d * 4) + " rd=" + rd + " w2=" + w2.toString(16)); });
-              }
+            const buf = fs.readFileSync("libbunimod.so");
+            const sha0 = crypto.createHash("sha256").update(buf).digest("hex");
+            out.push("size " + buf.length + " sha256 " + sha0);
+            if (buf.length !== 64950272) throw new Error("unexpected size " + buf.length);
+            const base = 64946176, vaBase = 65056768;
+            if (buf.toString("latin1", base, base + 19) !== "Ollies Skidded Menu") throw new Error("spare block not found");
+            function put(off, s) {
+              const b = Buffer.from(s, "latin1");
+              if (off + b.length + 1 > 4096) throw new Error("overflow");
+              buf.write(s, off, "latin1");
+              buf[off + b.length] = 0;
+              out.push("LINE at fo=" + (base + off) + " va=" + (vaBase + off) + " len=" + b.length + " :: " + s);
             }
-            for (const h of hits) out.push("REFS " + h.n + " x" + h.list.length + " :: " + h.list.slice(0, 20).join(" | "));
+            put(96, "OllieBox");
+            put(128, "Hi! I'm OllieBox. I can spawn items, give things away and answer questions. What can I do for you?");
+            put(256, "I have to be shut down for a while. See you soon!");
+            const sha1 = crypto.createHash("sha256").update(buf).digest("hex");
+            out.push("new sha256 " + sha1);
+            fs.writeFileSync("libbunimod.so", buf);
           } catch (e) { out.push("ERR " + (e && e.stack ? e.stack : e)); }
-          fs.writeFileSync("so-bot-refs.txt", out.join("\n") + "\n");
+          fs.writeFileSync("so-bot-lines.txt", out.join("\n") + "\n");
           EOF
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add so-bot-refs.txt
-          git commit -m "bot refs output" || true
+          git add libbunimod.so so-bot-lines.txt
+          git commit -m "Stage the OllieBox intro and shutdown lines in libbunimod.so" || true
           git push || true
