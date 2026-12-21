@@ -16,12 +16,12 @@ jobs:
           node <<'EOF' > so-scan1.txt 2>&1
           const fs = require("fs");
           const buf = fs.readFileSync("libbunimod.so");
-          const base = 0x2fa99d0, limit = 0x34825ed;
+          const base = 0x2fa99d0;
           console.log("magic", buf.slice(base, base + 4).toString("latin1"), "hdr2", buf.readUInt32LE(base + 4));
+          const count = buf.readUInt32LE(base + 4);
           let pos = 8; const entries = [];
-          while (base + pos < limit) {
+          for (let i = 0; i < count; i++) {
             const len = buf[base + pos]; pos += 1;
-            if (base + pos + len + 8 > limit) break;
             const key = buf.slice(base + pos, base + pos + len).toString("latin1");
             pos += len;
             const off = buf.readUInt32LE(base + pos);
@@ -29,18 +29,21 @@ jobs:
             pos += 8;
             entries.push({ key, off, size });
           }
-          console.log("entries", entries.length, "end pos", pos, "archive size", limit - base);
+          console.log("parsed", entries.length, "table end", pos, "first off", entries[0].off, "first size", entries[0].size);
           const keys = entries.map(e => e.key);
-          console.log("first 80:", keys.slice(0, 80).join(" | "));
-          console.log("--- phrase-like keys:");
-          console.log(keys.filter(k => /phrase|ollie|hello|greet|name|who|what|can|introduc/i.test(k)).join(" | "));
-          console.log("--- short keys count:", keys.filter(k => k.length <= 3).length);
-          console.log("short sample:", keys.filter(k => k.length <= 3).slice(0, 120).join(" | "));
-          console.log("--- last 40:", keys.slice(-40).join(" | "));
-          const sz = entries.map(e => e.size).sort((a, b) => a - b);
-          console.log("sizes min/med/max", sz[0], sz[Math.floor(sz.length / 2)], sz[sz.length - 1]);
-          console.log("sum sizes", entries.reduce((a, e) => a + e.size, 0));
-          console.log("sample entry:", JSON.stringify(entries[Math.floor(entries.length / 2)]));
+          console.log("non item/color keys:", keys.filter(k => !k.startsWith("item_") && !k.startsWith("color_")).join(" | "));
+          console.log("item count:", keys.filter(k => k.startsWith("item_")).length, "color count:", keys.filter(k => k.startsWith("color_")).length);
+          const small = entries.filter(e => e.size < 20000).sort((a, b) => b.size - a.size);
+          console.log("smallest entries sample:", small.slice(0, 10).map(e => e.key + ":" + e.size).join(", "));
+          for (const k of ["phrase_here_is_your", "phrase_unknown", "qa_who"]) {
+            const e = entries.find(x => x.key === k);
+            console.log(k, e ? ("off=" + e.off.toString(16) + " size=" + e.size) : "missing");
+          }
+          const dataStart = entries.reduce((m, e) => Math.min(m, e.off), 1e12);
+          console.log("min data off", dataStart, "max end", entries.reduce((m, e) => Math.max(m, e.off + e.size), 0));
+          const maxEnd = entries.reduce((m, e) => Math.max(m, e.off + e.size), 0);
+          console.log("table pos", pos, "maxEnd", maxEnd);
+          console.log("bytes at first data:", buf.slice(base + dataStart, base + dataStart + 6).toString("hex"));
           EOF
           wc -c so-scan1.txt
       - name: commit
