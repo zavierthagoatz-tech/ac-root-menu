@@ -1,4 +1,4 @@
-name: so builder6
+name: so builder7
 on:
   push:
     paths-ignore:
@@ -17,8 +17,9 @@ jobs:
           sudo apt-get install -y -qq binutils-aarch64-linux-gnu
       - name: scan
         run: |
-          node <<'EOF' > so-builder6.txt 2>&1
+          node <<'EOF' > so-builder7.txt 2>&1
           const fs = require("fs");
+          const cp = require("child_process");
           const buf = fs.readFileSync("libbunimod.so");
           const out = [];
           const log = (...a) => { out.push(a.join(" ")); };
@@ -54,11 +55,6 @@ jobs:
               return best;
             }
             function why(a) { const n = near(a); if (!n) return "?"; return n.name + "+0x" + (a - n.addr).toString(16); }
-            function strAt(a) {
-              if (a < 0x378d90 || a >= 0x34bd4ec) return "";
-              let e = a; while (e < buf.length && e < a + 90 && buf[e] !== 0 && buf[e] >= 32 && buf[e] < 127) e++;
-              return buf.toString("latin1", a, e);
-            }
             const relaPlt = secs.find(s => s.type === 4 && (s.flags & 0x40));
             const gotName = new Map();
             for (let o = relaPlt.off; o + 24 <= relaPlt.off + relaPlt.size; o += 24) {
@@ -85,41 +81,13 @@ jobs:
               if (((w & 0xfc000000) >>> 0) === 0x94000000) bls.push({ pc: pc, target: ((pc + sx(w & 0x3ffffff, 26) * 4) >>> 0) });
             }
             function callersOf(target) { const r = []; for (const b of bls) if (b.target === target) r.push(b.pc); return r; }
-
-            log("== symbols 0x38b0000..0x38d8000");
-            for (const s of syms) if (s.addr >= 0x38b0000 && s.addr <= 0x38d8000) log("  ", H(s.addr), s.name);
-
-            const beginPlt = 0x3d1d3f0;
-            log("== ImGui::Begin callers with titles");
-            for (const site of callersOf(beginPlt)) {
-              let title = "";
-              for (let k = 1; k <= 40 && !title; k++) {
-                const pc = site - k * 4;
-                const w = buf.readUInt32LE(pc);
-                if (((w & 0xffc00000) >>> 0) === 0x91000000 && (w & 31) === 0 && (((w >>> 5) & 31)) !== 31) {
-                  const rn = (w >>> 5) & 31;
-                  const imm = (w >>> 10) & 0xfff;
-                  const pw = buf.readUInt32LE(pc - 4);
-                  if (((pw & 0x9f000000) >>> 0) === 0x90000000 && (pw & 31) === rn) {
-                    const pimm = sx(((((pw >>> 5) & 0x7ffff) << 2) | ((pw >>> 29) & 3)), 21);
-                    const page = ((((pc - 4) & ~0xfff) + pimm * 4096) >>> 0);
-                    const va = (page + imm) >>> 0;
-                    title = strAt(va) || ("va 0x" + va.toString(16));
-                  }
-                }
-              }
-              log("  ", H(site), why(site), "title=", JSON.stringify(title));
-            }
-
-            function adrRefsTo(target) {
-              const r = [];
-              for (let pc = TEXT0; pc + 4 <= TEXT1; pc += 4) {
-                const w = buf.readUInt32LE(pc);
-                if (((w & 0x9f000000) >>> 0) !== 0x10000000) continue;
-                const imm = sx(((((w >>> 5) & 0x7ffff) << 2) | ((w >>> 29) & 3)), 21);
-                if (((pc + imm) >>> 0) === (target >>> 0)) r.push(pc);
-              }
-              return r;
+            function disasm(a, b) {
+              const r = cp.spawnSync("aarch64-linux-gnu-objdump", ["-D", "-b", "binary", "-m", "aarch64", "--start-address=" + a, "--stop-address=" + b, "libbunimod.so"], { maxBuffer: 1 << 28 });
+              const lines = r.stdout.toString().split("\n");
+              let n = 0;
+              for (const l of lines) if (/^\s+[0-9a-f]+:/.test(l)) n++;
+              log("  [disasm", H(a), "..", H(b), "status", r.status, "insns", n, "]");
+              for (const l of lines) if (/^\s*[0-9a-f]+:/.test(l)) log("  " + l);
             }
             function adrpRefsTo(target) {
               const r = [];
@@ -138,21 +106,46 @@ jobs:
               }
               return r;
             }
-            for (const t of [["VoiceChanger::ActiveSystem", 0x3956b14], ["VoiceBot::SetItems", 0x3957788], ["VoiceBot::Start", 0x3957838], ["VoiceBot::Status", 0x3957914], ["VoiceBot::LastHeard", 0x39579c8], ["Soundboard::Tick", 0x38be9fc]]) {
-              const r = adrpRefsTo(t[1]);
-              const a = adrRefsTo(t[1]);
-              log("== refs", t[0], H(t[1]), "adrp+add", r.length, r.map(x => H(x) + " " + why(x)).join(" | "), "| adr", a.length, a.map(x => H(x) + " " + why(x)).join(" | "));
+            const wanted = ["_ZN12VoiceChanger12ActiveSystem", "_ZN8VoiceBot5Start", "_ZN8VoiceBot8SetItems", "_ZN8VoiceBot6Status", "_ZN8VoiceBot9LastHeard", "_ZN7Buttons9ChangeCat", "_ZN10Soundboard4Tick", "_ZN10Soundboard4Open", "_ZN8Exploits15spawnCustomText", "_ZN7VRImGui6Notify", "_ZN7VRImGui4Init", "_ZN7VRImGui4Hide", "_ZN7VRImGui8IsActive", "_ZN7VRImGui6Update", "_ZN10Soundboard16PlayHollowPurple"];
+            for (const w of wanted) {
+              const hit = [];
+              for (const [p, nm] of pltName) if (nm.startsWith(w)) hit.push([p, nm]);
+              log("== sym", w, "plt", hit.length, hit.map(h => H(h[0]) + " " + h[1]).join(" | "));
+              for (const h of hit) {
+                const c = callersOf(h[0]);
+                log("   callers", c.length, c.slice(0, 14).map(x => H(x) + " " + why(x)).join(" | "));
+              }
             }
-            const tk = callersOf(0x38be9fc);
-            log("== Soundboard::Tick BL callers", tk.length, tk.map(x => H(x) + " " + why(x)).join(" | "));
+            const r = adrpRefsTo(0x3df6c58);
+            log("== adrp+add refs to Buttons::buttons (0x3df6c58)", r.length, r.map(x => H(x) + " " + why(x)).join(" | "));
+            for (const a of r.slice(0, 2)) {
+              const n = near(a);
+              let start = n ? n.addr : a - 0x60;
+              if (a - start > 0x1000) start = a - 0x80;
+              log("== disasm ref", H(a), "from", H(start));
+              disasm(start, start + 0x400);
+            }
+            for (const a of [0x38cee08]) {
+              const c = callersOf(a);
+              log("== BL callers of", H(a), c.length, c.map(x => H(x) + " " + why(x)).join(" | "));
+            }
+            const vcHit = [];
+            for (const [p, nm] of pltName) if (nm.startsWith("_ZN12VoiceChanger12ActiveSystem")) vcHit.push(p);
+            for (const p of vcHit) for (const a of callersOf(p)) {
+              log("== disasm around VoiceChanger::ActiveSystem call", H(a));
+              const n = near(a);
+              let start = n ? n.addr : a - 0x80;
+              if (a - start > 0x1200) start = a - 0xf0;
+              disasm(start, a + 0x120);
+            }
           } catch (e) { log("ERR " + (e && e.stack ? e.stack : String(e))); }
           console.log(out.join("\n"));
           EOF
-          wc -c so-builder6.txt
+          wc -c so-builder7.txt
       - name: commit
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add -A
-          git commit -m "builder scan 6 output" || true
+          git commit -m "builder scan 7 output" || true
           git push || true
