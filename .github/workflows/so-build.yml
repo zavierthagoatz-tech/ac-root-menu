@@ -148,6 +148,7 @@ jobs:
           }
 
           // 5) only queue a spawn command that really parsed (a failed parse queued an empty command)
+          replaceLine("parse_orig(strbuf, 0, cmd, &flag);", "int r = parse_orig(strbuf, 0, cmd, &flag);");
           replaceLine("vb_push(cmd);", "if (r) vb_push(cmd);");
 
           // 6) one question no longer gets two answers (the loose parse retry bypassed the throttle for you)
