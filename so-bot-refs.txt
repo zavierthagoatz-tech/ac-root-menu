@@ -1,0 +1,15 @@
+text {"off":57420304,"size":6575040}
+T Bot on##vb fo=4043858 va=4043858 str="Bot on##vb\u0000work\u0000sniper rifle"
+T vb_greet fo=3748582 va=3748582 str="vb_greet\u0000color_frame_hover\u0000t"
+T Answer questions##vb fo=3864950 va=3864950 str="Answer questions##vb\u0000Greet p"
+T Greet players who join##vb fo=3864971 va=3864971 str="Greet players who join##vb\u0000c"
+T vb_maxinone fo=4043145 va=4043145 str="vb_maxinone\u0000unity_item_index"
+T vb_maxcount fo=3647151 va=3647151 str="vb_maxcount\u0000color_tab_hover\u0000"
+T VoiceBotToggle fo=3660664 va=3660664 str="Voice bot (OllieBox)##vb\u0000\u0000Lo"
+REFS Bot on##vb x1 :: @60124144+4 rd=0 w2=91114800
+REFS vb_greet x1 :: @59756744+4 rd=12 w2=910b998c
+REFS Answer questions##vb x1 :: @60124244+4 rd=0 w2=9125d800
+REFS Greet players who join##vb x1 :: @60124264+4 rd=0 w2=91262c00
+REFS vb_maxinone x1 :: @59756716+4 rd=12 w2=9106258c
+REFS vb_maxcount x1 :: @59756688+4 rd=12 w2=911abd8c
+REFS VoiceBotToggle x1 :: @60124096+4 rd=0 w2=912de000
