@@ -1,0 +1,101 @@
+name: so builder8
+on:
+  push:
+    paths-ignore:
+      - so-*.txt
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq binutils-aarch64-linux-gnu
+      - name: scan
+        run: |
+          node <<'EOF' > so-builder8.txt 2>&1
+          const fs = require("fs");
+          const cp = require("child_process");
+          const buf = fs.readFileSync("libbunimod.so");
+          const out = [];
+          const log = (...a) => { out.push(a.join(" ")); };
+          const H = (n) => "0x" + (n >>> 0).toString(16);
+          const TEXT0 = 0x36c2a10, TEXT1 = 0x3d07dd0;
+          function sx(v, bits) { const m = 1 << (bits - 1); return (v & m) ? v - (m << 1) : v; }
+          const U64 = (o) => buf.readBigUInt64LE(o);
+          try {
+            const shoff = Number(U64(0x28)), shentsize = buf.readUInt16LE(0x3a), shnum = buf.readUInt16LE(0x3c);
+            const secs = [];
+            for (let i = 0; i < shnum; i++) {
+              const e = shoff + i * shentsize;
+              secs.push({ idx: i, type: buf.readUInt32LE(e + 4), flags: Number(U64(e + 8)), addr: Number(U64(e + 0x10)), off: Number(U64(e + 0x18)), size: Number(U64(e + 0x20)), link: buf.readUInt32LE(e + 0x28) });
+            }
+            const dynsymSec = secs.find(s => s.type === 11);
+            const strtab = secs[dynsymSec.link];
+            const dynCount = Math.floor(dynsymSec.size / 24);
+            const dynNames = [], dynVals = [], dynShndx = [];
+            for (let i = 0; i < dynCount; i++) {
+              const o = dynsymSec.off + i * 24;
+              const nameOff = buf.readUInt32LE(o);
+              let e = strtab.off + nameOff, s = e; while (s < buf.length && buf[s] !== 0) s++;
+              dynNames.push(buf.toString("latin1", e, s));
+              dynVals.push(Number(U64(o + 8)));
+              dynShndx.push(buf.readUInt16LE(o + 6));
+            }
+            const syms = [];
+            for (let i = 0; i < dynCount; i++) if (dynShndx[i] !== 0 && dynVals[i] !== 0) syms.push({ addr: dynVals[i], name: dynNames[i] });
+            syms.sort((a, b) => a.addr - b.addr);
+            function near(a) {
+              let lo = 0, hi = syms.length - 1, best = null;
+              while (lo <= hi) { const mid = (lo + hi) >> 1; if (syms[mid].addr <= a) { best = syms[mid]; lo = mid + 1; } else hi = mid - 1; }
+              return best;
+            }
+            function why(a) { const n = near(a); if (!n) return "?"; return n.name + "+0x" + (a - n.addr).toString(16); }
+            const bls = [];
+            for (let pc = TEXT0; pc + 4 <= TEXT1; pc += 4) {
+              const w = buf.readUInt32LE(pc);
+              if (((w & 0xfc000000) >>> 0) === 0x94000000) bls.push({ pc: pc, target: ((pc + sx(w & 0x3ffffff, 26) * 4) >>> 0) });
+            }
+            const byTarget = new Map();
+            for (const b of bls) { if (!byTarget.has(b.target)) byTarget.set(b.target, []); byTarget.get(b.target).push(b.pc); }
+            const ks = [...byTarget.keys()].filter(t => t >= 0x393a000 && t < 0x3959000).sort((a, b) => a - b);
+            log("== BL targets 0x393a000..0x3959000");
+            for (const t of ks) {
+              const c = byTarget.get(t);
+              log("  target", H(t), why(t), "callers", c.length, c.slice(0, 8).map(x => H(x) + " " + why(x)).join(" | "));
+            }
+            function disasm(a, b) {
+              const r = cp.spawnSync("aarch64-linux-gnu-objdump", ["-D", "-b", "binary", "-m", "aarch64", "--start-address=" + a, "--stop-address=" + b, "libbunimod.so"], { maxBuffer: 1 << 28 });
+              const lines = r.stdout.toString().split("\n");
+              let n = 0;
+              for (const l of lines) if (/^\s+[0-9a-f]+:/.test(l)) n++;
+              log("  [disasm", H(a), "..", H(b), "status", r.status, "insns", n, "]");
+              for (const l of lines) if (/^\s*[0-9a-f]+:/.test(l)) log("  " + l);
+            }
+            log("== callers (in 0x38c0000..0x38d8000) of targets in 0x3946000..0x3948000");
+            for (const t of ks) {
+              if (t < 0x3946000 || t >= 0x3948000) continue;
+              const c = byTarget.get(t);
+              const hi = c.filter(x => x >= 0x38c0000 && x <= 0x38d8000);
+              if (!hi.length) continue;
+              log("  target", H(t), "high callers", hi.map(x => H(x)).join(","));
+              for (const a of hi.slice(0, 2)) {
+                log("== disasm around caller", H(a), "of", H(t));
+                disasm(a - 0x140, a + 0x120);
+              }
+            }
+          } catch (e) { log("ERR " + (e && e.stack ? e.stack : String(e))); }
+          console.log(out.join("\n"));
+          EOF
+          wc -c so-builder8.txt
+      - name: commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -m "builder scan 8 output" || true
+          git push || true
