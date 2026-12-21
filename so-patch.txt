@@ -1,0 +1,71 @@
+ollie_on 3e0d180 ollie_off 3e0deec hook 3e0c9e8 tick 3e0c760
+blob 10948 mp3 19278
+archive count 745
+victim "item_quest_vhs_powerplant_reactorcore" slot 46 at 12852
+archive entries 746 end 20071 found qa_busy,qa_shutdown
+parse site 395ad48 was 940f12ae
+parse site 395b25c was 940f1169
+tick first word a9be7bfd
+written 3e10000
+== patched sites
+
+libbunimod.so:     file format elf64-littleaarch64
+
+
+Disassembly of section .text:
+
+000000000395ad3c <_ZN8VoiceBot6detail6handleERKNSt6__ndk16vectorINS1_12basic_stringIcNS1_11char_traitsIcEENS1_9allocatorIcEEEENS6_IS8_EEEEPv@@Base+0xc4>:
+ 395ad3c:	f94077e0 	ldr	x0, [sp, #232]
+ 395ad40:	52800021 	mov	w1, #0x1                   	// #1
+ 395ad44:	9106ffe3 	add	x3, sp, #0x1bf
+ 395ad48:	9412c728 	bl	3e0c9e8 <__cxa_new_handler@@Base+0x2530>
+ 395ad4c:	b900afe0 	str	w0, [sp, #172]
+ 395ad50:	14000001 	b	395ad54 <_ZN8VoiceBot6detail6handleERKNSt6__ndk16vectorINS1_12basic_stringIcNS1_11char_traitsIcEENS1_9allocatorIcEEEENS6_IS8_EEEEPv@@Base+0xdc>
+
+libbunimod.so:     file format elf64-littleaarch64
+
+
+Disassembly of section .text:
+
+000000000395b250 <_ZN8VoiceBot6detail6handleERKNSt6__ndk16vectorINS1_12basic_stringIcNS1_11char_traitsIcEENS1_9allocatorIcEEEENS6_IS8_EEEEPv@@Base+0x5d8>:
+ 395b250:	39043fe1 	strb	w1, [sp, #271]
+ 395b254:	f94063e0 	ldr	x0, [sp, #192]
+ 395b258:	91043fe3 	add	x3, sp, #0x10f
+ 395b25c:	9412c5e3 	bl	3e0c9e8 <__cxa_new_handler@@Base+0x2530>
+ 395b260:	b90027e0 	str	w0, [sp, #36]
+
+libbunimod.so:     file format elf64-littleaarch64
+
+
+Disassembly of section .text:
+
+00000000038be9f0 <_ZN10Soundboard4OpenEv@@Base+0x6c>:
+ 38be9f0:	39346528 	strb	w8, [x9, #3353]
+ 38be9f4:	a8c17bfd 	ldp	x29, x30, [sp], #16
+ 38be9f8:	d65f03c0 	ret
+
+00000000038be9fc <_ZN10Soundboard4TickEv@@Base>:
+ 38be9fc:	141532c1 	b	3e0b500 <__cxa_new_handler@@Base+0x1048>
+ 38bea00:	f9000bfc 	str	x28, [sp, #16]
+ 38bea04:	910003fd 	mov	x29, sp
+
+/tmp/t.bin:     file format binary
+
+
+Disassembly of section .data:
+
+0000000003e0b4f0 <.data>:
+	...
+ 3e0b500:	a9bf7bfd 	stp	x29, x30, [sp, #-16]!
+ 3e0b504:	94000497 	bl	0x3e0c760
+ 3e0b508:	a8c17bfd 	ldp	x29, x30, [sp], #16
+ 3e0b50c:	a9be7bfd 	stp	x29, x30, [sp, #-32]!
+ 3e0b510:	17eacd3c 	b	0x38bea00
+	...
+== blob funcs
+0000000003e0c760 T ollie_tick
+0000000003e0c9e8 T ollie_parse_hook
+0000000003e0d180 T ollie_on
+0000000003e0deec T ollie_off
+0000000003e0e850 r _ZZ16ollie_parse_hookE5verbs
+a8b079e4a0c33fcebd310dee992593a952b604e0638b3ffa782bef273bc3bd01  libbunimod.so
