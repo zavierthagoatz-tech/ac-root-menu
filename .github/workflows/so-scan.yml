@@ -117,8 +117,8 @@ jobs:
               rep(3647370, "Blue Star reply", "OllieBox reply");
               rep(3660664, "Voice bot (Blue Star)##vb", "Voice bot (OllieBox)##vb");
               rep(4003789, "Blue Star ", "OllieBox ");
-              const s3 = outBuf.toString("latin1", newVa, newVa + 20);
-              const s4 = outBuf.toString("latin1", newVa + 20, newVa + 20 + 48);
+              const s3 = outBuf.toString("latin1", newOff, newOff + 20);
+              const s4 = outBuf.toString("latin1", newOff + 20, newOff + 20 + 49);
               out.push("check title=" + JSON.stringify(s3) + " header=" + JSON.stringify(s4));
               const sha1 = crypto.createHash("sha256").update(outBuf).digest("hex");
               out.push("result size " + outBuf.length + " sha256 " + sha1);
@@ -129,8 +129,9 @@ jobs:
           EOF
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add so-patch.txt
-          git commit -m "so patch log" || true
+          cp /tmp/libbunimod.so ./libbunimod.so
+          git add libbunimod.so so-patch.txt
+          git commit -m "Ollies Skidded Menu: rename the menu title and the bot to OllieBox in libbunimod.so" || true
           git push || true
       - uses: actions/upload-artifact@v4
         with:
