@@ -1,4 +1,4 @@
-name: so check
+name: so patch
 on:
   push:
     paths-ignore:
@@ -7,44 +7,60 @@ on:
 permissions:
   contents: write
 jobs:
-  check:
+  patch:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: check
+        with:
+          fetch-depth: 0
+      - name: install aarch64 binutils
         run: |
-          node <<'EOF' > so-check.txt 2>&1
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq binutils-aarch64-linux-gnu
+      - name: repair program headers and move the OllieBox strings into the payload
+        run: |
+          git show 1a2d3bc:libbunimod.so > /tmp/prev.so
+          sha256sum /tmp/prev.so libbunimod.so
+          node <<'EOF' > so-patch.txt 2>&1
           const fs = require("fs");
-          const buf = fs.readFileSync("libbunimod.so");
+          const cur = fs.readFileSync("libbunimod.so");
+          const prev = fs.readFileSync("/tmp/prev.so");
           const out = [];
-          out.push("size=" + buf.length + " (" + buf.length.toString(16) + ")");
-          out.push("e_phnum=" + buf.readUInt16LE(0x38) + " e_phoff=" + buf.readBigUInt64LE(0x20).toString());
-          out.push("bytes 0x00..0x140:");
-          for (let o = 0; o < 0x140; o += 16) {
-            let hexs = "", asc = "";
-            for (let i = 0; i < 16 && o + i < buf.length; i++) { const c = buf[o + i]; hexs += c.toString(16).padStart(2, "0") + " "; asc += (c >= 32 && c < 127) ? String.fromCharCode(c) : "."; }
-            out.push(o.toString(16).padStart(4, "0") + ": " + hexs + " " + asc);
-          }
-          const whole = buf.toString("latin1");
-          for (const kw of ["OllieBox", "Hi! I'm", "shut down for a while", "Ollies Skidded Menu", "OllieBox reply"]) {
-            let idx = -1; const hits = [];
-            while ((idx = whole.indexOf(kw, idx + 1)) >= 0 && hits.length < 12) hits.push("0x" + idx.toString(16));
-            out.push(JSON.stringify(kw) + " -> " + hits.join(", "));
-          }
-          out.push("appended block first 0x140 bytes:");
-          for (let o = 0x3df0000; o < 0x3df0140; o += 16) {
-            let hexs = "", asc = "";
-            for (let i = 0; i < 16; i++) { const c = buf[o + i]; hexs += c.toString(16).padStart(2, "0") + " "; asc += (c >= 32 && c < 127) ? String.fromCharCode(c) : "."; }
-            out.push(o.toString(16).padStart(7, "0") + ": " + hexs + " " + asc);
-          }
-          out.push("phdr #9 at 568: " + buf.readUInt32LE(568).toString(16) + " " + buf.readUInt32LE(572).toString(16) + " off=" + buf.readBigUInt64LE(576).toString(16) + " va=" + buf.readBigUInt64LE(584).toString(16) + " fs=" + buf.readBigUInt64LE(600).toString(16));
+          const log = (...a) => out.push(a.join(" "));
+          log("cur size", cur.length, "prev size", prev.length);
+          for (let i = 0x40; i < 0x270; i++) cur[i] = prev[i];
+          log("ph0:", prev.slice(0x40, 0x78).toString("hex"));
+          log("ph1:", prev.slice(0x78, 0xb0).toString("hex"));
+          log("ph2:", prev.slice(0xb0, 0xe8).toString("hex"));
+          log("ph3:", prev.slice(0xe8, 0x120).toString("hex"));
+          log("ph9:", prev.slice(0x238, 0x270).toString("hex"));
+          const put = (off, s) => { if (cur[off] !== 0) throw new Error("payload busy at 0x" + off.toString(16)); const b = Buffer.from(s + "\0", "latin1"); b.copy(cur, off); log("wrote", JSON.stringify(s), "at va 0x" + (0x3e0b000 + off - 0x3df0000).toString(16)); };
+          put(0x3df0060, "OllieBox");
+          put(0x3df0080, "Hi! I'm OllieBox. I can spawn items, give things away and answer questions. What can I do for you?");
+          put(0x3df0100, "I have to be shut down for a while. See you soon!");
+          fs.writeFileSync("libbunimod.so", cur);
+          log("written");
           console.log(out.join("\n"));
           EOF
-          wc -c so-check.txt
+          cat so-patch.txt
+          {
+            echo "== elf header / phdr"
+            xxd -l 0x150 libbunimod.so
+            echo "== payload"
+            xxd -s $((0x3df0040)) -l 0x150 libbunimod.so
+            echo "== readelf -l"
+            aarch64-linux-gnu-readelf -l libbunimod.so 2>&1 | head -40
+            echo "== menu + stubs"
+            aarch64-linux-gnu-objdump -d --start-address=0x3956c18 --stop-address=0x3956c50 libbunimod.so
+            dd if=libbunimod.so of=/tmp/stub.bin bs=1 skip=$((0x3df0200)) count=$((0x140)) 2>/dev/null
+            aarch64-linux-gnu-objdump -D -b binary -m aarch64 --adjust-vma=0x3e0b200 /tmp/stub.bin | head -40
+          } >> so-patch.txt 2>&1
+          sha256sum libbunimod.so >> so-patch.txt
+          wc -c so-patch.txt
       - name: commit
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add so-check.txt
-          git commit -m "check output" || true
+          git add libbunimod.so so-patch.txt
+          git commit -m "Fix the program headers the staged strings overwrote; OllieBox lines live in the payload" || true
           git push || true
