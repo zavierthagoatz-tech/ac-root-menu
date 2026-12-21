@@ -11,22 +11,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: install aarch64 binutils
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq binutils-aarch64-linux-gnu
       - name: scan
         run: |
-          {
-            echo "== caller 38ca5xx"
-            aarch64-linux-gnu-objdump -d --start-address=0x38ca4c0 --stop-address=0x38ca700 libbunimod.so
-            echo "== caller 391fdxx"
-            aarch64-linux-gnu-objdump -d --start-address=0x391fcc0 --stop-address=0x391fe60 libbunimod.so
-            echo "== caller 3920cxx"
-            aarch64-linux-gnu-objdump -d --start-address=0x3920c80 --stop-address=0x3920e00 libbunimod.so
-            echo "== speak start"
-            aarch64-linux-gnu-objdump -d --start-address=0x391bd40 --stop-address=0x391be00 libbunimod.so
-          } > so-scan2.txt 2>&1
+          node <<'EOF' > so-scan2.txt 2>&1
+          const fs = require("fs");
+          const buf = fs.readFileSync("libbunimod.so");
+          const st = (va) => { let s = ""; for (let i = va; i < va + 160 && buf[i]; i++) { const c = buf[i]; s += (c >= 32 && c < 127) ? String.fromCharCode(c) : "."; } return s; };
+          for (const va of [0x3cb1cb, 0x38080f, 0x3a2f2a, 0x3c82e0, 0x3c802c2, 0x3c2f2d, 0x3c2225, 0x3be21, 0x383dba, 0x3d004c5, 0x3c02c2]) console.log("0x" + va.toString(16) + ": " + JSON.stringify(st(va)));
+          // look for all strings near the phrase table around 0x3c2225
+          const lo = 0x3c1f00, hi = 0x3c2600;
+          const str = buf.slice(lo, hi).toString("latin1");
+          const rx = /[\x20-\x7e]{3,}/g; let m;
+          while ((m = rx.exec(str))) console.log("near 0x" + (lo + m.index).toString(16) + ": " + JSON.stringify(m[0]));
+          console.log("--- strings in .data / around 0x3def000..0x3df0000 that look like names");
+          const str2 = buf.slice(0x3dee000, 0x3df0000).toString("latin1");
+          rx.lastIndex = 0;
+          while ((m = rx.exec(str2))) console.log("0x" + (0x3dee000 + m.index).toString(16) + ": " + JSON.stringify(m[0]));
+          EOF
           wc -c so-scan2.txt
       - name: commit
         run: |
