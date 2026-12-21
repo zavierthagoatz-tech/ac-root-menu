@@ -1281,7 +1281,6 @@ jobs:
             const fo = va - 0x1b000;
             return cur.slice(fo, fo + e.size);
           }
-          entries.sort((a, b) => a.off - b.off);
           const newKeys = ["r_hi1","r_hi2","r_hi3","r_can1","r_can2","r_nam1","r_nam2","r_whe1","r_whe2","r_doi1","r_doi2","r_com1","r_com2","r_the1","r_the2","r_tha1","r_tha2","r_bye1","r_bye2","r_don1","r_don2","r_spw1","r_spw2"];
           const newAudio = [];
           for (const k of newKeys) {
@@ -1290,33 +1289,36 @@ jobs:
             log("clip", k, b.length, b.slice(0, 4).toString("hex"));
             newAudio.push({ key: k, bytes: b });
           }
-          const keepPayload = [];
-          for (const e of entries) {
-            if (e.key === "qa_shutdown" || e.key === "qa_busy") {
-              keepPayload.push({ key: e.key, bytes: payloadBytes(e) });
-            }
-          }
-          log("payload clips", keepPayload.map(e => e.key + ":" + e.bytes.length).join(","));
-          let tableSize = 8;
           const allKeysLen = (es) => es.reduce((a, e) => a + 9 + e.key.length, 8);
-          const newKeyEntries = newKeys.map(k => ({ key: k }));
-          let relocating = [];
-          let needFlags = () => {
-            const finalEntries = entries.filter(e => e.key !== "qa_shutdown" && e.key !== "qa_busy" && !relocating.includes(e))
-              .concat(relocating).concat(newKeyEntries).concat(keepPayload.map(e => ({ key: e.key })));
-            return allKeysLen(finalEntries);
-          };
-          const dataClips = entries.filter(e => e.key !== "qa_shutdown" && e.key !== "qa_busy").sort((a, b) => b.off - a.off);
-          let tsize = needFlags();
-          let dsize = entries.filter(e => e.key !== "qa_shutdown" && e.key !== "qa_busy").reduce((a, e) => a + e.size, 0);
-          for (const e of dataClips) {
+          const isPayload = (e) => e.off >= LIMIT;
+          const payloadClips = entries.filter(isPayload);
+          const dataAll = entries.filter(e => !isPayload(e));
+          log("payload clips", payloadClips.map(e => e.key + ":" + e.size).join(","));
+          log("data clips", dataAll.length);
+          const newMap = new Map(newAudio.map(e => [e.key, e.bytes]));
+          const payloadEmit = [];
+          const seenP = {};
+          for (const e of payloadClips) {
+            const fo = base + e.off - 0x1b000;
+            let bytes = cur.slice(fo, fo + e.size);
+            if (newMap.has(e.key)) bytes = newMap.get(e.key);
+            payloadEmit.push({ key: e.key, bytes: bytes });
+            seenP[e.key] = 1;
+          }
+          for (const e of newAudio) if (!seenP[e.key]) payloadEmit.push({ key: e.key, bytes: e.bytes });
+          const relocating = [];
+          const needTable = () => allKeysLen(dataAll.filter(e => !relocating.includes(e)).concat(relocating).concat(payloadEmit.map(e => ({ key: e.key }))));
+          let dsize = dataAll.reduce((a, e) => a + e.size, 0);
+          let tsize = needTable();
+          const byEnd = dataAll.slice().sort((a, b) => b.off - a.off);
+          for (const e of byEnd) {
             if (tsize + dsize <= LIMIT) break;
             relocating.push(e);
             dsize -= e.size;
-            tsize = needFlags();
+            tsize = needTable();
           }
-          for (const e of relocating) keepPayload.push({ key: e.key, bytes: cur.slice(base + e.off, base + e.off + e.size) });
-          tsize = needFlags();
+          for (const e of relocating) payloadEmit.push({ key: e.key, bytes: old.slice(base + e.off, base + e.off + e.size) });
+          tsize = needTable();
           log("final table", tsize, "data", dsize, "sum", tsize + dsize, "relocated", relocating.length);
           if (tsize + dsize > LIMIT) { log("archive does not fit"); process.exit(1); }
           cur.fill(0, 0x3df1000, NEWEND);
@@ -1331,22 +1333,16 @@ jobs:
             return va;
           }
           const payloadPos = {};
-          for (const e of keepPayload) { const va = emitAudio(e.bytes); payloadPos[e.key] = va - base; }
-          for (const e of newAudio) { const va = emitAudio(e.bytes); payloadPos[e.key] = va - base; }
+          for (const e of payloadEmit) { const va = emitAudio(e.bytes); payloadPos[e.key] = va - base; }
           log("payload audio end file offset", audioOff.toString(16));
           if (audioOff > NEWEND) { log("audio too big"); process.exit(1); }
           cur.fill(0, base, base + LIMIT);
-          const oldBuf = old;
-          function oldData(e) { return oldBuf.slice(base + e.off, base + e.off + e.size); }
           const final2 = [];
-          for (const e of entries) {
-            if (e.key === "qa_shutdown" || e.key === "qa_busy") continue;
+          for (const e of dataAll) {
             if (relocating.includes(e)) continue;
-            final2.push({ key: e.key, data: oldData(e) });
+            final2.push({ key: e.key, data: old.slice(base + e.off, base + e.off + e.size) });
           }
-          for (const e of relocating) final2.push({ key: e.key, payload: true });
-          for (const e of keepPayload) final2.push({ key: e.key, payload: true });
-          for (const k of newKeys) final2.push({ key: k, payload: true });
+          for (const e of payloadEmit) final2.push({ key: e.key, payload: true, size: e.bytes.length });
           let p2 = 8;
           let dataCur = allKeysLen(final2);
           for (const e of final2) {
@@ -1356,7 +1352,7 @@ jobs:
             if (e.payload) {
               if (payloadPos[e.key] === undefined) { log("no payload for", e.key); process.exit(1); }
               cur.writeUInt32LE(payloadPos[e.key], base + p2);
-              cur.writeUInt32LE(e.key.startsWith("r_") ? fs.statSync("/tmp/" + e.key + ".mp3").size : (keepPayload.find(x => x.key === e.key) || { bytes: { length: 0 } }).bytes.length, base + p2 + 4);
+              cur.writeUInt32LE(e.size, base + p2 + 4);
             } else {
               cur.writeUInt32LE(dataCur, base + p2);
               cur.writeUInt32LE(e.data.length, base + p2 + 4);
