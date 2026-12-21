@@ -1,0 +1,164 @@
+== sym _ZN12VoiceChanger12ActiveSystem plt 1 0x3d1f1e0 _ZN12VoiceChanger12ActiveSystemEv
+   callers 1 0x3947428 _ZNSt6__ndk14pairIPKciEC2B8ne210000IRA14_S1_iTnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS8_OS9_+0x7640
+== sym _ZN8VoiceBot5Start plt 1 0x3d1f650 _ZN8VoiceBot5StartEv
+   callers 1 0x3956c34 _ZN12VoiceChanger12ActiveSystemEv+0x120
+== sym _ZN8VoiceBot8SetItems plt 1 0x3d1f640 _ZN8VoiceBot8SetItemsERKNSt6__ndk16vectorINS0_12basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEENS5_IS7_EEEE
+   callers 1 0x3956c30 _ZN12VoiceChanger12ActiveSystemEv+0x11c
+== sym _ZN8VoiceBot6Status plt 1 0x3d1f660 _ZN8VoiceBot6StatusEv
+   callers 1 0x3956d38 _ZN12VoiceChanger12ActiveSystemEv+0x224
+== sym _ZN8VoiceBot9LastHeard plt 1 0x3d1f670 _ZN8VoiceBot9LastHeardEv
+   callers 1 0x3956d68 _ZN12VoiceChanger12ActiveSystemEv+0x254
+== sym _ZN7Buttons9ChangeCat plt 1 0x3d10aa0 _ZN7Buttons9ChangeCatEiNSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEE
+   callers 21 0x3782dc8 _ZNK7Buttons7buttonsMUlvE_clEv+0x38 | 0x37839d8 _ZNK7Buttons7buttonsMUlvE0_clEv+0x38 | 0x3784590 _ZNK7Buttons7buttonsMUlvE1_clEv+0x38 | 0x3785148 _ZNK7Buttons7buttonsMUlvE2_clEv+0x38 | 0x3785d00 _ZNK7Buttons7buttonsMUlvE3_clEv+0x38 | 0x37873e0 _ZNK7Buttons7buttonsMUlvE5_clEv+0x38 | 0x378c768 _ZNK7Buttons7buttonsMUlvE11_clEv+0x38 | 0x378d320 _ZNK7Buttons7buttonsMUlvE12_clEv+0x38 | 0x3796f68 _ZNK7Buttons7buttonsMUlvE25_clEv+0x38 | 0x37b9504 _ZNK7Buttons7buttonsMUlvE47_clEv+0x38 | 0x37c7c64 _ZNK7Buttons7buttonsMUlvE64_clEv+0x38 | 0x37c881c _ZNK7Buttons7buttonsMUlvE65_clEv+0x38 | 0x37d7ab4 _ZNK7Buttons7buttonsMUlvE81_clEv+0x38 | 0x37d866c _ZNK7Buttons7buttonsMUlvE82_clEv+0x38
+== sym _ZN10Soundboard4Tick plt 1 0x3d1b8d0 _ZN10Soundboard4TickEv
+   callers 1 0x3894098 _ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE+0x2c
+== sym _ZN10Soundboard4Open plt 1 0x3d10d30 _ZN10Soundboard4OpenEv
+   callers 2 0x3786890 _ZNK7Buttons7buttonsMUlvE4_clEv+0x10 | 0x38a382c _ZZN12HoldableMenu12holdableHomeEvENKUlvE7_clEv+0x10
+== sym _ZN8Exploits15spawnCustomText plt 1 0x3d17590 _ZN8Exploits15spawnCustomTextERKNSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEEN3BNM10Structures5Unity7Vector3Eff
+   callers 39 0x381e4c0 _ZNK7Buttons7buttonsMUlvE156_clEv+0x5c | 0x3835948 _ZNK7Buttons7buttonsMUlvE157_clEv+0x5c | 0x3836524 _ZNK7Buttons7buttonsMUlvE158_clEv+0x5c | 0x3837100 _ZNK7Buttons7buttonsMUlvE159_clEv+0x5c | 0x3837cdc _ZNK7Buttons7buttonsMUlvE160_clEv+0x5c | 0x38388b8 _ZNK7Buttons7buttonsMUlvE161_clEv+0x5c | 0x3839494 _ZNK7Buttons7buttonsMUlvE162_clEv+0x5c | 0x383a070 _ZNK7Buttons7buttonsMUlvE163_clEv+0x5c | 0x383ac4c _ZNK7Buttons7buttonsMUlvE164_clEv+0x5c | 0x383b828 _ZNK7Buttons7buttonsMUlvE165_clEv+0x5c | 0x383c404 _ZNK7Buttons7buttonsMUlvE166_clEv+0x5c | 0x383cfe0 _ZNK7Buttons7buttonsMUlvE167_clEv+0x5c | 0x383dbbc _ZNK7Buttons7buttonsMUlvE168_clEv+0x5c | 0x383e798 _ZNK7Buttons7buttonsMUlvE169_clEv+0x5c
+== sym _ZN7VRImGui6Notify plt 1 0x3d0a280 _ZN7VRImGui6NotifyERKNSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEEb
+   callers 2 0x36e702c _ZN5Hooks12OnRPCBlockedEPKc+0x1cc | 0x38bb148 _Z15MenuNotifyErrorRKNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEE+0x1c
+== sym _ZN7VRImGui4Init plt 0 
+== sym _ZN7VRImGui4Hide plt 1 0x3d1b920 _ZN7VRImGui4HideEv
+   callers 2 0x38941c0 _ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE+0x154 | 0x38c0944 _ZN7VRImGui6UpdateEPN13AnimalCompany17GorillaLocomotionE+0x134
+== sym _ZN7VRImGui8IsActive plt 0 
+== sym _ZN7VRImGui6Update plt 1 0x3d1b8f0 _ZN7VRImGui6UpdateEPN13AnimalCompany17GorillaLocomotionE
+   callers 1 0x389413c _ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE+0xd0
+== sym _ZN10Soundboard16PlayHollowPurple plt 1 0x3d1cef0 _ZN10Soundboard16PlayHollowPurpleEv
+   callers 2 0x398c888 _ZNSt6__ndk110unique_ptrIA_PNS_16__hash_node_baseIPNS_11__hash_nodeIPN3BNM11UnityEngine6ObjectEPvEEEENS_25__bucket_list_deallocatorINS_9allocatorISB_EEEEEC2B8ne210000ILb1EvEEv+0xda8 | 0x398f2a4 _ZNSt6__ndk110unique_ptrIA_PNS_16__hash_node_baseIPNS_11__hash_nodeIPN3BNM11UnityEngine6ObjectEPvEEEENS_25__bucket_list_deallocatorINS_9allocatorISB_EEEEEC2B8ne210000ILb1EvEEv+0x37c4
+== adrp+add refs to Buttons::buttons (0x3df6c58) 0 
+== BL callers of 0x38cee08 2 0x38c3bd0 _ZN7VRImGui6UpdateEPN13AnimalCompany17GorillaLocomotionE+0x33c0 | 0x38d6cec _ZN7VRImGui11LoadingTickEv+0x1c2c
+== disasm around VoiceChanger::ActiveSystem call 0x3947428
+  [disasm 0x3947338 .. 0x3947548 status 0 insns 132 ]
+   3947338:	91258021 	add	x1, x1, #0x960
+   394733c:	97ffdbed 	bl	0x393e2f0
+   3947340:	940f5fa4 	bl	0x3d1f1d0
+   3947344:	940f58e7 	bl	0x3d1d6e0
+   3947348:	b00025a0 	adrp	x0, 0x3dfc000
+   394734c:	9132e000 	add	x0, x0, #0xcb8
+   3947350:	97fde46f 	bl	0x38c050c
+   3947354:	2a0003e1 	mov	w1, w0
+   3947358:	b0fe52a0 	adrp	x0, 0x39c000
+   394735c:	913ea000 	add	x0, x0, #0xfa8
+   3947360:	940f5870 	bl	0x3d1d520
+   3947364:	f0fe52e0 	adrp	x0, 0x3a6000
+   3947368:	91097400 	add	x0, x0, #0x25d
+   394736c:	940f586d 	bl	0x3d1d520
+   3947370:	940f5f34 	bl	0x3d1f040
+   3947374:	b0fe52a0 	adrp	x0, 0x39c000
+   3947378:	913f2400 	add	x0, x0, #0xfc9
+   394737c:	52800401 	mov	w1, #0x20                  	// #32
+   3947380:	97ffedcb 	bl	0x3942aac
+   3947384:	36000700 	tbz	w0, #0, 0x3947464
+   3947388:	14000001 	b	0x394738c
+   394738c:	f0fe5420 	adrp	x0, 0x3ce000
+   3947390:	9118d400 	add	x0, x0, #0x635
+   3947394:	b0002421 	adrp	x1, 0x3dcc000
+   3947398:	f9433c21 	ldr	x1, [x1, #1656]
+   394739c:	f9000be1 	str	x1, [sp, #16]
+   39473a0:	97ffdbd4 	bl	0x393e2f0
+   39473a4:	f9400be8 	ldr	x8, [sp, #16]
+   39473a8:	39400109 	ldrb	w9, [x8]
+   39473ac:	52800028 	mov	w8, #0x1                   	// #1
+   39473b0:	0a290100 	bic	w0, w8, w9
+   39473b4:	940f5f83 	bl	0x3d1f1c0
+   39473b8:	52a86f48 	mov	w8, #0x437a0000            	// #1132068864
+   39473bc:	1e270100 	fmov	s0, w8
+   39473c0:	bd001fe0 	str	s0, [sp, #28]
+   39473c4:	940f58db 	bl	0x3d1d730
+   39473c8:	90fe5420 	adrp	x0, 0x3cb000
+   39473cc:	910f8c00 	add	x0, x0, #0x3e3
+   39473d0:	b0002421 	adrp	x1, 0x3dcc000
+   39473d4:	f9475c21 	ldr	x1, [x1, #3768]
+   39473d8:	d0fe5362 	adrp	x2, 0x3b5000
+   39473dc:	91310c42 	add	x2, x2, #0xc43
+   39473e0:	2f00e400 	movi	d0, #0x0
+   39473e4:	1e265001 	fmov	s1, #1.800000000000000000e+01
+   39473e8:	2a1f03e3 	mov	w3, wzr
+   39473ec:	b90023e3 	str	w3, [sp, #32]
+   39473f0:	9400063b 	bl	0x3948cdc
+   39473f4:	bd401fe0 	ldr	s0, [sp, #28]
+   39473f8:	940f58ce 	bl	0x3d1d730
+   39473fc:	b94023e3 	ldr	w3, [sp, #32]
+   3947400:	90fe5480 	adrp	x0, 0x3d7000
+   3947404:	913ec000 	add	x0, x0, #0xfb0
+   3947408:	b0002421 	adrp	x1, 0x3dcc000
+   394740c:	f9476021 	ldr	x1, [x1, #3776]
+   3947410:	b0fe51c2 	adrp	x2, 0x380000
+   3947414:	912c7442 	add	x2, x2, #0xb1d
+   3947418:	1e2e1000 	fmov	s0, #1.000000000000000000e+00
+   394741c:	1e211001 	fmov	s1, #3.000000000000000000e+00
+   3947420:	9400062f 	bl	0x3948cdc
+   3947424:	940f5f6b 	bl	0x3d1f1d0
+   3947428:	940f5f6e 	bl	0x3d1f1e0
+   394742c:	f90087e0 	str	x0, [sp, #264]
+   3947430:	f94087e8 	ldr	x8, [sp, #264]
+   3947434:	b40000e8 	cbz	x8, 0x3947450
+   3947438:	14000001 	b	0x394743c
+   394743c:	f94087e1 	ldr	x1, [sp, #264]
+   3947440:	90fe5420 	adrp	x0, 0x3cb000
+   3947444:	910fb000 	add	x0, x0, #0x3ec
+   3947448:	940f5836 	bl	0x3d1d520
+   394744c:	14000005 	b	0x3947460
+   3947450:	d0fe5440 	adrp	x0, 0x3d1000
+   3947454:	9126c800 	add	x0, x0, #0x9b2
+   3947458:	940f5832 	bl	0x3d1d520
+   394745c:	14000001 	b	0x3947460
+   3947460:	14000001 	b	0x3947464
+   3947464:	94003dd0 	bl	0x3956ba4
+   3947468:	14000001 	b	0x394746c
+   394746c:	d53bd048 	mrs	x8, tpidr_el0
+   3947470:	f9401508 	ldr	x8, [x8, #40]
+   3947474:	f85f83a9 	ldur	x9, [x29, #-8]
+   3947478:	eb090108 	subs	x8, x8, x9
+   394747c:	54000201 	b.ne	0x39474bc  // b.any
+   3947480:	14000001 	b	0x3947484
+   3947484:	910943ff 	add	sp, sp, #0x250
+   3947488:	f9400bfc 	ldr	x28, [sp, #16]
+   394748c:	a8c27bfd 	ldp	x29, x30, [sp], #32
+   3947490:	d65f03c0 	ret
+   3947494:	f94097e0 	ldr	x0, [sp, #296]
+   3947498:	f90007e0 	str	x0, [sp, #8]
+   394749c:	d53bd048 	mrs	x8, tpidr_el0
+   39474a0:	f9401508 	ldr	x8, [x8, #40]
+   39474a4:	f85f83a9 	ldur	x9, [x29, #-8]
+   39474a8:	eb090108 	subs	x8, x8, x9
+   39474ac:	54000081 	b.ne	0x39474bc  // b.any
+   39474b0:	14000001 	b	0x39474b4
+   39474b4:	f94007e0 	ldr	x0, [sp, #8]
+   39474b8:	940ef18e 	bl	0x3d03af0
+   39474bc:	940f029d 	bl	0x3d07f30
+   39474c0:	d106c3ff 	sub	sp, sp, #0x1b0
+   39474c4:	a9197bfd 	stp	x29, x30, [sp, #400]
+   39474c8:	f900d3fc 	str	x28, [sp, #416]
+   39474cc:	910643fd 	add	x29, sp, #0x190
+   39474d0:	d53bd048 	mrs	x8, tpidr_el0
+   39474d4:	f9401508 	ldr	x8, [x8, #40]
+   39474d8:	f81f83a8 	stur	x8, [x29, #-8]
+   39474dc:	900025c8 	adrp	x8, 0x3dff000
+   39474e0:	3976e108 	ldrb	w8, [x8, #3512]
+   39474e4:	37000088 	tbnz	w8, #0, 0x39474f4
+   39474e8:	14000001 	b	0x39474ec
+   39474ec:	94009e51 	bl	0x396ee30
+   39474f0:	14000001 	b	0x39474f4
+   39474f4:	9400a003 	bl	0x396f500
+   39474f8:	b00025a0 	adrp	x0, 0x3dfc000
+   39474fc:	912d8000 	add	x0, x0, #0xb60
+   3947500:	f9003fe0 	str	x0, [sp, #120]
+   3947504:	9400a27c 	bl	0x396fef4
+   3947508:	aa0003e8 	mov	x8, x0
+   394750c:	f9403fe0 	ldr	x0, [sp, #120]
+   3947510:	f81503a8 	stur	x8, [x29, #-176]
+   3947514:	9400a288 	bl	0x396ff34
+   3947518:	f81483a0 	stur	x0, [x29, #-184]
+   394751c:	f85503a0 	ldur	x0, [x29, #-176]
+   3947520:	f85483a1 	ldur	x1, [x29, #-184]
+   3947524:	385473a2 	ldurb	w2, [x29, #-185]
+   3947528:	9400a22e 	bl	0x396fde0
+   394752c:	f81e83a0 	stur	x0, [x29, #-24]
+   3947530:	d10043a0 	sub	x0, x29, #0x10
+   3947534:	d10063a1 	sub	x1, x29, #0x18
+   3947538:	940f5f2e 	bl	0x3d1f1f0
+   394753c:	f9403fe0 	ldr	x0, [sp, #120]
+   3947540:	9400a27d 	bl	0x396ff34
+   3947544:	f81d83a0 	stur	x0, [x29, #-40]
