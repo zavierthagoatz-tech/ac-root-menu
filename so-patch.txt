@@ -8,5 +8,5 @@ patched menu header: adrp=d00039a1 add=91005021 imm12=20
 renamed "Blue Star reply" -> "OllieBox reply" at 3647370
 renamed "Voice bot (Blue Star)##vb" -> "Voice bot (OllieBox)##vb" at 3660664
 renamed "Blue Star " -> "OllieBox " at 4003789
-check title="" header=""
+check title="Ollies Skidded Menu\u0000" header="<b><color=#FF9000>Ollies Skidded Menu</color></b>"
 result size 64950272 sha256 cfd735fe366e8fab0a48721c0605a50e6cf6d47d7cbfcf43cce91a3cb45ff589
