@@ -11,29 +11,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: install aarch64 binutils
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq binutils-aarch64-linux-gnu
       - name: scan
         run: |
-          {
-            echo "== speak 391bd40"
-            aarch64-linux-gnu-objdump -d --start-address=0x391bd40 --stop-address=0x391c2c0 libbunimod.so
-            echo "== decode 391b920"
-            aarch64-linux-gnu-objdump -d --start-address=0x391b920 --stop-address=0x391bd40 libbunimod.so
-          } > so-scan1.txt 2>&1
-          node <<'EOF' >> so-scan1.txt 2>&1
+          node <<'EOF' > so-scan1.txt 2>&1
           const fs = require("fs");
           const buf = fs.readFileSync("libbunimod.so");
-          const st = (va) => { let s = ""; for (let i = va; i < va + 90 && buf[i]; i++) { const c = buf[i]; s += (c >= 32 && c < 127) ? String.fromCharCode(c) : "."; } return s; };
-          for (const va of [0x3900cb, 0x3c2225, 0x3a2f2a, 0x3b5c4b]) console.log("0x" + va.toString(16) + ": " + JSON.stringify(st(va)));
           const str = buf.toString("latin1");
-          for (const kw of ["phrase_unknown", "phrase_here_is_your"]) {
+          for (const kw of ["zsrjRBECNJp", "BTxYOuzwabq", "MJPjA_DmwBw", "IazxvqieID_", "HRgkFOUyuMR", "doriSmGvojT", "yMKGQNdAHlR", "FaGumdRWmOO", "VIVgHcQhMUO"]) {
             const hits = []; let i = -1;
-            while ((i = str.indexOf(kw, i + 1)) >= 0 && hits.length < 10) hits.push("0x" + i.toString(16));
+            while ((i = str.indexOf(kw, i + 1)) >= 0 && hits.length < 5) hits.push("0x" + i.toString(16));
             console.log(kw + " -> " + hits.join(", "));
           }
+          console.log("---- path / voice strings");
+          const rx = /[\x20-\x7e]{4,}/g; let m;
+          const s2 = buf.slice(0x378000, 0x3d0000).toString("latin1");
+          const out = [];
+          while ((m = rx.exec(s2))) { const s = m[0]; if (/\.mp3|/voice|voice\/|phrases|Sounds|sounds|vosk|model|\.zip|folder|words/i.test(s) && s.length < 120) out.push("0x" + (0x378000 + m.index).toString(16) + ": " + JSON.stringify(s)); }
+          console.log(out.slice(0, 120).join("\n"));
+          console.log("count", out.length);
           EOF
           wc -c so-scan1.txt
       - name: commit
