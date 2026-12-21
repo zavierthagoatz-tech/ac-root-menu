@@ -11,29 +11,54 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: install aarch64 binutils
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq binutils-aarch64-linux-gnu
       - name: analyze
         run: |
-          node <<'EOF' > so-strings.txt 2>&1
+          node <<'EOF' > so-syms.txt 2>&1
           const fs = require("fs");
           const buf = fs.readFileSync("libbunimod.so");
           const out = [];
-          const lo = 0x378000, hi = 0x3c0000;
-          const rx = /[\x20-\x7e]{3,}/g;
-          const str = buf.slice(lo, hi).toString("latin1");
-          let m;
-          const kws = [/http/i, /tts/i, /speech/i, /voice/i, /word/i, /phrase/i, /soundboard/i, /\.mp3/i, /reply/i, /hello|greet/i];
-          while ((m = rx.exec(str))) {
-            const s = m[0];
-            for (const k of kws) if (k.test(s)) { out.push("0x"+(lo+m.index).toString(16)+": "+JSON.stringify(s)); break; }
+          const sx = (v, bits) => { const m = 1 << (bits - 1); return (v & m) ? v - (m << 1) : v; };
+          function adrpTarget(pc, w) {
+            const immlo = (w >>> 29) & 3, immhi = (w >>> 5) & 0x7ffff;
+            const imm = sx((immhi << 2) | immlo, 21);
+            return (((pc & ~0xfff) + imm * 4096) >>> 0);
           }
+          const textStart = 0x36c2a10, textEnd = 0x3d07dd0;
+          const refs = [];
+          for (let pc = textStart; pc < textEnd; pc += 4) {
+            const w = buf.readUInt32LE(pc);
+            if (((w & 0x9f000000) >>> 0) !== 0x90000000) continue;
+            const page = adrpTarget(pc, w);
+            if (page !== 0x3df6000 && page !== 0x3dcc000) continue;
+            for (let j = 1; j <= 6 && pc + j * 4 < textEnd; j++) {
+              const w2 = buf.readUInt32LE(pc + j * 4);
+              if (((w2 & 0x9f000000) >>> 0) === 0x90000000) break;
+              if (((w2 & 0xff800000) >>> 0) === 0x91000000 && ((w2 >>> 10) & 0xfff) === 0xf80 && page === 0x3df6000) { refs.push("0x"+pc.toString(16)+" (add +"+j+") -> 0x3df6f80"); break; }
+              if (((w2 & 0xffc00000) >>> 0) === 0xf9400000 && ((w2 >>> 10) & 0xfff) === 0x6d8 && page === 0x3dcc000) { refs.push("0x"+pc.toString(16)+" (ldr +"+j+") -> GOT 0x3dcc6d8"); break; }
+              if (((w2 & 0xff800000) >>> 0) === 0xd1000000 && ((w2 >>> 10) & 0xfff) === 0xf80 && page === 0x3df6000) { refs.push("0x"+pc.toString(16)+" (sub +"+j+") -> 0x3df6f80"); break; }
+            }
+          }
+          out.push("== refs to enabled (0x3df6f80) / GOT slot 0x3dcc6d8");
+          for (const r of refs) out.push(r);
+          out.push("count=" + refs.length);
           console.log(out.join("\n"));
-          console.log("total", out.length);
           EOF
-          wc -c so-strings.txt
+          {
+            echo "== setStatus / worker head / handle head"
+            aarch64-linux-gnu-objdump -d --start-address=0x3958b0c --stop-address=0x3958bc0 libbunimod.so
+            aarch64-linux-gnu-objdump -d --start-address=0x3957aec --stop-address=0x3957d00 libbunimod.so
+            echo "== rela.dyn entries for GOT 3dcc6d8"
+            aarch64-linux-gnu-readelf -r libbunimod.so | grep -i "3dcc6d8\|3dcc6d0\|3dcc6e0" || true
+          } >> so-syms.txt 2>&1
+          wc -c so-syms.txt
       - name: commit
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add so-strings.txt
-          git commit -m "strings output" || true
+          git add so-syms.txt
+          git commit -m "analysis output" || true
           git push || true
