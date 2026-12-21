@@ -1,0 +1,50 @@
+name: so scan
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: fetch
+        run: |
+          curl -LsS -o /tmp/libbunimod.so https://raw.githubusercontent.com/IHAVETHEPOWER13/Api/main/libbunimod.so
+          ls -l /tmp/libbunimod.so
+          file /tmp/libbunimod.so || true
+          echo === sections ===
+          readelf -S /tmp/libbunimod.so | head -80 || true
+          echo === dynsym ===
+          (nm -D /tmp/libbunimod.so | head -60) || true
+      - name: strings scan
+        run: |
+          node -e '
+          const fs = require("fs");
+          const buf = fs.readFileSync("/tmp/libbunimod.so");
+          const re = /(menu|buni|bot|sound|ollie|button|toggle|wav|speak|voice|chat)/i;
+          const found = new Map();
+          let i = 0;
+          while (i < buf.length) {
+            if (buf[i] >= 32 && buf[i] < 127) {
+              let j = i;
+              while (j < buf.length && buf[j] >= 32 && buf[j] < 127) j++;
+              if (j - i >= 4) {
+                const s = buf.toString("latin1", i, j);
+                if (re.test(s)) {
+                  const k = s.length > 160 ? s.slice(0, 160) + "~" : s;
+                  if (!found.has(k)) found.set(k, { n: 0, at: i });
+                  found.get(k).n++;
+                }
+              }
+              i = j;
+            } else i++;
+          }
+          let n = 0;
+          for (const [s, v] of found) { console.log("STR " + v.at + " x" + v.n + " :: " + s); if (++n >= 140) break; }
+          console.log("TOTAL " + found.size);
+          '
+      - name: fail so the log is readable
+        run: exit 1
