@@ -1,0 +1,97 @@
+name: so bot inspect
+on:
+  push:
+    paths-ignore:
+      - so-bot-strings.txt
+      - so-bot-inspect.txt
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: inspect the voice bot area
+        run: |
+          node <<'EOF'
+          const fs = require("fs");
+          const UA = "Mozilla/5.0 (Linux; Android 12; Quest 3) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/33.0.0.0.0 SamsungBrowser/4.0 Chrome/130.0 Mobile Safari/537.36";
+          const out = [];
+          (async () => {
+            try {
+              Object.defineProperty(globalThis, "navigator", { value: { userAgent: UA, language: "en-US", languages: ["en-US"], platform: "Linux aarch64" }, configurable: true });
+              const post = await fetch("https://api.gofile.io/accounts", { method: "POST", headers: { "User-Agent": UA } });
+              const pj = await post.json();
+              const token = pj.data && pj.data.token;
+              const wtSrc = await (await fetch("https://gofile.io/js/wt.obf.js", { headers: { "User-Agent": UA } })).text();
+              (0, eval)(wtSrc);
+              const wt = generateWT(token);
+              const hdr = { Authorization: "Bearer " + token, "X-Website-Token": wt, "X-BL": "en-US", "User-Agent": UA };
+              const j = await (await fetch("https://api.gofile.io/contents/32Plr3S5?page=1&pageSize=100&sortField=name&sortDirection=1", { headers: hdr })).json();
+              let link = "";
+              for (const k of Object.keys((j.data && j.data.children) || {})) { const c = j.data.children[k]; if (c && c.name === "libbunimod.so") link = c.link; }
+              const buf = Buffer.from(await (await fetch(link, { headers: hdr })).arrayBuffer());
+              fs.writeFileSync("/tmp/libbunimod.so", buf);
+              out.push("size " + buf.length);
+              const lines = [];
+              const a0 = 3630000, b0 = 4060000;
+              let i = a0;
+              while (i < b0) {
+                if (buf[i] >= 32 && buf[i] < 127) {
+                  let k = i;
+                  while (k < b0 && buf[k] >= 32 && buf[k] < 127) k++;
+                  const len = k - i;
+                  if (len >= 3) {
+                    const s = buf.toString("latin1", i, k);
+                    if (s.length <= 130) lines.push(i + " [" + len + "] " + s);
+                  }
+                  i = k;
+                } else i++;
+              }
+              out.push("STRINGS " + lines.length);
+              fs.writeFileSync("so-bot-strings.txt", lines.join("\n") + "\n");
+              // references to the UI ids across the whole file
+              const needles = ["Bot on##vb", "Voice bot (Blue Star)##vb", "Blue Star reply", "Bot reply", "Hear sound: ON###sbhear", "Voice changer##vc"];
+              for (const nd of needles) {
+                const nb = Buffer.from(nd, "latin1");
+                const occ = []; let from = 0;
+                while (occ.length < 20) { const idx = buf.indexOf(nb, from); if (idx < 0) break; occ.push(idx); from = idx + 1; }
+                out.push("OCC '" + nd + "' :: " + occ.join(","));
+              }
+              // page scan for the voice bot toggle string page
+              const phoff = Number(buf.readBigUInt64LE(0x20)), phentsize = buf.readUInt16LE(0x36), phnum = buf.readUInt16LE(0x38);
+              const phdrs = [];
+              for (let q = 0; q < phnum; q++) { const o = phoff + q * phentsize; phdrs.push({ type: buf.readUInt32LE(o), off: Number(buf.readBigUInt64LE(o + 8)), vaddr: Number(buf.readBigUInt64LE(o + 16)), filesz: Number(buf.readBigUInt64LE(o + 32)) }); }
+              const vaddrOf = (fo) => { for (const p of phdrs) { if (p.type === 1 && fo >= p.off && fo < p.off + p.filesz) return p.vaddr + (fo - p.off); } return null; };
+              const shoff = Number(buf.readBigUInt64LE(0x28)), shentsize = buf.readUInt16LE(0x3A), shnum = buf.readUInt16LE(0x3C), shstrndx = buf.readUInt16LE(0x3E);
+              const strOff = Number(buf.readBigUInt64LE(shoff + shstrndx * shentsize + 0x18));
+              let text = null;
+              for (let s = 0; s < shnum; s++) { const e = shoff + s * shentsize; const no = buf.readUInt32LE(e); let n = no + strOff, end = n; while (end < buf.length && buf[end] !== 0) end++; const nm = buf.toString("latin1", n, end); if (nm === ".text") text = { off: Number(buf.readBigUInt64LE(e + 0x18)), size: Number(buf.readBigUInt64LE(e + 0x20)) }; }
+              const page = (3660664 & ~0xFFF) >>> 0;
+              let phits = 0;
+              for (let q = text.off; q + 12 <= text.off + text.size; q += 4) {
+                const w = buf.readUInt32LE(q);
+                if (((w & 0x9F000000) >>> 0) !== 0x90000000) continue;
+                const rd = w & 31, immlo = (w >>> 29) & 3, immhi = (w >>> 5) & 0x7FFFF;
+                let imm = (immhi << 2) | immlo; if (imm & (1 << 20)) imm -= (1 << 21);
+                const pc = vaddrOf(q), pg = ((pc & ~0xFFF) + imm * 4096) >>> 0;
+                if (pg !== page) continue;
+                phits++;
+                const w2 = buf.readUInt32LE(q + 4), w3 = buf.readUInt32LE(q + 8);
+                out.push("PG " + q + " adrp=" + w.toString(16) + " next=" + w2.toString(16) + "," + w3.toString(16));
+                if (phits >= 80) break;
+              }
+              out.push("PAGEHITS " + phits);
+            } catch (e) { out.push("ERR " + (e && e.stack ? e.stack : e)); }
+            fs.writeFileSync("so-bot-inspect.txt", out.join("\n") + "\n");
+          })();
+          EOF
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add so-bot-strings.txt so-bot-inspect.txt
+          git commit -m "bot inspect output" || true
+          git push || true
