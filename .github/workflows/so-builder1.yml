@@ -18,147 +18,156 @@ jobs:
       - name: scan
         run: |
           aarch64-linux-gnu-nm -D --defined-only --numeric-sort libbunimod.so > /tmp/dynsyms.txt 2>/dev/null || true
+          set +e
           node <<'EOF' > so-builder1.txt 2>&1
           const fs = require("fs");
           const cp = require("child_process");
           const buf = fs.readFileSync("libbunimod.so");
           const out = [];
-          const log = (...a) => out.push(a.join(" "));
+          const log = (...a) => { out.push(a.join(" ")); };
           const H = (n) => "0x" + (n >>> 0).toString(16);
           const TEXT0 = 0x36c2a10, TEXT1 = 0x3d07dd0;
-          const syms = [];
-          for (const l of fs.readFileSync("/tmp/dynsyms.txt", "utf8").split("\n")) {
-            const m = l.match(/^([0-9a-f]+)\s+(\S)\s+(\S+)$/);
-            if (m) syms.push({ addr: parseInt(m[1], 16), type: m[2], name: m[3] });
-          }
-          syms.sort((a, b) => a.addr - b.addr);
-          function near(a) {
-            let lo = 0, hi = syms.length - 1, best = null;
-            while (lo <= hi) { const mid = (lo + hi) >> 1; if (syms[mid].addr <= a) { best = syms[mid]; lo = mid + 1; } else hi = mid - 1; }
-            return best;
-          }
           function sx(v, bits) { const m = 1 << (bits - 1); return (v & m) ? v - (m << 1) : v; }
-          log("dynsyms", syms.length);
+          try {
+            const syms = [];
+            for (const l of fs.readFileSync("/tmp/dynsyms.txt", "utf8").split("\n")) {
+              const m = l.match(/^([0-9a-f]+)\s+(\S)\s+(\S+)$/);
+              if (m) syms.push({ addr: parseInt(m[1], 16), type: m[2], name: m[3] });
+            }
+            syms.sort((a, b) => a.addr - b.addr);
+            function near(a) {
+              let lo = 0, hi = syms.length - 1, best = null;
+              while (lo <= hi) { const mid = (lo + hi) >> 1; if (syms[mid].addr <= a) { best = syms[mid]; lo = mid + 1; } else hi = mid - 1; }
+              return best;
+            }
+            log("dynsyms", syms.length);
 
-          function findStr(kw) {
-            const b = Buffer.from(kw, "latin1");
-            const res = [];
-            let i = 0;
-            while ((i = buf.indexOf(b, i)) >= 0) { res.push(i); i += 1; if (res.length > 80) break; }
-            return res;
-          }
-          function strAt(a) {
-            let e = a; while (e < buf.length && e < a + 200 && buf[e] !== 0 && buf[e] >= 32 && buf[e] < 127) e++;
-            return buf.toString("latin1", a, e);
-          }
-          function refsTo(target) {
-            const tpage = (target & ~0xfff) >>> 0, toff = target & 0xfff;
-            const r = [];
+            const adrps = [];
+            const bls = [];
             for (let pc = TEXT0; pc + 16 <= TEXT1; pc += 4) {
               const w = buf.readUInt32LE(pc);
-              if (((w & 0x9f000000) >>> 0) !== 0x90000000) continue;
-              const rd = w & 31;
-              const imm = sx(((((w >>> 5) & 0x7ffff) << 2) | ((w >>> 29) & 3)), 21);
-              const page = (((pc & ~0xfff) + imm * 4096) >>> 0);
-              if (page !== tpage) continue;
-              for (let k = 1; k <= 3; k++) {
-                const w2 = buf.readUInt32LE(pc + k * 4);
-                if (((w2 & 0xffc00000) >>> 0) === 0x91000000 && ((w2 >>> 5) & 31) === rd && (((w2 >>> 10) & 0xfff)) === toff) { r.push(pc); break; }
+              if (((w & 0x9f000000) >>> 0) === 0x90000000) {
+                const rd = w & 31;
+                const imm = sx(((((w >>> 5) & 0x7ffff) << 2) | ((w >>> 29) & 3)), 21);
+                adrps.push({ pc: pc, rd: rd, page: (((pc & ~0xfff) + imm * 4096) >>> 0) });
+              } else if (((w & 0xfc000000) >>> 0) === 0x94000000) {
+                bls.push({ pc: pc, target: ((pc + sx(w & 0x3ffffff, 26) * 4) >>> 0) });
               }
             }
-            return r;
-          }
-          function callersOf(target) {
-            const r = [];
-            for (let pc = TEXT0; pc + 4 <= TEXT1; pc += 4) {
-              const w = buf.readUInt32LE(pc);
-              if (((w & 0xfc000000) >>> 0) === 0x94000000) {
-                if (((pc + sx(w & 0x3ffffff, 26) * 4) >>> 0) === (target >>> 0)) r.push(pc);
+            log("adrps", adrps.length, "bls", bls.length);
+            function refsTo(target) {
+              const tpage = (target & ~0xfff) >>> 0, toff = target & 0xfff;
+              const r = [];
+              for (const a of adrps) {
+                if (a.page !== tpage) continue;
+                for (let k = 1; k <= 3; k++) {
+                  const w2 = buf.readUInt32LE(a.pc + k * 4);
+                  if (((w2 & 0xffc00000) >>> 0) === 0x91000000 && ((w2 >>> 5) & 31) === a.rd && ((w2 >>> 10) & 0xfff) === toff) { r.push(a.pc); break; }
+                }
+              }
+              return r;
+            }
+            function callersOf(target) {
+              const r = [];
+              for (const b of bls) if (b.target === (target >>> 0)) r.push(b.pc);
+              return r;
+            }
+            function findStr(kw) {
+              const b = Buffer.from(kw, "latin1");
+              const res = [];
+              let i = 0;
+              while ((i = buf.indexOf(b, i)) >= 0) { res.push(i); i += 1; if (res.length > 80) break; }
+              return res;
+            }
+            function strAt(a) {
+              let e = a; while (e < buf.length && e < a + 200 && buf[e] !== 0 && buf[e] >= 32 && buf[e] < 127) e++;
+              return buf.toString("latin1", a, e);
+            }
+            function disasm(a, b) {
+              try {
+                const s = cp.execSync("aarch64-linux-gnu-objdump -d --start-address=" + a + " --stop-address=" + b + " libbunimod.so 2>/dev/null", { maxBuffer: 1 << 28 }).toString();
+                const lines = s.split("\n");
+                let n = 0;
+                for (const l of lines) if (/^\s+[0-9a-f]+:/.test(l)) n++;
+                log("  [disasm", H(a), "..", H(b), "insns", n + "]");
+                for (const l of lines) if (/^\s*[0-9a-f]+:|^[0-9a-f]{16} </.test(l)) log("  " + l);
+              } catch (e) { log("  disasm err", e.message); }
+            }
+
+            log("== interesting symbols");
+            for (const s of syms) {
+              if (/_ZN5ImGui|ImGui::/.test(s.name)) continue;
+              if (/VoiceBot|Soundboard|VoiceChanger|RigMods|Hooks|Menu|Page|TabItem|TabBar|Window|Overlay|DrawList/.test(s.name)) log("  sym", H(s.addr), s.name);
+            }
+            log("== symbols near 0x384bcd0");
+            for (const s of syms) if (s.addr >= 0x3848000 && s.addr <= 0x3852000) log("  sym", H(s.addr), s.name);
+
+            for (const k of ["##vb", "##vc", "###sbhear", "##textword", "Skidded Menu", "Voice bot", "OllieBox reply", "Bot reply", "voicebot", "/voicebot"]) {
+              log("== find", JSON.stringify(k));
+              const rr = findStr(k);
+              for (const a of rr) {
+                const n = near(a);
+                log("  ", H(a), JSON.stringify(strAt(a).slice(0, 90)), "near", n ? n.name : "?");
               }
             }
-            return r;
-          }
-          function disasm(a, b) {
-            try {
-              const s = cp.execSync("aarch64-linux-gnu-objdump -d --start-address=" + a + " --stop-address=" + b + " libbunimod.so 2>/dev/null", { maxBuffer: 1 << 28 }).toString();
-              const lines = s.split("\n");
-              let n = 0;
-              for (const l of lines) if (/^\s+[0-9a-f]+:/.test(l)) n++;
-              log("  [disasm", H(a), "..", H(b), "insns", n + "]");
-              for (const l of lines) if (/^\s*[0-9a-f]+:|^[0-9a-f]{16} </.test(l)) log("  " + l);
-            } catch (e) { log("  disasm err", e.message); }
-          }
 
-          log("== interesting symbols");
-          for (const s of syms) {
-            if (/_ZN5ImGui|ImGui::/.test(s.name)) continue;
-            if (/VoiceBot|Soundboard|VoiceChanger|RigMods|Hooks|Menu|Page|TabItem|TabBar|Window|Overlay|DrawList/.test(s.name)) log("  sym", H(s.addr), s.name);
-          }
-          log("== symbols near 0x384bcd0");
-          for (const s of syms) if (s.addr >= 0x3848000 && s.addr <= 0x3852000) log("  sym", H(s.addr), s.name);
-
-          for (const k of ["##vb", "##vc", "###sbhear", "##textword", "Skidded Menu", "Voice bot", "OllieBox reply", "Bot reply", "voicebot", "/voicebot"]) {
-            log("== find", JSON.stringify(k));
-            const rr = findStr(k);
-            for (const a of rr) {
-              const n = near(a);
-              log("  ", H(a), JSON.stringify(strAt(a).slice(0, 90)), "near", n ? n.name : "?");
+            const vbAddr = findStr("Voice bot (")[0] || 0;
+            const sbOn = findStr("Hear sound: ON")[0] || 0;
+            const vcAddr = findStr("Voice changer##vc")[0] || 0;
+            const greet = findStr("Greet players who join")[0] || 0;
+            const give = findStr("Giveaways (")[0] || 0;
+            const reply = findStr("OllieBox reply")[0] || 0;
+            const targets = [
+              ["title_payload", 0x3e0b000],
+              ["vb_label", vbAddr],
+              ["sb_on", sbOn],
+              ["vc_label", vcAddr],
+              ["greet_label", greet],
+              ["give_label", give],
+              ["reply_label", reply],
+            ];
+            const refs = {};
+            for (const t of targets) {
+              const nm = t[0], va = t[1];
+              if (!va) { log("== refs", nm, "no string"); continue; }
+              const r = refsTo(va);
+              refs[nm] = r;
+              log("== refs", nm, H(va), r.length);
+              for (const a of r) {
+                const n = near(a);
+                log("   ref", H(a), "in", n ? n.name : "?", n ? H(n.addr) : "");
+              }
             }
-          }
 
-          const vbAddr = findStr("Voice bot (")[0] || 0;
-          const sbOn = findStr("Hear sound: ON")[0] || 0;
-          const vcAddr = findStr("Voice changer##vc")[0] || 0;
-          const greet = findStr("Greet players who join")[0] || 0;
-          const give = findStr("Giveaways (")[0] || 0;
-          const reply = findStr("OllieBox reply")[0] || 0;
-          const targets = [
-            ["title_payload", 0x3e0b000],
-            ["vb_label", vbAddr],
-            ["sb_on", sbOn],
-            ["vc_label", vcAddr],
-            ["greet_label", greet],
-            ["give_label", give],
-            ["reply_label", reply],
-          ];
-          const refs = {};
-          for (const [nm, va] of targets) {
-            if (!va) { log("== refs", nm, "no string"); continue; }
-            const r = refsTo(va);
-            refs[nm] = r;
-            log("== refs", nm, H(va), r.length);
-            for (const a of r) {
+            const vcFunc = 0x3956b14;
+            const c = callersOf(vcFunc);
+            log("== callers VoiceChanger::ActiveSystem", H(vcFunc), c.length);
+            for (const a of c) { const n = near(a); log("   call", H(a), "in", n ? n.name : "?", n ? H(n.addr) : ""); }
+
+            const seen = new Set();
+            function disAround(a) {
               const n = near(a);
-              log("   ref", H(a), "in", n ? n.name : "?", n ? H(n.addr) : "");
+              const key = n ? n.addr : a;
+              if (seen.has(key)) return;
+              seen.add(key);
+              const start = n ? n.addr : (a - 0x40);
+              log("== disasm around", H(a), "from", H(start));
+              disasm(start, Math.max(a + 0x140, start + 0x400));
             }
-          }
-
-          const vcFunc = near(0x3956b14).addr === 0x3956b14 ? 0x3956b14 : 0x3956b14;
-          const c = callersOf(vcFunc);
-          log("== callers VoiceChanger::ActiveSystem", H(vcFunc), c.length);
-          for (const a of c) { const n = near(a); log("   call", H(a), "in", n ? n.name : "?", n ? H(n.addr) : ""); }
-
-          const seen = new Set();
-          function disAround(a) {
-            const n = near(a);
-            const key = n ? n.addr : a;
-            if (seen.has(key)) return;
-            seen.add(key);
-            const start = n ? n.addr : (a - 0x40);
-            log("== disasm around", H(a), "from", H(start));
-            disasm(start, Math.max(a + 0x140, start + 0x400));
-          }
-          for (const nm of Object.keys(refs)) for (const a of refs[nm]) disAround(a);
-          for (const a of c) {
-            const n = near(a); const key = n ? n.addr : a;
-            if (seen.has(key)) continue; seen.add(key);
-            const start = n ? n.addr : a - 0x60;
-            log("== disasm caller", H(a), "from", H(start));
-            disasm(start, start + 0x800);
-          }
+            for (const nm of Object.keys(refs)) for (const a of refs[nm]) disAround(a);
+            for (const a of c) {
+              const n = near(a); const key = n ? n.addr : a;
+              if (seen.has(key)) continue; seen.add(key);
+              const start = n ? n.addr : a - 0x60;
+              log("== disasm caller", H(a), "from", H(start));
+              disasm(start, start + 0x800);
+            }
+          } catch (e) { log("ERR " + (e && e.stack ? e.stack : String(e))); }
           console.log(out.join("\n"));
           EOF
+          echo "node exit $?"
           wc -c so-builder1.txt
+          tail -c 1200 so-builder1.txt
       - name: commit
         run: |
           git config user.name "github-actions"
