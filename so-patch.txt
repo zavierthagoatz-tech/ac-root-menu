@@ -1,0 +1,4 @@
+source size 64942776 sha256 344e1fdca4ec6569fec03403f487a3ed7788fcca3d8a7236b32d6aec4237aaeb
+ERR Error: unexpected at 3660675: "Blue Star)##vb\u0000Loading re"
+    at [stdin]:31:28
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
