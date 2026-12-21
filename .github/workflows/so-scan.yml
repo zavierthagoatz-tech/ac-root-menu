@@ -17,34 +17,16 @@ jobs:
           sudo apt-get install -y -qq binutils-aarch64-linux-gnu
       - name: scan
         run: |
-          node <<'EOF' > so-scan2.txt 2>&1
-          const fs = require("fs");
-          const cp = require("child_process");
-          const buf = fs.readFileSync("libbunimod.so");
-          const sx = (v, bits) => { const m = 1 << (bits - 1); return (v & m) ? v - (m << 1) : v; };
-          const textStart = 0x36c2a10, textEnd = 0x3d07dd0;
-          const callers = (target) => {
-            const r = [];
-            for (let pc = textStart; pc < textEnd; pc += 4) {
-              const w = buf.readUInt32LE(pc);
-              if (((w & 0xfc000000) >>> 0) !== 0x94000000) continue;
-              const imm = sx(w & 0x3ffffff, 26);
-              if (((pc + imm * 4) >>> 0) === target) r.push(pc);
-            }
-            return r;
-          };
-          for (const t of [0x391bd40, 0x391b920, 0x38bd6f8, 0x395ac78, 0x395b3b4]) console.log("BL " + t.toString(16) + " <- " + callers(t).map(x => "0x" + x.toString(16)).join(", "));
-          const str = buf.slice(0x378000, 0x3d0000).toString("latin1");
-          const rx = /[\x20-\x7e]{3,}/g; let m; const out = [];
-          while ((m = rx.exec(str))) { const s = m[0]; if (/phrase|voicebot|reply|parts|\.mp3|say|spoken|answer|answerword/i.test(s)) out.push("0x" + (0x378000 + m.index).toString(16) + ": " + JSON.stringify(s)); }
-          console.log(out.join("\n"));
-          console.log("count " + out.length);
-          function dump(a, b) { return cp.execSync("aarch64-linux-gnu-objdump -d --start-address=" + a + " --stop-address=" + b + " libbunimod.so 2>&1").toString(); }
-          console.log("== worker tail: around handle call\n");
-          const h = cp.execSync("aarch64-linux-gnu-nm -D --defined-only libbunimod.so | grep -i 'handle'").toString();
-          console.log(h);
-          console.log(dump(0x395ac78, 0x395b3b4));
-          EOF
+          {
+            echo "== caller 38ca5xx"
+            aarch64-linux-gnu-objdump -d --start-address=0x38ca4c0 --stop-address=0x38ca700 libbunimod.so
+            echo "== caller 391fdxx"
+            aarch64-linux-gnu-objdump -d --start-address=0x391fcc0 --stop-address=0x391fe60 libbunimod.so
+            echo "== caller 3920cxx"
+            aarch64-linux-gnu-objdump -d --start-address=0x3920c80 --stop-address=0x3920e00 libbunimod.so
+            echo "== speak start"
+            aarch64-linux-gnu-objdump -d --start-address=0x391bd40 --stop-address=0x391be00 libbunimod.so
+          } > so-scan2.txt 2>&1
           wc -c so-scan2.txt
       - name: commit
         run: |
