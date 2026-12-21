@@ -1,6 +1,0 @@
-old trampoline a9bf7bfd 94000b1f a8c17bfd a9be7bfd 17eacd3c
-ollie_tick at 0x3e0e180
-tick entry word 141532c1 -> 0x3e0b500
-new trampoline a9bf7bfd a9bf07e0 a9bf0fe2 a9bf17e4 a9bf1fe6 94000b1b a8c11fe6 a8c117e4 a8c10fe2 a8c107e0 a8c17bfd a9be7bfd 17eacd34
-written 65994752
-f2afe7f21dbdd987f4dea5a263db708eb8a3cfd0762f95eb674037f36b13345a  libbunimod.so
