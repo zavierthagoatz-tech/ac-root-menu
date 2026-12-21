@@ -1,0 +1,109 @@
+== blob disasm
+
+/tmp/blob.elf:     file format elf64-littleaarch64
+
+
+Disassembly of section .text:
+
+0000000003e0c000 <_ZL6invokePvS_PS_>:
+ 3e0c000:	b4000140 	cbz	x0, 3e0c028 <_ZL6invokePvS_PS_+0x28>
+ 3e0c004:	a9be7bfd 	stp	x29, x30, [sp, #-32]!
+ 3e0c008:	b0000003 	adrp	x3, 3e0d000 <ollie_on+0xbe0>
+ 3e0c00c:	910003fd 	mov	x29, sp
+ 3e0c010:	f9464864 	ldr	x4, [x3, #3216]
+ 3e0c014:	f9000fff 	str	xzr, [sp, #24]
+ 3e0c018:	910063e3 	add	x3, sp, #0x18
+ 3e0c01c:	d63f0080 	blr	x4
+ 3e0c020:	a8c27bfd 	ldp	x29, x30, [sp], #32
+ 3e0c024:	d65f03c0 	ret
+ 3e0c028:	d65f03c0 	ret
+
+0000000003e0c02c <_ZL9obj_fieldPvPKc>:
+ 3e0c02c:	a9bc7bfd 	stp	x29, x30, [sp, #-64]!
+ 3e0c030:	910003fd 	mov	x29, sp
+ 3e0c034:	a90153f3 	stp	x19, x20, [sp, #16]
+ 3e0c038:	b0000013 	adrp	x19, 3e0d000 <ollie_on+0xbe0>
+ 3e0c03c:	91310273 	add	x19, x19, #0xc40
+ 3e0c040:	aa0103f4 	mov	x20, x1
+ 3e0c044:	f9401662 	ldr	x2, [x19, #40]
+ 3e0c048:	f90013f5 	str	x21, [sp, #32]
+ 3e0c04c:	aa0003f5 	mov	x21, x0
+ 3e0c050:	d63f0040 	blr	x2
+ 3e0c054:	b4000180 	cbz	x0, 3e0c084 <_ZL9obj_fieldPvPKc+0x58>
+ 3e0c058:	f9401a62 	ldr	x2, [x19, #48]
+ 3e0c05c:	aa1403e1 	mov	x1, x20
+ 3e0c060:	d63f0040 	blr	x2
+ 3e0c064:	b4000100 	cbz	x0, 3e0c084 <_ZL9obj_fieldPvPKc+0x58>
+ 3e0c068:	f9401e63 	ldr	x3, [x19, #56]
+ 3e0c06c:	f9001fff 	str	xzr, [sp, #56]
+ 3e0c070:	aa0003e1 	mov	x1, x0
+ 3e0c074:	9100e3e2 	add	x2, sp, #0x38
+ 3e0c078:	aa1503e0 	mov	x0, x21
+ 3e0c07c:	d63f0060 	blr	x3
+ 3e0c080:	f9401fe0 	ldr	x0, [sp, #56]
+ 3e0c084:	f94013f5 	ldr	x21, [sp, #32]
+ 3e0c088:	a94153f3 	ldp	x19, x20, [sp, #16]
+ 3e0c08c:	a8c47bfd 	ldp	x29, x30, [sp], #64
+ 3e0c090:	d65f03c0 	ret
+ 3e0c094:	d503201f 	nop
+ 3e0c098:	d503201f 	nop
+ 3e0c09c:	d503201f 	nop
+
+0000000003e0c0a0 <_ZL7u16_hasPvPKc>:
+ 3e0c0a0:	a9bd7bfd 	stp	x29, x30, [sp, #-48]!
+ 3e0c0a4:	910003fd 	mov	x29, sp
+ 3e0c0a8:	a9025bf5 	stp	x21, x22, [sp, #32]
+ 3e0c0ac:	b0000015 	adrp	x21, 3e0d000 <ollie_on+0xbe0>
+ 3e0c0b0:	913102b5 	add	x21, x21, #0xc40
+ 3e0c0b4:	a90153f3 	stp	x19, x20, [sp, #16]
+ 3e0c0b8:	aa0103f4 	mov	x20, x1
+ 3e0c0bc:	aa0003f6 	mov	x22, x0
+ 3e0c0c0:	f94066a1 	ldr	x1, [x21, #200]
+ollie_on 3e0c420 ollie_off 3e0d2e0
+blob size 7512
+written 3df4000
+fd7bbfa987040094fd7bc1a88d2eed1700000000000000000000000000000000
+== stubs
+
+libbunimod.so:     file format elf64-littleaarch64
+
+
+Disassembly of section .text:
+
+0000000003956c30 <_ZN12VoiceChanger12ActiveSystemEv@@Base+0x11c>:
+ 3956c30:	940f2284 	bl	3d1f640 <_ZN8VoiceBot8SetItemsERKNSt6__ndk16vectorINS0_12basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEENS5_IS7_EEEE@plt>
+ 3956c34:	940f2287 	bl	3d1f650 <_ZN8VoiceBot5StartEv@plt>
+ 3956c38:	1412d172 	b	3e0b200 <__cxa_new_handler@@Base+0xd48>
+ 3956c3c:	1412d1b1 	b	3e0b300 <__cxa_new_handler@@Base+0xe48>
+ 3956c40:	d0fe5160 	adrp	x0, 384000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x59fa2>
+
+/tmp/s.bin:     file format binary
+
+
+Disassembly of section .data:
+
+0000000003e0b200 <.data>:
+ 3e0b200:	a9bf7bfd 	stp	x29, x30, [sp, #-16]!
+ 3e0b204:	94000487 	bl	0x3e0c420
+ 3e0b208:	a8c17bfd 	ldp	x29, x30, [sp], #16
+ 3e0b20c:	17ed2e8d 	b	0x3956c40
+	...
+ 3e0b300:	a9bf7bfd 	stp	x29, x30, [sp, #-16]!
+ 3e0b304:	940007f7 	bl	0x3e0d2e0
+ 3e0b308:	a8c17bfd 	ldp	x29, x30, [sp], #16
+ 3e0b30c:	17ed2e4d 	b	0x3956c40
+	...
+== readelf
+ Section to Segment mapping:
+  Segment Sections...
+   00     
+   01     .note.android.ident .note.gnu.build-id .dynsym .gnu.version .gnu.version_r .gnu.hash .dynstr .rela.dyn .rela.plt .gcc_except_table .rodata .eh_frame_hdr .eh_frame .text __lcxx_override .plt 
+   02     .data.rel.ro .fini_array .init_array .dynamic .got .got.plt .relro_padding 
+   03     .data .bss 
+   04     .dynamic 
+   05     .data.rel.ro .fini_array .init_array .dynamic .got .got.plt .relro_padding 
+   06     .eh_frame_hdr 
+   07     
+   08     .note.android.ident .note.gnu.build-id 
+   09     
+1a4faa24c7a4b64b0b293bc466e5be32cb8f0a6b05343d85db4c609abae8d43e  libbunimod.so
