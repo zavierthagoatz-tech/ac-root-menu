@@ -13,7 +13,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: fix the tick trampoline
         run: |
-          node <<'EOF' > so-patch.txt 2>&1
+          rc=0
+          node <<'EOF' > so-patch.txt 2>&1 || rc=$?
           const fs = require("fs");
           const f = "libbunimod.so";
           const buf = fs.readFileSync(f);
@@ -26,7 +27,7 @@ jobs:
           console.log("old trampoline", old.map(w => w.toString(16)).join(" "));
           if (old[0] !== 0xa9bf7bfd || old[2] !== 0xa8c17bfd || old[3] !== 0xa9be7bfd) { console.log("unexpected trampoline"); process.exit(1); }
           const blw = old[1];
-          if ((blw & 0xfc000000) !== 0x94000000) { console.log("tramp call is not bl", blw.toString(16)); process.exit(1); }
+          if (((blw & 0xfc000000) >>> 0) !== 0x94000000) { console.log("tramp call is not bl", blw.toString(16)); process.exit(1); }
           let imm = blw & 0x03ffffff; if (imm & 0x02000000) imm |= 0xfc000000;
           const tickFn = (TRAM + 4 + (imm << 2)) >>> 0;
           console.log("ollie_tick at 0x" + tickFn.toString(16));
@@ -57,6 +58,7 @@ jobs:
           console.log("written", buf.length);
           EOF
           cat so-patch.txt
+          if [ "$rc" != "0" ]; then exit 1; fi
           sha256sum libbunimod.so >> so-patch.txt 2>&1
       - name: commit
         run: |
