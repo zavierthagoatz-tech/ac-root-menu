@@ -1,0 +1,5 @@
+size 64950272 sha256 cfd735fe366e8fab0a48721c0605a50e6cf6d47d7cbfcf43cce91a3cb45ff589
+LINE at fo=64946272 va=65056864 len=8 :: OllieBox
+LINE at fo=64946304 va=65056896 len=98 :: Hi! I'm OllieBox. I can spawn items, give things away and answer questions. What can I do for you?
+LINE at fo=64946432 va=65057024 len=49 :: I have to be shut down for a while. See you soon!
+new sha256 1538f591fca6b0229be399b30f48d5521f657f20ea7f69781b1ac79e0eb612fe
