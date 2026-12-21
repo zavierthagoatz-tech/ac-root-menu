@@ -1,0 +1,98 @@
+name: so disasm
+on:
+  push:
+    paths-ignore:
+      - so-disasm.txt
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  disasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: disassemble the voice bot toggle area
+        run: |
+          node <<'EOF'
+          const fs = require("fs");
+          const buf = fs.readFileSync("libbunimod.so");
+          const out = [];
+          const H = (n) => (n >>> 0).toString(16);
+          const sx = (v, bits) => { const m = 1 << (bits - 1); return (v & m) ? v - (m << 1) : v; };
+          function dis(w, pc) {
+            const rd = w & 31, rn = (w >>> 5) & 31;
+            if (w === 0xd503201f) return "nop";
+            if (w === 0xd65f03c0) return "ret";
+            if ((w & 0xfc000000) === 0x94000000) return "bl 0x" + H(pc + sx(w & 0x3ffffff, 26) * 4);
+            if ((w & 0xfc000000) === 0x14000000) return "b 0x" + H(pc + sx(w & 0x3ffffff, 26) * 4);
+            if (((w & 0x9f000000) >>> 0) === 0x90000000) {
+              const immlo = (w >>> 29) & 3, immhi = (w >>> 5) & 0x7ffff;
+              const imm = sx((immhi << 2) | immlo, 21);
+              return "adrp x" + rd + ", 0x" + H(((pc & ~0xfff) + imm * 4096) >>> 0);
+            }
+            if (((w & 0x9f000000) >>> 0) === 0x10000000) {
+              const immlo = (w >>> 29) & 3, immhi = (w >>> 5) & 0x7ffff;
+              const imm = sx((immhi << 2) | immlo, 21);
+              return "adr x" + rd + ", 0x" + H(pc + imm);
+            }
+            if ((w & 0xff800000) >>> 0 === 0x91000000 || (w & 0xff800000) >>> 0 === 0xd1000000) {
+              const op = ((w & 0xff800000) >>> 0) === 0x91000000 ? "add" : "sub";
+              const imm12 = (w >>> 10) & 0xfff, sh = (w >>> 22) & 3;
+              return op + " x" + rd + ", x" + rn + ", #" + imm12 + (sh === 1 ? ", lsl #12" : "");
+            }
+            if ((w & 0xff800000) >>> 0 === 0x11000000 || (w & 0xff800000) >>> 0 === 0x51000000) {
+              const op = ((w & 0xff800000) >>> 0) === 0x11000000 ? "add" : "sub";
+              const imm12 = (w >>> 10) & 0xfff, sh = (w >>> 22) & 3;
+              return op + " w" + rd + ", w" + rn + ", #" + imm12 + (sh === 1 ? ", lsl #12" : "");
+            }
+            if ((w & 0xffc00000) === 0xf9400000) return "ldr x" + rd + ", [x" + rn + ", #" + (((w >>> 10) & 0xfff) * 8) + "]";
+            if ((w & 0xffc00000) === 0xb9400000) return "ldr w" + rd + ", [x" + rn + ", #" + (((w >>> 10) & 0xfff) * 4) + "]";
+            if ((w & 0xffc00000) === 0xf9000000) return "str x" + rd + ", [x" + rn + ", #" + (((w >>> 10) & 0xfff) * 8) + "]";
+            if ((w & 0xffc00000) === 0xb9000000) return "str w" + rd + ", [x" + rn + ", #" + (((w >>> 10) & 0xfff) * 4) + "]";
+            if ((w & 0xffc00000) === 0x39400000) return "ldrb w" + rd + ", [x" + rn + ", #" + ((w >>> 10) & 0xfff) + "]";
+            if ((w & 0xffc00000) === 0x39000000) return "strb w" + rd + ", [x" + rn + ", #" + ((w >>> 10) & 0xfff) + "]";
+            if ((w & 0xffe00c00) === 0xf8400000) return "ldr x" + rd + ", [x" + rn + ", #" + sx((w >>> 12) & 0x1ff, 9) + "]!";
+            if ((w & 0x7f000000) === 0x71000000) return "subs x" + rd + ", x" + rn + ", #" + ((w >>> 10) & 0xfff) + " (cmp)";
+            if ((w & 0x7f000000) === 0x34000000) return "cbz w" + rd + ", 0x" + H(pc + sx((w >>> 5) & 0x7ffff, 19) * 4);
+            if ((w & 0x7f000000) === 0x35000000) return "cbnz w" + rd + ", 0x" + H(pc + sx((w >>> 5) & 0x7ffff, 19) * 4);
+            if ((w & 0xff000000) === 0xb4000000) return "cbz x" + rd + ", 0x" + H(pc + sx((w >>> 5) & 0x7ffff, 19) * 4);
+            if ((w & 0xff000000) === 0xb5000000) return "cbnz x" + rd + ", 0x" + H(pc + sx((w >>> 5) & 0x7ffff, 19) * 4);
+            if ((w & 0xff000010) === 0x54000000) { const cc = ["eq","ne","cs","cc","mi","pl","vs","vc","hi","ls","ge","lt","gt","le","al","nv"][w & 15]; return "b." + cc + " 0x" + H(pc + sx((w >>> 5) & 0x7ffff, 19) * 4); }
+            if ((w & 0x7f800000) === 0x52800000) { return "movz w" + rd + ", #" + ((((w >>> 21) & 3) << 16) | ((w >>> 5) & 0xffff)); }
+            if ((w & 0x7f800000) === 0xd2800000) { return "movz x" + rd + ", #" + ((((w >>> 21) & 3) << 16) | ((w >>> 5) & 0xffff)); }
+            if ((w & 0x7f800000) === 0x72800000) { return "movk w" + rd + ", #" + ((w >>> 5) & 0xffff) + (((w >>> 21) & 3) ? ", lsl " + (((w >>> 21) & 3) * 16) : ""); }
+            if ((w & 0x7f800000) === 0xf2800000) { return "movk x" + rd + ", #" + ((w >>> 5) & 0xffff) + (((w >>> 21) & 3) ? ", lsl " + (((w >>> 21) & 3) * 16) : ""); }
+            if ((w & 0x7fe0ffe0) === 0xaa0003e0) return "mov x" + rd + ", x" + ((w >>> 16) & 31);
+            if ((w & 0x7fe0ffe0) === 0x2a0003e0) return "mov w" + rd + ", w" + ((w >>> 16) & 31);
+            if ((w & 0xfffffc1f) === 0xd63f0000) return "blr x" + rn;
+            if ((w & 0xffffffe0) === 0xd61f0000) return "br x" + rn;
+            if ((w & 0xffe0ffe0) === 0xeb000000) return "subs x" + rd + ", x" + rn + ", x" + ((w >>> 16) & 31);
+            if ((w & 0xffe0ffe0) === 0x6b000000) return "subs w" + rd + ", w" + rn + ", w" + ((w >>> 16) & 31);
+            if ((w & 0xffe00000) === 0xb9400000) return "ldr w" + rd + ", [x" + rn + "]";
+            if ((w & 0xffe0ffe0) === 0x8b000000) return "add x" + rd + ", x" + rn + ", x" + ((w >>> 16) & 31);
+            if ((w & 0xffe0ffe0) === 0x0b000000) return "add w" + rd + ", w" + rn + ", w" + ((w >>> 16) & 31);
+            if ((w & 0xffe0ffe0) === 0xf8200000) return "str x" + rd + ", [x" + rn + "], ...";
+            if ((w & 0xfffff000) === 0xd5330000) return "mrs ...";
+            return "0x" + H(w);
+          }
+          function disRange(a, b) {
+            out.push("== disasm 0x" + H(a) + " .. 0x" + H(b));
+            for (let i = a; i < b; i += 4) {
+              const w = buf.readUInt32LE(i);
+              out.push(H(i) + ": " + H(w).padStart(8, "0") + "  " + dis(w, i));
+            }
+          }
+          try {
+            disRange(60124000, 60124360);
+            disRange(59883500, 59883700);
+          } catch (e) { out.push("ERR " + (e && e.stack ? e.stack : e)); }
+          fs.writeFileSync("so-disasm.txt", out.join("\n") + "\n");
+          EOF
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add so-disasm.txt
+          git commit -m "disasm output" || true
+          git push || true
