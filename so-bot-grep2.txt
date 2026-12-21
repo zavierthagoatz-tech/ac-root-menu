@@ -1,0 +1,1339 @@
+3645507 [15] item_ampbattery
+3645523 [17] item_arena_pistol
+3645541 [30] item_backpack_large_basketball
+3645572 [24] item_backpack_small_base
+3645597 [14] item_blox_cube
+3645612 [28] item_broccoli_shrink_grenade
+3645641 [25] item_fish_bottled_message
+3645667 [22] item_fish_spicy_salmon
+3645690 [15] item_flashlight
+3645706 [23] item_great_sword_galaxy
+3645730 [15] item_metal_ball
+3645746 [11] item_orange
+3645758 [17] item_ore_silver_l
+3645776 [23] item_pickaxe_spacedwarf
+3645800 [20] item_precision_rifle
+3645821 [24] item_quest_vhs_graveyard
+3645846 [35] item_quest_vhs_powerplant_microwave
+3645882 [18] item_repair_wrench
+3645901 [13] item_rpg_shoe
+3645915 [28] item_squishy_gold_edenzombie
+3645944 [20] item_steampunk_wings
+3645965 [20] item_uranium_chunk_m
+3646510 [14] get_itemAnchor
+3646525 [18] AttachedItemAnchor
+3646544 [13] GrabbableItem
+3647139 [11] /config.ini
+3647151 [11] vb_maxcount
+3647293 [56] Unity item: not found: TempStateRoot<GrabbableItemState>
+3647370 [15] Blue Star reply
+3647593 [11] Unity items
+3647699 [17] Item_Default_drop
+3647717 [25] item_monkey_backpack_open
+3648918 [21] Missing PopItemFlag()
+3649770 [124] g.LastItemData.Rect.Min.x == preview_data->PreviewRect.Min.x && g.LastItemData.Rect.Min.y == preview_data->PreviewRect.Min.y
+3651186 [16] ASN1_item_unpack
+3658082 [13] item_backpack
+3658096 [18] item_balloon_heart
+3658115 [20] item_black_morph_axe
+3658136 [17] item_boombox_neon
+3658154 [17] item_butchersword
+3658172 [18] item_castle_awning
+3658191 [13] item_corn_cob
+3658205 [23] item_fish_license_plate
+3658229 [14] item_fish_tuna
+3658244 [20] item_four_leaf_radar
+3658265 [18] item_hookshot_gold
+3658284 [24] item_mannequin_leg_right
+3658309 [27] item_marshmallow_bunny_bomb
+3658337 [14] item_megaphone
+3658352 [15] item_ore_gold_s
+3658368 [23] item_portable_safe_zone
+3658392 [18] item_quest_dball_2
+3658411 [29] item_quest_vhs_derelictvessel
+3658441 [17] item_quiver_heart
+3658459 [20] item_shield_viking_4
+3658480 [24] item_teleport_gun_galaxy
+3658505 [31] item_ticket_machine_bulb_orange
+3658899 [52] <b><color=#FF5500>Change scale held Item</color></b>
+3659747 [19]  ApiUserLoadoutItem
+3660005 [21] _snowStormAudioSource
+3660188 [18] Item_Backpack_drop
+3660207 [26] item_friend_launcher_shoot
+3660234 [16] Item_Grenade_pin
+3660251 [13] Item_Map_grab
+3660265 [18] item_quiver_remove
+3660284 [19] item_shredder_shred
+3660304 [23] item_teleport_gun_shoot
+3660328 [18] Item_TreeStick_hit
+3660664 [25] Voice bot (Blue Star)##vb
+3660690 [21] Loading recognizer...
+3660712 [22] vosk_recognizer_result
+3661006 [103] ((flags & ~ImGuiHoveredFlags_AllowedMaskForIsItemHovered) == 0) && "Invalid flags for IsItemHovered()!"
+3661327 [44] g.CurrentItemFlags & ImGuiItemFlags_Disabled
+3661521 [11] Item Picker
+3662191 [85] storage->RangeSrcItem != ((ImGuiSelectionUserData)-1) && storage->RangeSelected != -1
+3662310 [44] ImVec2 ImGui::TabItemCalcSize(ImGuiWindow *)
+3662609 [79] void ImGui_ImplVulkan_RenderDrawData(ImDrawData *, VkCommandBuffer, VkPipeline)
+3662971 [19] asn1_item_embed_new
+3665667 [19] id-PasswordBasedMAC
+3666216 [36] Platform Configuration URI Version 3
+3666866 [29] PEM password callback wrapper
+3668062 [26] PKCS12_item_decrypt_d2i_ex
+3670363 [24] item_animal_bot_shepherd
+3670388 [14] item_blox_moon
+3670403 [16] item_butcherpipe
+3670420 [15] item_ceo_plaque
+3670436 [16] item_cubetrident
+3670453 [12] item_goldbar
+3670466 [22] item_heartchocolatebox
+3670489 [19] item_module_boost_1
+3670509 [18] item_module_hull_2
+3670528 [19] item_module_joust_3
+3670548 [21] item_module_minigun_1
+3670570 [17] item_plank_easter
+3670588 [20] item_shield_viking_3
+3670609 [16] item_snowboard_3
+3670626 [24] item_squishy_gold_angler
+3670651 [19] item_stick_armbones
+3670671 [17] item_toilet_paper
+3670689 [23] item_tripwire_explosive
+3670713 [13] item_vuvuzela
+3670727 [16] item_wheelhandle
+3670783 [24] Opens item spelling Page
+3671136 [43] <b><color=#FF9000>Rainbow items</color></b>
+3671396 [10] audio/mpeg
+3671729 [7] command
+3671802 [9] AudioClip
+3672047 [9] Bot reply
+3672151 [41] Mods, behavior and your config file stay.
+3672412 [14] item_arrow_hit
+3672427 [16] Item_Banana_drop
+3672444 [18] Item_Default_equip
+3672463 [17] Item_Default_grab
+3672481 [16] Item_Melee_Swing
+3672498 [23] item_prop_scanner_valid
+3672522 [19] item_revolver_empty
+3672867 [36] vosk_recognizer_set_max_alternatives
+3673096 [21] Autosave (config.ini)
+3673339 [22] item_begin <= item_end
+3673466 [46] void ImGui::PushItemFlag(ImGuiItemFlags, bool)
+3674006 [82] table->RowPosY1 == clipper->StartPosY && table->RowPosY2 == window->DC.CursorPos.y
+3674364 [61] T &ImVector<ImGuiTabItem>::operator[](int) [T = ImGuiTabItem]
+3674503 [116] ImFont *ImFontAtlas::AddFontFromMemoryCompressedTTF(const void *, int, float, const ImFontConfig *, const ImWchar *)
+3674727 [61] T &ImVector<ImFontConfig>::operator[](int) [T = ImFontConfig]
+3675125 [70] void ImGui::MultiSelectItemHeader(ImGuiID, bool *, ImGuiButtonFlags *)
+3675196 [86] ms_io->ItemsCount != -1 && "Missing value for items_count in BeginMultiSelect() call!"
+3675356 [52] T &ImVector<ImGuiTabItem>::back() [T = ImGuiTabItem]
+3677692 [16] do_ui_passphrase
+3678074 [24] unsupported config value
+3679315 [16] ASN1_item_i2d_fp
+3679332 [21] ASN1_item_i2d_mem_bio
+3679678 [23] unknown control command
+3683856 [21] item_animal_bot_shark
+3683878 [20] item_backpack_dragon
+3683899 [18] item_backpack_fish
+3683918 [16] item_blox_sphere
+3683935 [9] item_cola
+3683945 [23] item_deadmans_draw_card
+3683969 [16] item_drill_fists
+3683986 [20] item_fish_dragonfish
+3684007 [12] item_floppy5
+3684020 [15] item_frying_pan
+3684036 [14] item_heart_gun
+3684051 [17] item_hermes_staff
+3684069 [12] item_jetpack
+3684082 [15] item_lurkin_eye
+3684098 [15] item_ore_gold_l
+3684114 [15] item_pedestal_3
+3684130 [12] item_popcorn
+3684143 [25] item_quest_vhs_circus_fac
+3684169 [23] item_quest_vhs_culverts
+3684193 [18] item_revolver_gold
+3684212 [15] item_robo_monke
+3684228 [15] item_robot_head
+3684244 [9] item_rope
+3684254 [16] item_rubberducky
+3684271 [26] item_steampunk_gear_wheels
+3684298 [22] item_water_balloon_red
+3684321 [26] item_water_supersoaker_red
+3684440 [62] Enables developer mode for the vending machine to buy any item
+3685055 [28] devOwnAllAvatarItemsOverride
+3685192 [28] RainbowItems outer exception
+3685673 [5] _clip
+3685779 [38] Unity item: the spawned item is gone (
+3685820 [27] GameplayItemEquippingConfig
+3686224 [9] Item_Fart
+3686234 [21] Item_Flaregun_explode
+3686256 [19] Item_Flaregun_shoot
+3686276 [24] Item_Shotgun_shoot_empty
+3686301 [16] ItemDrop_Demonic
+3686589 [22] worm_awake_scream_high
+3686661 [38] Mute my mic + still hands while on##vb
+3687718 [112] clipper->ItemsHeight > 0.0f && "Unable to calculate item height! First item hasn't moved the cursor vertically!"
+3688403 [53] storage->RangeSrcItem != ((ImGuiSelectionUserData)-1)
+3696224 [8] item_axe
+3696233 [19] item_dwarven_hammer
+3696253 [23] item_fish_clam_hookshot
+3696277 [19] item_fish_gold_fish
+3696297 [18] item_fish_seahorse
+3696316 [26] item_module_tractor_beam_1
+3696343 [22] item_pumpkinjack_small
+3696366 [21] item_quest_hlal_heart
+3696388 [18] item_quest_vhs_lab
+3696407 [17] item_shield_bones
+3696425 [18] item_shield_police
+3696444 [23] item_shrinking_broccoli
+3696468 [20] item_snowboard_blood
+3696489 [26] item_squishy_gold_redgreen
+3696516 [15] item_steel_beam
+3696532 [20] item_uranium_chunk_s
+3696553 [16] item_zombie_meat
+3696787 [43] <b><color=#FF5500>Item Launcher</color></b>
+3696958 [15] ArenaItemKiller
+3698002 [50] Unity item: no GrabbableItem on the spawned item (
+3698068 [17] making item state
+3698305 [13] X##itemfilter
+3698388 [20] item_hookshot_attach
+3698409 [26] Item_Pogostick_bounce_exit
+3698621 [19] Purchase_item_error
+3699006 [35] setup: missing vkBeginCommandBuffer
+3699568 [5] ITEMS
+3700146 [37] void ImDrawList::_OnChangedClipRect()
+3700274 [100] ImFont *ImFontAtlas::AddFontFromMemoryTTF(void *, int, float, const ImFontConfig *, const ImWchar *)
+3700940 [66] void ImGui::TabBarQueueReorder(ImGuiTabBar *, ImGuiTabItem *, int)
+3703328 [26] invalid configuration name
+3704311 [31] tcg-at-platformConfiguration-v2
+3705900 [17] ASN1_item_sign_ex
+3707347 [19] missing config data
+3708946 [44] An invalid regex grammar has been requested.
+3709214 [22] item_animal_bot_kitten
+3709237 [20] item_backrooms_floor
+3709258 [19] item_backrooms_lamp
+3709278 [22] item_backrooms_wall_2m
+3709301 [17] item_bait_sardine
+3709319 [12] item_box_fan
+3709332 [23] item_canopycard_momboss
+3709356 [16] item_castle_door
+3709373 [25] item_castle_turret_topper
+3709399 [12] item_cracker
+3709412 [36] item_deadmans_draw_card_comedy_drama
+3709449 [18] item_fish_boomfish
+3709468 [14] item_fish_cube
+3709483 [15] item_fish_kissy
+3709499 [21] item_four_leaf_clover
+3709521 [20] item_friend_launcher
+3709542 [16] item_heart_chunk
+3709559 [19] item_metal_rod_xmas
+3709579 [18] item_quest_dball_1
+3709598 [23] item_quest_hlal_eyeball
+3709622 [24] item_quest_vhs_backrooms
+3709647 [19] item_quest_vhs_hell
+3709667 [30] item_quest_vhs_office_basement
+3709698 [30] item_randombox_mobloot_weapons
+3709729 [19] item_shadowboss_key
+3709749 [20] item_shield_viking_2
+3709770 [26] item_steampunk_scaffolding
+3709797 [20] item_sticky_dynamite
+3709818 [15] item_turkey_leg
+3709834 [27] item_viking_hammer_twilight
+3709946 [17] GameplayItemState
+3709964 [26] ReportVersionGatedItemDeny
+3710018 [18] SpeechGateDetector
+3710371 [28] Item spawn: no item returned
+3710524 [33] ChangeScaleLeftHandItem exception
+3710757 [14] DisableKeyword
+3710846 [12] Change Item-
+3711039 [16] item_melee_slice
+3711056 [19] Item_Snowball_break
+3711076 [16] item_tomato_grab
+3711093 [15] Item_Trampoline
+3711371 [9] fishsword
+3712970 [31] font->ConfigData == font_config
+3713109 [95] void stbtt__handle_clipped_edge(float *, int, stbtt__active_edge *, float, float, float, float)
+3713668 [47] [selection] EndMultiSelect: Reset RangeSrcItem.
+3714036 [22] Too many PopItemWidth!
+3715619 [22] control command failed
+3721795 [51] An empty regex is not allowed in the POSIX grammar.
+3722361 [26] item_backpack_large_clover
+3722388 [18] item_backpack_pink
+3722407 [19] item_backpack_space
+3722427 [25] item_backrooms_corner_out
+3722453 [22] item_batterycell_hydra
+3722476 [12] item_big_cup
+3722489 [19] item_fish_big_shark
+3722509 [13] item_goopfish
+3722523 [14] item_grimstaff
+3722538 [19] item_module_boost_3
+3722558 [19] item_module_laser_1
+3722578 [20] item_module_stasis_1
+3722599 [22] item_prismatic_anomaly
+3722622 [19] item_quest_gy_skull
+3722642 [31] item_quest_vhs_backrooms_horror
+3722674 [25] item_quest_vhs_foundation
+3722700 [19] item_quest_vhs_lake
+3722720 [26] item_randombox_mobloot_big
+3722747 [13] item_revolver
+3722761 [26] item_robot_arm_left_galaxy
+3722788 [20] item_robot_arm_right
+3722809 [25] item_squishy_giantthrower
+3722835 [11] item_tablet
+3722847 [18] item_viking_hammer
+3723236 [20] WebRTCAudioProcessor
+3723296 [10] get_itemID
+3723485 [44] Item Launcher: spawned item has no rigidbody
+3723542 [31] ChangeHueLeftHandItem exception
+3723937 [21]  GrabbableItemState()
+3723959 [22] Unity item: failed at 
+3724007 [116] {"subParentID":0,"pos":[0,0,0],"rot":[0,0,0,1],"posePos":[0,0,0],"poseRot":[0,0,0,1],"wasDynamicStuck":false,"item":
+3724175 [79] Aim with your right hand, pull the trigger: the picked unity item spawns there.
+3724303 [18] Item_Backpack_grab
+3724322 [24] Item_MegaFlashlight_grab
+3724347 [18] Item_OgreHands_hit
+3724366 [23] Item_Shotgun_Gold_Shoot
+3724390 [18] item_tomato_splash
+3724702 [24] worm_awake_scream_charge
+3725309 [32] FocusItem(0x%08x) in window "%s"
+3725889 [7] Clipper
+3726696 [48] RangeSrcItem = %lld (0x%llX), RangeSelected = %d
+3727042 [50] table->BgClipRect.Min.y <= table->BgClipRect.Max.y
+3728448 [28] sequence or set needs config
+3728822 [22] ossl_pw_set_passphrase
+3729122 [27] unsupported config value op
+3733294 [24] unable to get passphrase
+3734975 [17] item_alienblaster
+3734993 [20] item_ampbattery_mega
+3735014 [23] item_backpack_realistic
+3735038 [19] item_bloodlust_vial
+3735058 [17] item_castle_steps
+3735076 [17] item_fish_nutfish
+3735094 [23] item_flamethrower_skull
+3735118 [14] item_hot_cocoa
+3735133 [10] item_hydra
+3735144 [12] item_keycard
+3735157 [17] item_mining_laser
+3735175 [8] item_nut
+3735184 [19] item_quest_vhs_moon
+3735204 [28] item_quest_vhs_obsidianhalls
+3735233 [19] item_squishy_angler
+3735253 [17] item_tele_grenade
+3736409 [11] AudioSource
+3736421 [42] Soundboard | microphone restoration failed
+3736485 [15] vb_giveawaybags
+3736561 [36] Unity item: state root gave no state
+3736750 [20] Item_Flashlight_grab
+3736771 [25] item_monkey_backpack_drop
+3736797 [18] Item_Snowball_grab
+3736816 [21] Item_TreeStick_broken
+3737113 [21] Max items per ask##vb
+3737260 [43] "config" is the autosave, pick another name
+3737339 [28] setup: command buffer failed
+3737368 [20] vkBeginCommandBuffer
+3737501 [31] Clipper: Begin(%d,%.2f) in '%s'
+3737757 [55] Programmer error: %d visible items with conflicting ID!
+3738352 [19] Configure Outputs..
+3738372 [12] in ItemAdd()
+3738522 [39] void ImGui::ItemHandleShortcut(ImGuiID)
+3738723 [77] T &ImVector<ImGuiListClipperData>::operator[](int) [T = ImGuiListClipperData]
+3739251 [45] NavIdItem = %lld (0x%llX), NavIdSelected = %d
+3739297 [81] void ImGui::TabBarQueueReorderFromMousePos(ImGuiTabBar *, ImGuiTabItem *, ImVec2)
+3739379 [24] void ImGui::EndTabItem()
+3741313 [32] illegal options on item template
+3742909 [31] tcg-at-platformConfiguration-v3
+3743463 [22] Enter PEM pass phrase:
+3743619 [15] professionItems
+3743710 [28] OSSL_ALLOWED_ATTRIBUTES_ITEM
+3746160 [39] ALPN must be configured when using QUIC
+3746721 [19] item_backpack_green
+3746741 [20] item_bait_mouse_trap
+3746762 [10] item_crate
+3746773 [12] item_crowbar
+3746786 [17] item_crowbar_gold
+3746804 [10] item_drill
+3746815 [22] item_egg_easter_yellow
+3746838 [21] item_energy_sword_red
+3746860 [17] item_fish_crappie
+3746878 [23] item_fish_rainbow_trout
+3746902 [9] item_goop
+3746912 [20] item_hoverpad_galaxy
+3746933 [19] item_mannequin_head
+3746953 [17] item_ore_silver_s
+3746971 [20] item_painting_canvas
+3746992 [12] item_rpg_cny
+3747005 [16] item_snowboard_2
+3747022 [22] item_squishy_armstrong
+3747045 [19] item_squishy_bomber
+3747065 [25] item_squishy_gold_bighead
+3747091 [24] item_squishy_gold_bomber
+3747116 [28] item_toilet_paper_roll_empty
+3747145 [22] item_umbrella_squirrel
+3747168 [17] item_wooden_stool
+3747220 [32] <b><color=#FF5500>Change Item+ [
+3747911 [45] <b><color=#FF5500>Spawn All Items</color></b>
+3748107 [10] get_Config
+3748267 [22] ItemVendingMachineView
+3748490 [28] Voice clip input unavailable
+3748533 [8] get_clip
+3748569 [12] vb_questions
+3748582 [8] vb_greet
+3748618 [17] Config: restored 
+3748673 [13] EnableKeyword
+3748706 [33] Unity item: item state was lost (
+3748782 [6] _items
+3748810 [14] ItemAppearance
+3748890 [10] Item Color
+3748901 [49] Live (recolor items in both hands while dragging)
+3749045 [20] Item_Banana_big_grab
+3749066 [22] Item_Flashlight_switch
+3749089 [20] Item_heart_gun_shoot
+3749110 [13] Item_Map_drop
+3749124 [27] Item_Pogostick_bounce_enter
+3749152 [15] item_quiver_add
+3749168 [24] item_shredder_earn_small
+3749193 [14] item_sword_hit
+3749260 [15] Mob_Cyst_Wakeup
+3750484 [96] Hover an item with the mouse to display elements of the ID Stack leading to the item's final ID.
+3750809 [30] Ctrl+C: copy path to clipboard
+3750927 [66] g.NavMoveDir != ImGuiDir_None && g.NavMoveClipDir != ImGuiDir_None
+3751608 [35] !(flags & ImGuiTabItemFlags_Button)
+3751644 [126] (flags & (ImGuiTabItemFlags_Leading | ImGuiTabItemFlags_Trailing)) != (ImGuiTabItemFlags_Leading | ImGuiTabItemFlags_Trailing)
+3753998 [15] invalid command
+3754014 [17] listener use only
+3754188 [17] challengePassword
+3755581 [15] rsa_item_verify
+3758714 [27] failed to configure channel
+3759738 [13] item_bait_fly
+3759752 [27] item_canopycard_fishinglake
+3759780 [18] item_cardboard_box
+3759799 [15] item_cola_large
+3759815 [27] item_crossbow_vampirehunter
+3759843 [20] item_fish_anglerfish
+3759864 [16] item_fish_chewna
+3759881 [22] item_flashlight_galaxy
+3759904 [26] item_four_leaf_clover_gold
+3759931 [12] item_gameboy
+3759944 [14] item_glowstick
+3759959 [15] item_katana_big
+3759975 [17] item_ore_copper_s
+3759993 [21] item_quest_vhs_office
+3760015 [14] item_rpg_spear
+3760030 [22] item_shield_candy_cane
+3760053 [19] item_snowboard_auto
+3760073 [18] item_spear_spartan
+3760092 [30] item_steampunk_gear_open_small
+3760123 [15] item_steelchair
+3760139 [14] item_stopwatch
+3760154 [19] item_water_gun_blue
+3760938 [10] get_config
+3761400 [7] /config
+3761422 [8] item_hue
+3761660 [66] Items you spawn come out with max jelly wobble (everyone sees it).
+3761873 [20] Item_heart_gun_empty
+3761894 [22] item_landmine_activate
+3761917 [13] Item_Log_grab
+3761931 [15] item_rope_woosh
+3761947 [18] Item_Shotgun_Shoot
+3762084 [24] Purchase_item_success_2D
+3762426 [28] Item textures back to normal
+3762597 [34] Clipper: Step(): display %d to %d.
+3763089 [16] OuterRectClipped
+3763359 [105] data != __null && "Called ImGuiListClipper::Step() too many times, or before ImGuiListClipper::Begin() ?"
+3763560 [52] void ImGui::NavApplyItemToResult(ImGuiNavItemData *)
+3763962 [105] font_cfg->OversampleH > 0 && font_cfg->OversampleV > 0 && "Is ImFontConfig struct correctly initialized?"
+3764232 [107] password_font->Glyphs.empty() && password_font->IndexAdvanceX.empty() && password_font->IndexLookup.empty()
+3765101 [16] calling listen()
+3765357 [14] ASN1_item_pack
+3765372 [19] ASN1_item_unpack_ex
+3766901 [19] crypto/passphrase.c
+3767003 [14] invalid config
+3768209 [28] tcg-at-platformConfiguration
+3768294 [32] Platform Configuration Version 3
+3768951 [27] cannot find config variable
+3773133 [17] item_baseball_bat
+3773151 [22] item_disposable_camera
+3773174 [13] item_dna_vial
+3773188 [19] item_egg_easter_red
+3773208 [20] item_mannequin_torso
+3773229 [17] item_module_gun_2
+3773247 [19] item_module_laser_2
+3773267 [8] item_mug
+3773276 [24] item_quest_vhs_asteroids
+3773301 [26] item_quest_vhs_dam_servers
+3773328 [26] item_quest_vhs_dark_forest
+3773355 [23] item_quest_vhs_vhs-core
+3773379 [15] item_rifle_ammo
+3773395 [12] item_scanner
+3773408 [20] item_squishy_chicken
+3773429 [24] item_steampunk_coils_big
+3773649 [56] Hold right grip: rare bag items spawn at your right hand
+3774047 [17] Item Launcher: %s
+3774798 [48] Live (resize items in both hands while dragging)
+3774878 [21] item_energy_axe_swing
+3774900 [24] Item_Hoverpad_start_fail
+3774925 [19] Item_Pinata_Bat_hit
+3774945 [19] item_soccer_whistle
+3774965 [29] item_teleport_dagger_activate
+3774995 [19] Item_Tripwire_Spike
+3775536 [13] Config loaded
+3775743 [44] bool ImGui::IsItemHovered(ImGuiHoveredFlags)
+3776218 [63] void ImGui::OpenPopupOnItemClick(const char *, ImGuiPopupFlags)
+3777288 [66] const char *ImGui::TabBarGetTabName(ImGuiTabBar *, ImGuiTabItem *)
+3779592 [30] ossl_pw_set_ossl_passphrase_cb
+3783961 [19] invalid config data
+3785675 [23] item_animal_bot_gorilla
+3785699 [17] item_butcherspear
+3785717 [15] item_easter_egg
+3785733 [20] item_egg_easter_blue
+3785754 [15] item_fish_teeth
+3785770 [18] item_fish_triclops
+3785789 [17] item_flamethrower
+3785807 [20] item_glitched_banana
+3785828 [13] item_goldcoin
+3785842 [23] item_mannequin_arm_left
+3785866 [19] item_module_blast_1
+3785886 [21] item_module_minigun_2
+3785908 [13] item_moneygun
+3785922 [20] item_moonrock_cheesy
+3785943 [16] item_pumpkinjack
+3785960 [19] item_quest_vhs_cave
+3785980 [22] item_randombox_modules
+3786003 [18] item_revolver_ammo
+3786022 [14] item_rpg_smshr
+3786037 [21] item_spear_candy_cane
+3786059 [18] item_squishy_cutie
+3786078 [24] item_squishy_gold_smiley
+3786103 [19] item_squishy_segway
+3786123 [10] item_stake
+3786134 [18] item_stash_grenade
+3786153 [21] item_stellate_anomaly
+3786175 [17] item_ukulele_gold
+3786193 [20] item_uranium_chunk_l
+3786214 [20] item_wheelhandle_big
+3786817 [18] IsVersionGatedItem
+3787252 [50] Item spawn: synchronous item-ID method unavailable
+3787460 [38] ChangeSaturationLeftHandItem exception
+3787634 [29] Enable your in-game mic first
+3787770 [10] _AlphaClip
+3787808 [29] Unity item: join a room first
+3787838 [36] Unity item: spawn function not found
+3787936 [17] allowAttachToItem
+3787954 [88] {"itemID":"item_backpack_large_base","isBlueprint":false,"stuckChildren":[],"children":[
+3788155 [17] Spawn items jelly
+3788284 [18] item_activate_beep
+3788303 [16] Item_Banana_grab
+3788320 [17] Item_Flipflop_hit
+3788338 [33] item_remote_controller_disconnect
+3788372 [18] item_war_fan_swing
+3788391 [10] Jelly_Item
+3788894 [25] Reset item textures##ctex
+3789157 [25] data->ListClipper == this
+3789183 [52] void ImGuiListClipper::IncludeItemsByIndex(int, int)
+3791908 [20] BN_mod_exp_mont_word
+3798952 [10] item_apple
+3798963 [22] item_backrooms_wall_1m
+3798986 [15] item_bait_shell
+3799002 [10] item_beans
+3799013 [16] item_brain_chunk
+3799030 [17] item_c4_explosive
+3799048 [26] item_cardboard_dragon_head
+3799075 [13] item_dynamite
+3799089 [15] item_fungi_blue
+3799105 [13] item_joystick
+3799119 [22] item_metal_plate_small
+3799142 [19] item_module_joust_2
+3799162 [13] item_moonrock
+3799176 [14] item_paperpack
+3799191 [23] item_quest_vhs_backlots
+3799215 [20] item_quest_vhs_lobby
+3799236 [23] item_quest_vhs_wormhole
+3799260 [11] item_saddle
+3799272 [20] item_shield_viking_1
+3799293 [30] item_steampunk_gear_spikes_big
+3799324 [22] item_stellarsword_blue
+3799347 [19] item_wireframe_cube
+3799620 [45] <b><color=#FF9000>Spawn Items Gun</color></b>
+3799710 [70] Deletes every item lying on the map (less lag). Held / worn items stay
+3799878 [17] MicrophoneCapture
+3800148 [9] SpawnItem
+3800442 [35] <b><color=#FF5500>Items</color></b>
+3800507 [15] ShutdownCommand
+3800699 [15] item_color_live
+3800715 [14] item_size_live
+3800928 [17] item_goop_unstick
+3800946 [19] item_hookshot_shoot
+3800966 [24] item_prop_scanner_change
+3800991 [20] item_revolver_hammer
+3801012 [23] item_robo_monke_connect
+3801036 [16] item_ukulele_hit
+3801053 [10] ItemSelect
+3801249 [21] Purchase_item_success
+3801448 [5] items
+3801561 [24] Right hand item textured
+3802879 [79] T &ImVector<ImGuiListClipperRange>::operator[](int) [T = ImGuiListClipperRange]
+3806256 [11] no password
+3806364 [11] pass phrase
+3811728 [20] item_arrow_lightbulb
+3811749 [14] item_axe_blood
+3811764 [20] item_backpack_monkey
+3811785 [21] item_broccoli_grenade
+3811807 [23] item_crossbow_pinkmorph
+3811831 [17] item_finger_board
+3811849 [17] item_fish_crispie
+3811867 [20] item_fish_pufferfish
+3811888 [16] item_fish_salmon
+3811905 [20] item_moonrock_friend
+3811926 [28] item_quest_vhs_mountainvault
+3811955 [13] item_timebomb
+3811969 [15] item_truss_xmas
+3811985 [27] item_water_supersoaker_blue
+3812378 [50] <b><color=#FF5500>Change Sat held Item</color></b>
+3813105 [13] text_gun_word
+3813133 [28] Unity item: FromAPI failed: 
+3813292 [12] Item Spacing
+3813347 [15] Filter items...
+3813455 [16] Item_Camera_drop
+3813472 [24] Item_MegaFlashlight_drop
+3813497 [30] item_remote_controller_connect
+3813528 [20] item_revolver_reload
+3813549 [19] Item_Shotgun_reload
+3813569 [22] item_shredder_earn_big
+3813993 [12] stellarsword
+3814171 [41] Clipper: Step(): inside frozen table row.
+3814214 [35] void ImGui::MarkItemEdited(ImGuiID)
+3814973 [44] bool ImGui::NavScoreItem(ImGuiNavItemData *)
+3815976 [20] vkDestroyCommandPool
+3816317 [10] BIO_listen
+3816328 [27] configuration file routines
+3818169 [22] ossl_pw_get_passphrase
+3819211 [12] userPassword
+3824315 [25] item_canopycard_station_1
+3824341 [26] item_cardboard_dragon_body
+3824368 [16] item_castle_wall
+3824385 [19] item_crossbow_heart
+3824405 [16] item_demon_sword
+3824422 [18] item_dynamite_cube
+3824441 [20] item_fish_magma_carp
+3824462 [14] item_flashbang
+3824477 [18] item_hawaiian_drum
+3824496 [13] item_hoverpad
+3824510 [21] item_metal_rod_easter
+3824532 [24] item_mining_laser_orange
+3824557 [11] item_needle
+3824569 [21] item_quest_hlal_flesh
+3824591 [19] item_quest_vhs_eden
+3824611 [22] item_quest_vhs_sandbox
+3824634 [17] item_unidentified
+3825285 [32] get_devOwnAllAvatarItemsOverride
+3825717 [25] Unity item: no itemID in 
+3826004 [26] Item_MegaFlashlight_switch
+3826048 [11] Loop_SynthB
+3826159 [22] Purchase_item_error_2D
+3826269 [32] Mic resumes when playback stops.
+3826580 [27] Put on left hand item##ctex
+3826653 [35] setup: missing vkResetCommandBuffer
+3826819 [46] (0) && "Calling PopItemFlag() too many times!"
+3827866 [52] T &ImVector<ImFontConfig>::back() [T = ImFontConfig]
+3830428 [14] listen v6 only
+3830713 [28] No password method specified
+3830987 [30] unsupported config value class
+3832180 [27] tcg-at-platformConfigUri-v3
+3832441 [17] ASN1_item_i2d_bio
+3835261 [24] PKCS12_item_pack_safebag
+3836368 [25] item_anti_gravity_grenade
+3836394 [11] item_banana
+3836406 [20] item_brainslug_green
+3836427 [15] item_eye_googly
+3836443 [28] item_flamethrower_skull_ruby
+3836472 [22] item_hammer_candy_cane
+3836495 [19] item_metal_triangle
+3836515 [19] item_module_blast_3
+3836535 [19] item_module_boost_2
+3836555 [12] item_plunger
+3836568 [17] item_pumpkin_bomb
+3836586 [21] item_quest_vhs_sewers
+3836608 [28] item_randombox_mobloot_small
+3836637 [34] item_randombox_mobloot_weapons_big
+3836672 [9] item_ruby
+3836682 [14] item_skishoe_2
+3836697 [17] item_snail_friend
+3836715 [28] item_steampunk_gear_open_big
+3836744 [16] item_truss_small
+3836761 [13] item_wood_log
+3837092 [51] VoiceChanger | speech gate hook=%d open=%d quiet=%d
+3837654 [22] Spawn Items Gun failed
+3837944 [12] vb_giveaways
+3837970 [12] item_spacing
+3837988 [16] item_random_size
+3838198 [18] ##itemcolorpreview
+3838217 [36] Use selected color for spawned items
+3838375 [21] item_alphablade_equip
+3838397 [24] Item_Shotgun_Sawed_Shoot
+3838422 [19] item_soccer_deflate
+3838442 [19] Item_TreeStick_grab
+3838721 [21] worm_awake_scream_low
+3838874 [12] Config saved
+3840920 [85] void ImGui::TabItemBackground(ImDrawList *, const ImRect &, ImGuiTabItemFlags, ImU32)
+3843638 [18] password based MAC
+3848688 [12] item_ac_cola
+3848701 [15] item_alien_cube
+3848717 [19] item_backpack_black
+3848737 [26] item_canopycard_shadowboss
+3848764 [20] item_cluster_grenade
+3848785 [14] item_fish_boot
+3848800 [13] item_flaregun
+3848814 [21] item_grenade_launcher
+3848836 [19] item_gyroid_anomaly
+3848856 [20] item_metal_rod_small
+3848877 [17] item_module_gun_3
+3848895 [19] item_moonhorror_key
+3848915 [29] item_pickaxe_realistic_galaxy
+3848945 [17] item_prop_scanner
+3848963 [26] item_quest_vhs_mountainbot
+3848990 [22] item_quest_vhs_tunnels
+3849013 [29] item_randombox_mobloot_zombie
+3849043 [20] item_red_morph_sword
+3849064 [12] item_shotgun
+3849077 [11] item_shovel
+3849089 [12] item_skipole
+3849102 [19] item_squishy_smiley
+3849122 [23] item_steampunk_gear_big
+3849146 [14] item_treestick
+3849209 [40] <b><color=#FF5500>+Item Mods</color></b>
+3849717 [101] Hold right grip + right trigger to rain the selected item above a player, or the aim point when alone
+3850615 [13] get_AudioClip
+3850717 [34] VRImGui | unity item exception: %s
+3850755 [22] Unity item: not found:
+3850917 [24] Apply to right hand item
+3851031 [16] Item_Camera_grab
+3851048 [16] item_coconut_hit
+3851065 [24] Item_Shotgun_Viper_Shoot
+3851090 [19] Item_TreeStick_drop
+3851383 [14] vosk_model_new
+3851859 [25] void ImGui::PopItemFlag()
+3852093 [12] HostClipRect
+3853382 [72] table->Bg2ClipRectForDrawCmd.Min.y <= table->Bg2ClipRectForDrawCmd.Max.y
+3857424 [17] bad password read
+3858885 [18] ASN1_item_sign_ctx
+3861223 [14] SRP_VBASE_init
+3861269 [27] ossl_quic_new_listener_from
+3862453 [16] item_apescalibur
+3862470 [18] item_arena_shotgun
+3862489 [22] item_basic_fishing_rod
+3862512 [18] item_bighead_larva
+3862531 [19] item_fish_hydracarp
+3862551 [18] item_fish_redacted
+3862570 [20] item_flashlight_mega
+3862591 [14] item_harddrive
+3862606 [11] item_hh_key
+3862618 [18] item_katana_medium
+3862637 [13] item_nut_drop
+3862651 [22] item_pyramidal_anomaly
+3862674 [18] item_quest_dball_6
+3862693 [25] item_quest_vhs_circus_day
+3862719 [25] item_quest_vhs_circus_ext
+3862745 [16] item_soccer_ball
+3862762 [31] item_ticket_machine_bulb_yellow
+3863315 [9] EjectItem
+3863629 [9] Item Mods
+3864055 [17] set_LoopAudioClip
+3864170 [7] keyword
+3864202 [35] Bodyguard: couldn't spawn the sword
+3864315 [10] Unity item
+3864403 [18] Item_Crossbow_Load
+3864422 [27] item_grenade_launcher_shoot
+3864450 [15] item_hammer_hit
+3864466 [25] item_monkey_backpack_grab
+3864492 [15] Item_Ration_Eat
+3864508 [17] Item_Shotgun_drop
+3864526 [16] item_sword_swing
+3864950 [20] Answer questions##vb
+3864971 [26] Greet players who join##vb
+3865081 [28] Put on right hand item##ctex
+3865117 [28] Saved configs (%d)###cfglist
+3865256 [37] item_flags == g.ItemFlagsStack.back()
+3865796 [63] Appearing: %d, Hidden: %d (CanSkip %d Cannot %d), SkipItems: %d
+3866603 [14] *Unknown item*
+3867552 [19] asn1_item_embed_d2i
+3874684 [20] item_canopycard_hell
+3874705 [25] item_canopycard_station_2
+3874731 [17] item_fish_seamine
+3874749 [17] item_large_banana
+3874767 [23] item_mining_laser_blood
+3874791 [14] item_rare_card
+3874806 [18] item_shotgun_blood
+3874825 [13] item_shredder
+3874839 [21] item_squishy_redgreen
+3874861 [25] item_sticky_dynamite_gold
+3874887 [13] item_theremin
+3874901 [11] item_tomato
+3874913 [15] item_trampoline
+3874929 [17] item_turkey_whole
+3875230 [43] <b><color=#FF9000>TP Item Death</color></b>
+3875274 [50] <b><color=#FF9000>Change hue held Item</color></b>
+3875852 [28] ItemSellingMachineController
+3875950 [6] itemID
+3876416 [13] LoopAudioClip
+3876534 [11] {"itemID":"
+3876658 [14] Type a word...
+3876753 [22] item_robo_monke_bootup
+3876776 [26] Item_Tripwire_LaserStartup
+3877263 [18] vosk_set_log_level
+3877573 [22] Clipper: End() in '%s'
+3878278 [30] (0) && "Missing PopItemFlag()"
+3878355 [44] void ImGui::PushMultiItemsWidths(int, float)
+3878400 [38] Calling PopItemWidth() too many times!
+3878863 [79] void ImGuiListClipper_SortAndFuseRanges(ImVector<ImGuiListClipperRange> &, int)
+3878943 [80] T *ImVector<ImGuiListClipperRange>::erase(const T *) [T = ImGuiListClipperRange]
+3879694 [65] bool ImGui::BeginTabItem(const char *, bool *, ImGuiTabItemFlags)
+3879817 [78] int ImVector<ImGuiTabItem>::index_from_ptr(const T *) const [T = ImGuiTabItem]
+3881063 [18] config_diagnostics
+3881214 [21] command not supported
+3882933 [19] ASN1_item_d2i_fp_ex
+3887914 [19] item_backpack_white
+3887934 [16] item_bait_wallet
+3887951 [15] item_bubble_gun
+3887967 [19] item_castle_archway
+3887987 [13] item_crossbow
+3888001 [26] item_fish_shellfish_shield
+3888028 [12] item_grenade
+3888041 [17] item_grenade_gold
+3888059 [20] item_hoverboard_pink
+3888080 [22] item_mage_pirate_sword
+3888103 [24] item_mannequin_arm_right
+3888128 [21] item_metal_plate_xmas
+3888150 [19] item_module_joust_1
+3888170 [19] item_module_laser_3
+3888190 [15] item_pedestal_2
+3888206 [17] item_pelican_case
+3888224 [18] item_quest_dball_5
+3888243 [28] item_quest_vhs_haunted_house
+3888272 [26] item_quest_vhs_maintenance
+3888299 [20] item_quest_vhs_mines
+3888320 [27] item_quest_vhs_toxic_forest
+3888348 [25] item_radioactive_broccoli
+3888374 [17] item_salmoncannon
+3888392 [21] item_snowboard_galaxy
+3888414 [25] item_steampunk_smokestack
+3888440 [20] item_steel_beam_xmas
+3888461 [18] item_tapedispenser
+3889132 [19] Spawn Items Gun: %s
+3889510 [20] GetMicrophoneCapture
+3889857 [20] item_balloon_inflate
+3889878 [20] Item_Banana_big_drop
+3889899 [21] Item_heart_gun_charge
+3889921 [17] Item_Shotgun_grab
+3889939 [15] item_sword_grab
+3890251 [9] /voicebot
+3890294 [23] vosk_recognizer_new_grm
+3890550 [26] setup: command pool failed
+3890615 [19] vkCreateCommandPool
+3890635 [24] vkAllocateCommandBuffers
+3890660 [28] void ImGuiListClipper::End()
+3891237 [25] io.ConfigDebugIniSettings
+3891718 [26] atlas->ConfigData.Size > 0
+3893483 [29] Questionable extension field!
+3900499 [14] item_boomerang
+3900514 [17] item_castle_tower
+3900532 [18] item_crowbar_blood
+3900551 [8] item_egg
+3900560 [20] item_fish_salmonster
+3900581 [13] item_hookshot
+3900595 [17] item_module_gun_1
+3900613 [16] item_omega_blade
+3900630 [17] item_ore_copper_l
+3900648 [18] item_painters_tape
+3900667 [12] item_pickaxe
+3900680 [16] item_pumpkin_pie
+3900697 [27] item_robot_arm_right_galaxy
+3900725 [11] item_shield
+3900737 [18] item_shield_galaxy
+3900756 [17] item_shotgun_ammo
+3900774 [17] item_shotgun_gold
+3900792 [18] item_shotgun_sawed
+3900811 [20] item_squishy_bighead
+3900832 [29] item_squishy_gold_murderbunny
+3900862 [19] item_steampunk_clip
+3900882 [19] item_steampunk_lamp
+3900902 [22] item_toilet_paper_mega
+3900925 [17] item_truss_easter
+3900943 [20] item_umbrella_clover
+3901243 [80] Hold right grip + right trigger to launch the selected item from your right hand
+3901324 [46] <b><color=#FF5500>Remove All Items</color></b>
+3901699 [21] Rain Items Gun failed
+3901721 [18] Remove All Items: 
+3901997 [43] Save failed (can't write the config folder)
+3902102 [34] Unity item: GC handles unavailable
+3902520 [25] Item_BigHeadLarva_Squeeze
+3902546 [14] item_drill_hit
+3902561 [19] item_hammer_big_hit
+3902581 [13] Item_Log_drop
+3902595 [25] item_prop_scanner_invalid
+3902621 [30] Item_Shotgun_Sawed_shoot_empty
+3903216 [88] Autosaves to config.ini whenever you change something and loads it when the game starts.
+3903369 [20] vkResetCommandBuffer
+3904183 [16] Show Item Picker
+3904261 [50] NavCursorVisible: %d, NavHighlightItemUnderNav: %d
+3905044 [46] !p_open || !(flags & ImGuiTabItemFlags_Button)
+3905150 [77] T &ImVector<ImGuiShrinkWidthItem>::operator[](int) [T = ImGuiShrinkWidthItem]
+3905593 [20] vkFreeCommandBuffers
+3905780 [54] split_config.arm64-v8a.apk!/lib/arm64-v8a/libil2cpp.so
+3907513 [30] error in system default config
+3908598 [26] TCG Platform Configuration
+3908625 [32] Platform Configuration Version 1
+3913298 [16] item_bait_beetle
+3913315 [12] item_boombox
+3913328 [19] item_brainslug_pink
+3913348 [21] item_fish_dollar_bill
+3913370 [19] item_flashlight_red
+3913390 [19] item_hoverboard_sky
+3913410 [16] item_metal_plate
+3913427 [21] item_module_gravity_1
+3913449 [17] item_ore_copper_m
+3913467 [14] item_pineapple
+3913482 [17] item_police_baton
+3913500 [18] item_quest_dball_4
+3913519 [17] item_rpg_ammo_egg
+3913537 [13] item_sawblade
+3913551 [22] item_sawblade_launcher
+3913574 [27] item_squishy_gold_armstrong
+3914615 [35] RapidFireHeldItems exception caught
+3914900 [48] Holdable | disconnect: shutdown command executed
+3915209 [40] Unity item: couldn't spawn the root item
+3915254 [9] PizzaItem
+3915368 [35] Use selected size for spawned items
+3915404 [15] Clear##textword
+3915450 [18] Item_Backpack_open
+3915469 [16] item_balloon_pop
+3915486 [17] Item_Can_big_grab
+3915504 [26] item_monkey_backpack_equip
+3915531 [15] item_rope_equip
+3915714 [5] item_
+3915727 [8] /config/
+3917478 [55] HoverItemDelayId: 0x%08X, Timer: %.2f, ClearTimer: %.2f
+3918396 [92] bool ImGui::TabItemEx(ImGuiTabBar *, const char *, bool *, ImGuiTabItemFlags, ImGuiWindow *)
+3918509 [62] T *ImVector<ImGuiTabItem>::erase(const T *) [T = ImGuiTabItem]
+3918709 [85] Enabled: %d, VisibleX/Y: %d/%d, RequestOutput: %d, SkipItems: %d, DrawChannels: %d,%d
+3918867 [62] MinX: %.1f, MaxX: %.1f (%+.1f), ClipRect: %.1f to %.1f (+%.1f)
+3921401 [5] audio
+3922300 [24] tcg-at-platformConfigUri
+3925586 [27] ossl_quic_new_from_listener
+3926589 [16] item_arrow_heart
+3926606 [18] item_blox_triangle
+3926625 [23] item_castle_roof_topper
+3926649 [19] item_company_ration
+3926669 [8] item_d20
+3926678 [17] item_dragons_claw
+3926696 [22] item_energy_sword_dual
+3926719 [13] item_football
+3926733 [17] item_love_grenade
+3926751 [18] item_module_hull_1
+3926770 [18] item_module_hull_3
+3926789 [17] item_ore_silver_m
+3926807 [16] item_pickaxe_cny
+3926824 [17] item_pickaxe_cube
+3926842 [15] item_server_pad
+3926858 [24] item_spear_spartan_blood
+3926883 [35] item_special_fishing_rod_radar_part
+3926919 [24] item_steampunk_lightbulb
+3926944 [17] item_token_circus
+3927488 [5] Awake
+3928063 [17] get_LoopAudioClip
+3928342 [9] Item Size
+3928401 [19] item_revolver_shoot
+3929339 [54] void ImGui::SetItemKeyOwner(ImGuiKey, ImGuiInputFlags)
+3929476 [31] to break in item call-stack, or
+3932061 [23] asn1_item_ex_d2i_intern
+3935928 [25] passphrase callback error
+3938436 [13] DTLSv1_listen
+3939247 [18] item_backpack_gold
+3939266 [20] item_boombox_fishing
+3939287 [20] item_broom_halloween
+3939308 [19] item_cuboid_anomaly
+3939328 [15] item_cutie_dead
+3939344 [18] item_deadmans_draw
+3939363 [17] item_drill_galaxy
+3939381 [19] item_fish_fishsword
+3939401 [12] item_floppy3
+3939414 [16] item_gatling_gun
+3939431 [14] item_metal_rod
+3939446 [19] item_module_blast_2
+3939466 [17] item_mountain_key
+3939484 [29] item_pickaxe_spacedwarf_blood
+3939514 [23] item_quest_vhs_odd_core
+3939538 [21] item_soccer_goalposts
+3939560 [24] item_special_fishing_rod
+3939585 [35] item_special_fishing_rod_with_radar
+3939621 [32] item_steampunk_gear_spikes_small
+3939654 [22] item_stellarsword_gold
+3939677 [17] item_teleport_gun
+3939695 [29] item_ticket_machine_bulb_blue
+3939725 [12] item_war_fan
+3939738 [23] item_wood_pallet_easter
+3939853 [45] <b><color=#FF9000>Steal items Gun</color></b>
+3939899 [41] <b><color=#FF5500>Orbit Items</color></b>
+3940065 [19] RPGLoadedAmmoConfig
+3940667 [26] Couldn't create voice clip
+3940835 [48] Unity item: not found: GrabbableItem.Deserialize
+3940901 [19] phrase_here_is_your
+3940993 [93] Spawn Items Gun, Rain Items Gun, and Item Launcher use the Hue and Saturation selected above.
+3941087 [4] Item
+3941163 [17] Item_Can_big_drop
+3941181 [20] item_great_sword_aoe
+3941202 [21] item_hammer_hit_candy
+3941224 [18] item_shredder_open
+3941243 [21] item_zipline_gun_init
+3941681 [31] Couldn't find that item's model
+3941826 [39] setup: missing vkAllocateCommandBuffers
+3942197 [64] bool ImGui::BeginPopupContextItem(const char *, ImGuiPopupFlags)
+3942666 [62] (flags & ~ImGuiInputFlags_SupportedBySetNextItemShortcut) == 0
+3946399 [31] tcg-at-platformConfiguration-v1
+3949941 [13] ssl_do_config
+3950109 [22] ossl_quic_new_listener
+3950946 [20] item_animal_bot_trex
+3950967 [15] item_arrow_bomb
+3950983 [19] item_arrow_teleport
+3951003 [21] item_bait_magmar_ball
+3951025 [18] item_bait_starfish
+3951044 [10] item_broom
+3951055 [18] item_coconut_shell
+3951074 [15] item_drill_neon
+3951090 [14] item_film_reel
+3951105 [33] item_fishing_terminal_bait_button
+3951139 [23] item_flipflop_realistic
+3951163 [10] item_lance
+3951174 [17] item_landmine_bee
+3951192 [24] item_portable_teleporter
+3951217 [27] item_quest_gy_skull_special
+3951245 [29] item_quest_vhs_megalodon_lake
+3951275 [28] item_quest_vhs_mountainshack
+3951304 [41] item_quest_vhs_powerplant_supportfacility
+3951346 [13] item_scissors
+3951360 [12] item_skishoe
+3951373 [14] item_snowboard
+3951388 [12] item_ukulele
+3951401 [18] item_water_gun_red
+3951789 [17] OnAudioFilterRead
+3952217 [51] Jelly Held Item: RPC_SetJellyStrengthData not found
+3952554 [8] set_clip
+3952614 [10] item_index
+3952678 [18] ApiUserLoadoutItem
+3952827 [23] Apply to left hand item
+3952851 [28] Apply size to left hand item
+3953031 [20] Item_Flashlight_drop
+3953052 [15] item_goop_stick
+3953363 [33] vosk_recognizer_accept_waveform_s
+3953552 [28] Saved to config/config.ini (
+3953605 [21] Clipper: Step(): End.
+3953926 [37] Calling PopItemFlag() too many times!
+3954041 [92] Set io.ConfigDebugDetectIdConflicts=false to disable this warning in non-programmers builds.
+3954292 [15] ColumnsClipRect
+3954427 [92] T *ImVector<ImGuiListClipperRange>::insert(const T *, const T &) [T = ImGuiListClipperRange]
+3955032 [88] draw_cmd.ClipRect.x <= draw_cmd.ClipRect.z && draw_cmd.ClipRect.y <= draw_cmd.ClipRect.w
+3955211 [85] void ImFontAtlasBuildSetupFont(ImFontAtlas *, ImFont *, ImFontConfig *, float, float)
+3955592 [109] (outer_window->DC.ItemWidthStack.Size >= temp_data->HostBackupItemWidthStackSize) && "Too many PopItemWidth!"
+3956325 [12] bn_set_words
+3957085 [15] ecd_item_verify
+3958801 [32] Platform Configuration Version 2
+3959125 [25] problems getting password
+3961205 [26] PKCS12_item_i2d_encrypt_ex
+3963105 [23] ossl_quic_tls_configure
+3963830 [10] item_arrow
+3963841 [17] item_banana_chips
+3963859 [26] item_fish_diamond_jade_koi
+3963886 [21] item_fish_ghost_sword
+3963908 [18] item_fish_irontusk
+3963927 [21] item_fish_nebula_fish
+3963949 [21] item_fish_rotten_fish
+3963971 [15] item_hoverboard
+3963987 [20] item_impulse_grenade
+3964008 [16] item_lantern_cny
+3964025 [21] item_module_minigun_3
+3964047 [16] item_momboss_box
+3964064 [15] item_ogre_hands
+3964080 [15] item_ore_gold_m
+3964096 [19] item_pennant_spring
+3964116 [23] item_quest_vhs_basement
+3964140 [21] item_quest_vhs_biolab
+3964162 [33] item_quest_vhs_moon_horror_rocket
+3964196 [13] item_rpg_ammo
+3964210 [16] item_snowboard_4
+3964227 [18] item_stinky_cheese
+3964246 [12] item_whoopie
+3964259 [16] item_wyrmpiercer
+3964334 [36] <b><color=#FF9000>Noclip</color></b>
+3965309 [19] LogQuestItemSpawner
+3965547 [13] set_AudioClip
+3965765 [5] Items
+3965843 [29] Apply size to right hand item
+3966065 [19] item_energy_axe_hit
+3966085 [23] item_energy_blade_swing
+3966109 [21] item_revolver_dryfire
+3966131 [27] Item_Sawblade_Launcher_Load
+3966159 [22] item_zipline_gun_empty
+3966568 [11] /libvosk.so
+3966699 [100] Saves the whole menu: every mod you have on, sliders, fly speed, item settings, and the menu's look.
+3967162 [26] void ImGui::PopItemWidth()
+3967189 [47] (0) && "Calling PopItemWidth() too many times!"
+3967491 [16] Log To Clipboard
+3968671 [58] bool ImGui::TabItemButton(const char *, ImGuiTabItemFlags)
+3969548 [16] ASN1_item_ex_i2d
+3970944 [27] ossl_pw_set_pem_password_cb
+3976378 [21] item_backrooms_pillar
+3976400 [19] item_balloon_smiley
+3976420 [23] item_butchersword_blood
+3976444 [23] item_energy_sword_green
+3976468 [19] item_fish_scaldfish
+3976488 [20] item_hookshot_galaxy
+3976509 [13] item_ore_hell
+3976523 [14] item_pogostick
+3976538 [21] item_ringmaster_staff
+3976560 [8] item_rpg
+3976569 [18] item_shotgun_viper
+3976588 [24] item_squishy_gold_puppet
+3976613 [12] item_stapler
+3976626 [25] item_steampunk_gear_small
+3976652 [10] item_truss
+3976663 [20] item_upsidedown_loot
+3976684 [23] item_water_balloon_blue
+3976708 [16] item_zipline_gun
+3976809 [43] Max jelly wobble on the item you're holding
+3976978 [26] AudioTrackSinkProcessAudio
+3977005 [26] VoiceBot | receive hook=%d
+3977032 [33] MicWrapperPusherOnAudioFilterRead
+3977468 [19] No saved config yet
+3977550 [15] item_saturation
+3977566 [9] item_size
+3977801 [16] ###textwordinput
+3977891 [19] item_alphablade_hit
+3978220 [24] Working on your mic (%s)
+3978271 [13] butcher sword
+3978471 [18] vkEndCommandBuffer
+3978490 [33] setup: missing vkEndCommandBuffer
+3979265 [28] void ImGui::NavProcessItem()
+3979663 [99] ImFont *ImFontAtlas::AddFontFromFileTTF(const char *, float, const ImFontConfig *, const ImWchar *)
+3981279 [13] ASN1_item_dup
+3981956 [29] ssl command section not found
+3982913 [15] unknown command
+3988539 [18] item_bait_glowworm
+3988558 [22] item_butcherpipe_blood
+3988581 [25] item_canopycard_station_3
+3988607 [11] item_chakra
+3988619 [11] item_quiver
+3988631 [18] item_radiation_gun
+3988650 [22] item_remote_controller
+3988673 [14] item_ring_buoy
+3988688 [19] item_robot_arm_left
+3988708 [23] item_squishy_edenzombie
+3988732 [23] item_squishy_gold_cutie
+3988756 [22] item_sticker_dispenser
+3988779 [20] item_teleport_dagger
+3988800 [16] item_wood_pallet
+3990081 [42] Remove All Items: RequestDespawn not found
+3990214 [12] _audioSource
+3990455 [6] Config
+3990691 [13] Item_Can_grab
+3990705 [21] item_energy_blade_hit
+3990727 [22] Item_Hoverpad_shutdown
+3990750 [28] item_revolver_hammer_unclick
+3990779 [21] Item_Uranium_GrabDrop
+3991686 [58] (flags & ~ImGuiInputFlags_SupportedBySetItemKeyOwner) == 0
+3991872 [13] InnerClipRect
+3992018 [54] bool ImGuiListClipper_StepInternal(ImGuiListClipper *)
+3992737 [78] font_cfg->SizePixels > 0.0f && "Is ImFontConfig struct correctly initialized?"
+3995681 [38] directive %s set to unrecognized value
+3995945 [23] tlsv1 unrecognized name
+3996987 [30] TCG Platform Configuration URI
+3999061 [20] maybe wrong password
+4001845 [18] item_backpack_frog
+4001864 [24] item_backpack_large_base
+4001889 [12] item_burrito
+4001902 [9] item_disc
+4001912 [15] item_energy_axe
+4001928 [11] item_eraser
+4001940 [16] item_great_sword
+4001957 [12] item_midipad
+4001970 [22] item_pickaxe_realistic
+4001993 [9] item_pipe
+4002003 [27] item_quest_vhs_dam_facility
+4002031 [24] item_quest_vhs_megalodon
+4002056 [34] item_quest_vhs_powerplant_security
+4002091 [18] item_rpg_ammo_shoe
+4002110 [19] item_rpg_ammo_spear
+4002130 [14] item_skishoe_3
+4002145 [25] item_squishy_gold_chicken
+4002171 [30] item_squishy_gold_giantthrower
+4002202 [26] item_steampunk_coils_small
+4002229 [18] item_train_whistle
+4002718 [44] <b><color=#FF5500>Rain Items Gun</color></b>
+4002763 [45] <b><color=#FF9000>Jelly Held Item</color></b>
+4002898 [12] ProcessAudio
+4003274 [18] Rain Items Gun: %s
+4003293 [35] Jelly Held Item: hold an item first
+4003329 [51] couldn't spawn item_metal_ball (are you in a room?)
+4003381 [51] Holdable | disconnect: executing the command failed
+4003433 [14] ExecuteCommand
+4003499 [54] Spawn appearance: item was not ready within ten frames
+4003676 [25] Couldn't open that config
+4003743 [19]  GrabbableItemState
+4003910 [26] item_grenade_launcher_load
+4003937 [16] Item_Hydra_Shoot
+4003954 [15] item_rope_break
+4003970 [23] item_stellarsword_swing
+4003994 [8] ItemDrop
+4004052 [22] mom_phase1_01_greeting
+4004304 [20] vosk_recognizer_free
+4004390 [12] butchersword
+4004461 [13] stellar sword
+4004693 [44] Clipper: Step(): computed ItemsHeight: %.2f.
+4004841 [34] Invalid flags for IsItemHovered()!
+4005046 [76] bool ImGui::ItemAdd(const ImRect &, ImGuiID, const ImRect *, ImGuiItemFlags)
+4005361 [62] DrawCmd:%5d tris, Tex %s, ClipRect (%4.0f,%4.0f)-(%4.0f,%4.0f)
+4005635 [64] g.NextItemData.SelectionUserData != ((ImGuiSelectionUserData)-1)
+4007399 [29] Questionable extension field!
+4015010 [17] item_bubble_staff
+4015028 [12] item_clapper
+4015041 [20] item_electrical_tape
+4015062 [14] item_fish_carp
+4015077 [20] item_fish_yellowcake
+4015098 [24] item_glowing_fishing_rod
+4015123 [19] item_hookshot_sword
+4015143 [21] item_lava_fishing_rod
+4015165 [22] item_metal_ball_easter
+4015188 [20] item_metal_ball_xmas
+4015209 [15] item_pedestal_1
+4015225 [15] item_pedestal_4
+4015241 [10] item_pizza
+4015252 [16] item_pizza_dough
+4015269 [16] item_plate_round
+4015286 [18] item_quest_dball_3
+4015305 [18] item_quest_dball_7
+4015324 [37] item_quest_vhs_powerplant_reactorcore
+4015362 [13] item_snowball
+4015376 [24] item_squishy_murderbunny
+4015401 [15] item_stick_bone
+4015417 [13] item_umbrella
+4015698 [44] <b><color=#FF9000>Sell All Items</color></b>
+4015906 [8] get_Item
+4016201 [23] GenericWorldItemSpawner
+4016603 [18] /config/config.ini
+4016771 [27] Unity item: couldn't build 
+4016799 [24] Unity item: bad JSON in 
+4016824 [31] Unity item: state root failed: 
+4016886 [14] phrase_unknown
+4016964 [12] Change Item+
+4017102 [16] Spawn unity item
+4017119 [14] Unity item gun
+4017192 [22] Item_Backpack_equipped
+4017215 [13] Item_Can_drop
+4017229 [23] item_prop_scanner_reset
+4017253 [24] Item_Shotgun_gold_reload
+4017278 [25] item_shredder_earn_medium
+4017304 [23] item_stellarsword_equip
+4017328 [9] ItemHover
+4017504 [19] SFX_item_skull_drop
+4017682 [10] fish sword
+4017940 [34] setup: missing vkCreateCommandPool
+4019890 [22] AdapterSetItemSelected
+4019913 [28] tab_bar->LastTabItemIdx >= 0
+4020039 [98] channel->_CmdBuffer.Size == 1 && merge_clip_rect.Contains(ImRect(channel->_CmdBuffer[0].ClipRect))
+4022090 [23] unable to listen socket
+4023073 [19] id-it-revPassphrase
+4027961 [13] question-mark
+4028125 [20] item_backrooms_chair
+4028146 [12] item_balloon
+4028159 [23] item_bamboo_fishing_rod
+4028183 [14] item_blox_star
+4028198 [15] item_calculator
+4028214 [11] item_carrot
+4028226 [15] item_cube_frame
+4028242 [31] item_deadmans_draw_comedy_drama
+4028274 [25] item_dwarven_hammer_blood
+4028300 [17] item_fish_cowfish
+4028318 [29] item_flamethrower_skull_blood
+4028348 [13] item_landmine
+4028362 [19] item_midipad_animal
+4028382 [15] item_pinata_bat
+4028398 [18] item_pistol_dragon
+4028417 [16] item_prune_juice
+4028434 [21] item_quest_hlal_brain
+4028456 [24] item_quest_key_graveyard
+4028481 [21] item_quest_vhs_forest
+4028503 [29] item_randombox_mobloot_medium
+4028533 [19] item_shield_spartan
+4028553 [14] item_skishoe_4
+4028568 [28] item_steampunk_redgreen_hand
+4028597 [11] item_trophy
+4028609 [24] item_yellow_morph_dagger
+4028691 [32] <b><color=#FF9000>Change Item- [
+4029084 [16] AudioStreamTrack
+4029269 [10] audio/webm
+4029528 [15] PlayClipAtPoint
+4029635 [17] item_random_color
+4029716 [4] item
+4029885 [79] Spawn Items Gun, Rain Items Gun, and Item Launcher use the Size selected above.
+4029965 [6] Item: 
+4030054 [16] Item_Crowbar_hit
+4030071 [24] Item_Flashlight_blinking
+4030096 [19] item_shredder_close
+4030116 [18] ItemDrop_Legendary
+4030135 [11] Loop_SynthA
+4030356 [19] Voice + local audio
+4030524 [23] Left hand item textured
+4030571 [6] config
+4030963 [36] bool ImGui::IsItemToggledSelection()
+4031327 [18] BackgroundClipRect
+4031346 [78] Show "Debug Break" buttons in other sections (io.ConfigDebugIsDebuggerPresent)
+4032279 [50] ImFont *ImFontAtlas::AddFont(const ImFontConfig *)
+4032330 [83] const char *ImFont::CalcWordWrapPositionA(float, const char *, const char *, float)
+4032969 [72] bool ImGuiSelectionBasicStorage::GetNextSelectedItem(void **, ImGuiID *)
+4035106 [26] unrecognized signature nid
+4037776 [18] no config database
+4037934 [20] ASN1_item_verify_ctx
+4041429 [15] item_alphablade
+4041445 [29] item_backpack_with_flashlight
+4041475 [22] item_backrooms_ceiling
+4041498 [24] item_backrooms_corner_in
+4041523 [20] item_blue_morph_sais
+4041544 [19] item_brainslug_blue
+4041564 [24] item_company_ration_heal
+4041589 [14] item_fungi_red
+4041604 [19] item_grappling_hook
+4041624 [21] item_guided_boomerang
+4041646 [12] item_hatchet
+4041659 [19] item_joystick_inv_y
+4041679 [23] item_mannequin_leg_left
+4041703 [21] item_metal_rod_curved
+4041725 [10] item_plank
+4041736 [14] item_quest_vhs
+4041751 [23] item_quest_vhs_mountain
+4041775 [28] item_radioactive_fishing_rod
+4041804 [14] item_robo_dino
+4041819 [15] item_rpg_easter
+4041835 [24] item_squishy_gold_segway
+4041860 [19] item_squishy_puppet
+4041880 [15] item_tele_pearl
+4041896 [31] item_water_massive_super_soaker
+4041928 [18] item_wireframe_gun
+4042467 [7] Eclipse
+4042542 [9] audio/mp3
+4042552 [10] audio/wave
+4042820 [20] Item Launcher failed
+4042841 [13]  items failed
+4043145 [11] vb_maxinone
+4043157 [16] unity_item_index
+4043174 [17] item_random_every
+4043192 [58] # Moony2HP's Menu config (autosaves when anything changes)
+4043306 [29] Unity item: building failed: 
+4043336 [11] /unityitems
+4043348 [18] GrabbableItemState
+4043479 [21] item_alphablade_swing
+4043501 [19] Item_Crossbow_Shoot
+4043521 [27] Item_Sawblade_Launcher_Fire
+4043549 [20] item_soccer_ball_hit
+4043570 [29] item_teleport_dagger_teleport
+4044267 [41] FocusItem() ignored while DragDropActive!
+4046108 [44] [selection] EndMultiSelect: Reset NavIdItem.
+4046387 [18] vkResetCommandPool
+4047593 [25] ssl command section empty
+4051153 [52] Raw public key untrusted, no trusted keys configured
+4052103 [14] empty password
