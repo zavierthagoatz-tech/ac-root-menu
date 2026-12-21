@@ -1,0 +1,6 @@
+COUNTS adr=339 adrp=47255 add=38189 ldr=10509
+REFS Skidded Menu x1 :: ADRP+ADD@59030736+4 rd=1
+REFS Hdr x1 :: ADRP+ADD@57497152+4 rd=1
+REFS BlueStarReply x1 :: ADRP+ADD@59883596+4 rd=1
+REFS VoiceBotToggle x0 :: 
+REFS BlueStarSpace x1 :: ADRP+ADD@59553428+4 rd=0
