@@ -38,8 +38,8 @@ jobs:
           void string_dtor(void* s);
           void voicebot_speak(void* s);
           void voicebot_set_status(void* s);
-          const char ollie_intro_text[];
-          const char ollie_shutdown_text[];
+          extern const char ollie_intro_text[];
+          extern const char ollie_shutdown_text[];
           }
 
           extern "C" void* memcpy(void* d, const void* s, usize n) { u8* dd = (u8*)d; const u8* ss = (const u8*)s; while (n--) *dd++ = *ss++; return d; }
@@ -486,14 +486,14 @@ jobs:
           }
 
           static void say_text(const char* text) {
-            u8 buf[32];
+            u8 buf[32] __attribute__((aligned(16)));
             for (int i = 0; i < 32; i++) buf[i] = 0;
             string_ctor(buf, text);
             voicebot_speak(buf);
             string_dtor(buf);
           }
           static void status_text(const char* text) {
-            u8 buf[32];
+            u8 buf[32] __attribute__((aligned(16)));
             for (int i = 0; i < 32; i++) buf[i] = 0;
             string_ctor(buf, text);
             voicebot_set_status(buf);
