@@ -15,16 +15,39 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq binutils-aarch64-linux-gnu
-      - name: list symbols
+      - name: analyze
         run: |
+          node <<'EOF' > so-syms.txt 2>&1
+          const cp = require("child_process");
+          const fs = require("fs");
+          const out = [];
+          const nm = cp.execSync("aarch64-linux-gnu-nm -D -n --defined-only libbunimod.so", {maxBuffer: 1e9}).toString().split("\n");
+          const syms = [];
+          for (const l of nm) {
+            const m = l.match(/^([0-9a-f]+)\s+([0-9a-f]*)\s*([A-Za-z])\s+(.*)$/);
+            if (m) syms.push({a: parseInt(m[1], 16), sz: parseInt(m[2]||"0",16), t: m[3], n: m[4]});
+          }
+          function near(addr) {
+            let best = null;
+            for (const s of syms) if (s.a <= addr && (!best || s.a > best.a)) best = s;
+            out.push("NEAR 0x"+addr.toString(16)+": " + (best ? best.n + " +0x"+(addr-best.a).toString(16) + " sz=0x"+best.sz.toString(16) : "none"));
+          }
+          for (const a of [0x391c04c, 0x3956b60, 0x3956ba4, 0x3942aac, 0x393e2f0, 0x3d1ce90]) near(a);
+          out.push("== keyword symbols");
+          const kw = /VoiceChanger|VoiceBot|Reply|Chat|Message|Speak|Speech|Talk|Clip|Announce/i;
+          for (const s of syms) if (kw.test(s.n) && !/ImGui/.test(s.n) && s.t !== "U") out.push("0x"+s.a.toString(16)+" sz=0x"+s.sz.toString(16)+" "+s.t+" "+s.n);
+          const buf = fs.readFileSync("libbunimod.so");
+          function st(va){ let off = va; if (va>=65056768) off = va-65056768+64946176; else if (va>=64943888) off = va-0x8000; else if (va>=64226864) off = va-0x4000; let s=""; for(let i=off;i<off+300&&i<buf.length;i++){const c=buf[i]; if(!c)break; s+= c>=32&&c<127?String.fromCharCode(c):".";} return s;}
+          out.push("== strings");
+          for (const va of [0x3a2de3,0x39062f,0x3a627e,0x396809,0x39cfdb,0x3af31d,0x3a6de3]) out.push("STR 0x"+va.toString(16)+": "+JSON.stringify(st(va)));
+          console.log(out.join("\n"));
+          EOF
           {
-            echo "== VoiceBot symbols"
-            aarch64-linux-gnu-nm -D -S --defined-only libbunimod.so | grep -i -E 'VoiceBot' | sort
-            echo "== other interesting symbols"
-            aarch64-linux-gnu-nm -D --defined-only libbunimod.so | grep -i -E 'spawn|photon|player|tts|speak|chat|say|voice|clone|rig' | grep -v -i 'VoiceBot' | head -400
-            echo "== total dynsyms"
-            aarch64-linux-gnu-nm -D --defined-only libbunimod.so | wc -l
-          } > so-syms.txt 2>&1
+            echo "== VoiceBot::SetItems Start Status LastHeard"
+            aarch64-linux-gnu-objdump -d --start-address=0x3957788 --stop-address=0x3957af0 libbunimod.so
+            echo "== reply area"
+            aarch64-linux-gnu-objdump -d --start-address=0x391be00 --stop-address=0x391c120 libbunimod.so
+          } >> so-syms.txt 2>&1
           wc -c so-syms.txt
       - name: commit
         run: |
