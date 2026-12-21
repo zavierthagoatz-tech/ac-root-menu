@@ -1,0 +1,33 @@
+on 3e0f4b0 off 3e10220 hook 3e0e900 tick 3e0e180 ui 3e0cee0 la 3e0e128 hk 3e0e168
+old entries 767 table end 20353
+clip r_hi1 11834 fff330c4
+clip r_hi2 9326 fff330c4
+clip r_hi3 9483 fff330c4
+clip r_can1 25078 fff330c4
+clip r_can2 15438 fff330c4
+clip r_nam1 12069 fff330c4
+clip r_nam2 16614 fff330c4
+clip r_whe1 7132 fff330c4
+clip r_whe2 8621 fff330c4
+clip r_doi1 12461 fff330c4
+clip r_doi2 11912 fff330c4
+clip r_com1 5407 fff330c4
+clip r_com2 4154 fff330c4
+clip r_the1 10423 fff330c4
+clip r_the2 7053 fff330c4
+clip r_tha1 4154 fff330c4
+clip r_tha2 8229 fff330c4
+clip r_bye1 4389 fff330c4
+clip r_bye2 11285 fff330c4
+clip r_don1 7994 fff330c4
+clip r_don2 13009 fff330c4
+clip r_spw1 7758 fff330c4
+clip r_spw2 6740 fff330c4
+payload clips qa_shutdown:11990,qa_busy:19278,r_hi1:11834,r_hi2:9326,r_hi3:9483,r_can1:25078,r_can2:15438,r_nam1:12069,r_nam2:16614,r_whe1:7132,r_whe2:8621,r_doi1:12461,r_doi2:11912,r_com1:5407,r_com2:4154,r_the1:10423,r_the2:7053,r_tha1:4154,r_tha2:8229,r_bye1:4389,r_bye2:11285,r_don1:7994,r_don2:13009,r_spw1:7758,r_spw2:6740
+data clips 742
+final table 20353 data 5030740 sum 5051093 relocated 0
+payload audio end file offset 3e3ff70
+new archive entries 767 table end 20353 data end 5051093 limit 5082141
+written 3ef0000
+== sample archive check
+622f03343759548e1b6cf88fcf0bb4fd166aef5774ec5028e509de1eb7a5db67  libbunimod.so
