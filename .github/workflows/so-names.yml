@@ -1,0 +1,65 @@
+name: so names
+on:
+  push:
+    paths-ignore:
+      - so-*.txt
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  names:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: rename the other menus
+        run: |
+          node <<'EOF' > so-patch.txt 2>&1
+          const fs = require("fs");
+          const f = "libbunimod.so";
+          const buf = fs.readFileSync(f);
+          const renames = [
+            [0x3ce229, "Skidded Menu", "Ollies Menu"],
+            [0x3ce38c, "Moony2HP's Menu", "Ollie's Menu"],
+            [0x3db1b8, "# Moony2HP's Menu config (autosaves when anything changes)", "# Ollie's Menu config (autosaves when anything changes)"],
+            [0x3b5645, "<b><color=#FF5500>Spell Moony Menu</color></b>", "<b><color=#FF5500>Spell Ollie Menu</color></b>"],
+            [0x3ac0db, "Moony Menu", "Ollie Menu"],
+            [0x3ac13e, "M00NY MENU [", "OLLIE MENU ["],
+            [0x39f947, "Pizza GUI", "Ollie GUI"],
+            [0x3d4547, "Toggle between Pizza GUI and 444 Style", "Toggle between Ollie GUI and 444 Style"],
+            [0x3c4b82, "VR ImGui", "OllieGUI"],
+            [0x399865, "[VR ImGui Panel]", "[Ollie's Panel]"],
+            [0x39cbd2, "[VR ImGui Keyboard]", "[Ollie's Keyboard]"],
+            [0x3d4a60, "[VR ImGui Plate]", "[Ollie's Plate]"],
+            [0x392d86, "Holdable Menu", "Ollie's Menu"],
+            [0x39c634, "Colours of the Holdable Menu (styles from Diamond Menu)", "Colours of the Ollie's Menu (styles from Diamond Menu)"],
+            [0x3dad38, "Holdable Menu bursts into pieces when you close it (Diamond Menu's Explode Menu)", "Ollie's Menu bursts into pieces when you close it (Diamond Menu's Explode Menu)"],
+            [0x3abbd8, "Click sound of the Holdable Menu", "Click sound of the Ollie's Menu"],
+            [0x3a5f43, "Skidded Buni Source Code", "Ollies Buni Source Code"],
+            [0x37a31f, "<b><color=#FF5500>Spell Skidded Buni Source Code</color></b>", "<b><color=#FF5500>Spell Ollies Buni Source Code</color></b>"],
+            [0x396153, "<b><color=#FF9000>Spell Skidded Menu</color></b>", "<b><color=#FF9000>Spell Ollies Menu</color></b>"],
+            [0x37a7a6, "Pizza: ", "Ollie: "],
+            [0x393457, "Pizza: couldn't spawn", "Ollie: couldn't spawn"],
+            [0x3ac2cd, "Pizza: join a room first", "Ollie: join a room first"],
+          ];
+          let bad = 0;
+          for (const [off, oldS, newS] of renames) {
+            const cur = buf.toString("latin1", off, off + oldS.length);
+            if (cur !== oldS) { console.log("MISMATCH 0x" + off.toString(16), JSON.stringify(cur), "expected", JSON.stringify(oldS)); bad++; continue; }
+            if (newS.length > oldS.length) { console.log("TOO LONG 0x" + off.toString(16), JSON.stringify(newS), "max", oldS.length); bad++; continue; }
+            buf.write(newS, off, "latin1");
+            buf.fill(0, off + newS.length, off + oldS.length + 1);
+            console.log("0x" + off.toString(16), JSON.stringify(oldS), "->", JSON.stringify(newS));
+          }
+          if (bad) { console.log("bad", bad); process.exit(1); }
+          fs.writeFileSync(f, buf);
+          console.log("renamed", renames.length);
+          EOF
+          cat so-patch.txt
+          sha256sum libbunimod.so >> so-patch.txt 2>&1
+      - name: commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add libbunimod.so so-patch.txt
+          git commit -m "Put Ollie's name on the other menus too" || true
+          git push || true
