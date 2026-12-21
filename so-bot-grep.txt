@@ -1,0 +1,509 @@
+3646194 [44] <b><color=#FF9000>Spell Hello M4</color></b>
+3646730 [13] ShovelSpawner
+3646754 [14] RequestDespawn
+3647115 [23] VoiceSyncRoomController
+3647370 [15] Blue Star reply
+3647992 [23] Hear sound: ON###sbhear
+3648104 [6] Spawn 
+3648126 [58] Loaded, but there's nothing to spawn in it (scene bundle?)
+3648262 [82] (g.IO.BackendRendererUserData == __null) && "Forgot to shutdown Renderer backend?"
+3650629 [59] Method: [%s]::[%s].[%s], %d - not found by arguments names.
+3651152 [27] EVP_PKEY_CTX_get_group_name
+3652112 [37] sender generalname type not supported
+3652332 [47] name=%s, provider has no provider init function
+3654534 [11] d.otherName
+3654546 [20] gnames_from_sectname
+3654862 [16] a2i_GENERAL_NAME
+3654879 [7] dirName
+3654894 [19] choice.bitNamedDays
+3657705 [77] collate_byname<wchar_t>::collate_byname(size_t refs) failed to construct for 
+3657814 [57] The expression contained an invalid character class name.
+3659434 [14] AnomalySpawner
+3659449 [21] FourLeafRadar_Spawner
+3659505 [22] VHSSpawner_ToxicForest
+3660664 [25] Voice bot (Blue Star)##vb
+3662765 [23] Class( name: "%s") - %s
+3665133 [7] surname
+3666148 [30] X509v3 Holder Name Constraints
+3667518 [22] crypto/x509/x509name.c
+3671538 [11] dball_Spawn
+3671616 [26] SubwayCardSpawner_Station1
+3671772 [12] Hear Sound: 
+3671812 [14] VoiceDetection
+3672010 [36] VRImGui | bot voice part missing: %s
+3672047 [9] Bot reply
+3678633 [24] jurisdictionLocalityName
+3680050 [16] %*sTarget Name: 
+3680272 [13] othername: %s
+3680286 [17] v2i_GENERAL_NAMES
+3683804 [9] typename 
+3685679 [18] get_VoiceDetection
+3685698 [19] get_voiceSyncBridge
+3685779 [38] Unity item: the spawned item is gone (
+3686661 [38] Mute my mic + still hands while on##vb
+3686970 [22] ImGui::IsNamedKey(key)
+3689713 [22] get_payload_group_name
+3689812 [16] DSO_get_filename
+3692253 [23] Expected hostname(s) = 
+3692644 [23] expected a section name
+3695734 [26] tls_parse_ctos_server_name
+3695899 [29] ssl_check_srp_ext_ClientHello
+3696831 [18] Photon.Voice.Unity
+3696988 [58] void httplib::SSLClient::shutdown_ssl_impl(Socket &, bool)
+3697473 [9] GetByName
+3697877 [15] PhotonVoice.dll
+3697906 [19] DevMenuVoiceTabView
+3697948 [11] spawn_jelly
+3698002 [50] Unity item: no GrabbableItem on the spawned item (
+3698704 [32] Skinwalker_Voice_SpatialSettings
+3698815 [19] playing (VoiceSync)
+3703312 [15] module-filename
+3703328 [26] invalid configuration name
+3703355 [20] invalid srp username
+3705343 [16] %*sIssuer Names:
+3705756 [34] unsupported or invalid name syntax
+3705816 [18] Subject name empty
+3708632 [18] construct_ca_names
+3708694 [26] tls_construct_server_hello
+3710371 [28] Item spawn: no item returned
+3710961 [15] Spawn pizza##pz
+3711545 [15] ###cfgnameinput
+3714678 [35] %s, Name (%s : %d), Properties (%s)
+3715214 [26] EC_GROUP_check_named_curve
+3717907 [12] GeneralNames
+3718140 [8] roleName
+3718202 [15] othername error
+3718393 [19] X509_NAME_add_entry
+3719922 [28] hash algorithm name too long
+3721448 [30] tls_construct_ctos_server_name
+3721587 [24] tls_process_server_hello
+3723221 [14] SpawnGuardPump
+3723485 [44] Item Launcher: spawned item has no rigidbody
+3723990 [8] get_Name
+3724175 [79] Aim with your right hand, pull the trigger: the picked unity item spawns there.
+3724762 [10] X##sbclear
+3724943 [16] GetAllAssetNames
+3729956 [21] holderNameConstraints
+3730753 [27] GENERAL_NAME_set1_X509_NAME
+3731161 [22] othername:SRVName:%.*s
+3731209 [18] invalid empty name
+3731397 [40] Empty Subject Alternative Name extension
+3733214 [33] MGF1 hash algorithm name too long
+3735678 [25] Toggle personal space gun
+3735717 [26] RPC_SetMuffledVoiceEnabled
+3735755 [13] ByNameModding
+3736142 [22] SubwayCardSpawner_Base
+3737113 [21] Max items per ask##vb
+3737260 [43] "config" is the autosave, pick another name
+3741951 [27] ssl3 ext invalid servername
+3742186 [12] friendlyName
+3743486 [29] section=%s, name=%s, value=%s
+3743539 [12] GENERAL_NAME
+3743581 [23] %*sIssuer Names: <none>
+3743850 [12] EdiPartyName
+3743863 [14] OSSL_NAMED_DAY
+3744166 [16] x509_name_ex_new
+3746393 [21] tls_process_hello_req
+3746415 [35] dtls_construct_hello_verify_request
+3747911 [45] <b><color=#FF5500>Spawn All Items</color></b>
+3748300 [13] Snail_Spawner
+3748314 [20] Mob Spawner: Enabled
+3748490 [28] Voice clip input unavailable
+3748582 [8] vb_greet
+3748951 [21] Pizza: couldn't spawn
+3752725 [7] name=%s
+3755900 [9] OTHERNAME
+3755933 [14] issuerNameHash
+3756155 [19] othername: XmppAddr
+3757882 [29] %s exceeds name buffer length
+3760329 [41] <b><color=#FF9000>Toggle Font</color></b>
+3760573 [14] EnqueueDespawn
+3760970 [22] BrainSlug_blue_Spawner
+3761016 [21] LakePineapple_Spawner
+3761660 [66] Items you spawn come out with max jelly wobble (everyone sees it).
+3762185 [74] Or ask: "hey blue star, who are you?" / "how do I spawn?" / "what colors?"
+3762945 [39] const char *ImGui::GetKeyName(ImGuiKey)
+3766277 [18] bad algorithm name
+3766600 [17] getsockname error
+3767088 [18] serverhello tlsext
+3767280 [15] nsSslServerName
+3769310 [19] choice.intNamedDays
+3769511 [17] X509_NAME_oneline
+3771607 [12] SSL_shutdown
+3772604 [26] tls_construct_client_hello
+3772828 [63] numpunct_byname<char>::numpunct_byname failed to construct for 
+3772932 [18] typeinfo name for 
+3773567 [42] <b><color=#FF5500>TP All Spawn</color></b>
+3773649 [56] Hold right grip: rare bag items spawn at your right hand
+3774450 [12] color_toggle
+3777288 [66] const char *ImGui::TabBarGetTabName(ImGuiTabBar *, ImGuiTabItem *)
+3779137 [17] conflicting names
+3779214 [30] invalid named group conversion
+3780042 [24] crypto/objects/o_names.c
+3780075 [31] X509v3 Subject Alternative Name
+3780302 [14] associatedName
+3780466 [29] Microsoft User Principal Name
+3780701 [31] jurisdictionStateOrProvinceName
+3781057 [20] Hardware Module Name
+3781431 [13] name too long
+3781689 [19] int_set_rsa_md_name
+3782014 [12] nameAssigner
+3782027 [9] d.dNSName
+3782304 [26] othername: SmtpUTF8Mailbox
+3782331 [14] othername: UPN
+3782767 [16] x509_name_ex_d2i
+3784658 [20] tls-sigalg-hash-name
+3785300 [61] collate_byname<char>::collate_byname failed to construct for 
+3787252 [50] Item spawn: synchronous item-ID method unavailable
+3787378 [22] BloxQuest_Star_Spawner
+3787838 [36] Unity item: spawn function not found
+3788155 [17] Spawn items jelly
+3788712 [32] %d sounds  -  output: voice chat
+3788745 [17] Voice changer##vc
+3789018 [43] None yet. Type a name above and press Save.
+3789140 [16] filename && mode
+3790065 [48] const char *GetMouseSourceName(ImGuiMouseSource)
+3791124 [32] void ImGui_ImplVulkan_Shutdown()
+3792541 [29] getsockname truncated address
+3793025 [19] pem name bad prefix
+3793204 [22] organizationalUnitName
+3794635 [13] GENERAL_NAMES
+3794880 [22] X400Name:<unsupported>
+3795239 [29] X509_NAME_ENTRY_create_by_NID
+3798392 [26] tls_parse_stoc_server_name
+3798633 [81] codecvt_byname<wchar_t, char, mbstate_t>::codecvt_byname failed to construct for 
+3799620 [45] <b><color=#FF9000>Spawn Items Gun</color></b>
+3800104 [8] filename
+3800148 [9] SpawnItem
+3800201 [26] SubwayCardSpawner_Station3
+3800507 [15] ShutdownCommand
+3800637 [18] set_VoiceDetection
+3801420 [24] Hear sound: OFF###sbhear
+3801863 [82] (g.IO.BackendPlatformUserData == __null) && "Forgot to shutdown Platform backend?"
+3805165 [22] ossl_namemap_add_names
+3805836 [16] DSO_set_filename
+3806135 [33] gethostbyname addr is not af inet
+3806413 [21] cannot get group name
+3806640 [12] localityName
+3808214 [17] name=%s option=%s
+3808283 [17] %*sRelative Name:
+3809384 [14] tls-group-name
+3809399 [23] tls-group-name-internal
+3812740 [17] AlienCube_Spawner
+3812786 [14] PickaxeSpawner
+3812814 [20] WireframeGun_Spawner
+3812942 [41] Soundboard | VoiceSync restoration failed
+3816805 [29] EC_GROUP_new_by_curve_name_ex
+3816982 [11] named_curve
+3818462 [16] unknown cmd name
+3818875 [18] Microsoft CSP Name
+3819348 [7] dnsName
+3820982 [4] Name
+3822220 [17] sm2sig_set_mdname
+3822908 [37] OSSL_STORE_INFO_set0_NAME_description
+3823776 [17] final_server_name
+3824079 [44] operator name does not start with 'operator'
+3824972 [20] AllowSpawnFromSource
+3825193 [9] filename*
+3825273 [11] SpawnPickup
+3825569 [40] Holdable | disconnect: Shutdown() called
+3825756 [15] get_displayName
+3825866 [13] Toggle switch
+3825982 [21] InventionMachineSpawn
+3828974 [21] calling getsockname()
+3829224 [16] namemap_add_name
+3829283 [27] EVP_PKEY_CTX_set_group_name
+3829536 [19] group_new_from_name
+3831072 [16] organizationName
+3831409 [15] nameConstraints
+3832394 [15] digest name err
+3832849 [13] requestorName
+3833113 [8] X400Name
+3833136 [9] otherName
+3833353 [17] hostname mismatch
+3833522 [18] X509_NAME_INTERNAL
+3834754 [11] le-filename
+3835474 [23] ossl_quic_conn_shutdown
+3836167 [21] (anonymous namespace)
+3837092 [51] VoiceChanger | speech gate hook=%d open=%d quiet=%d
+3837399 [71] Spawn appearance: delayed application unavailable; applying immediately
+3837518 [29] FourLeafQuest_FourLeafSpawner
+3837572 [16] SpawnableZipline
+3837589 [26] SubwayCardSpawner_Station2
+3837616 [17] VHSSpawner_Biolab
+3837654 [22] Spawn Items Gun failed
+3837762 [8] Shutdown
+3837917 [26] Moony VoiceSync soundboard
+3838217 [36] Use selected color for spawned items
+3838326 [15] GoldCloverSpawn
+3838861 [12] Spawn failed
+3845459 [32] unsupported name constraint type
+3847824 [7] CANames
+3848579 [11] > typename 
+3849855 [18] DespawnIfNecessary
+3849899 [34] VoiceChanger | webrtc send hook=%d
+3850778 [6] nameID
+3851370 [12] Username: %s
+3851614 [22] void ImGui::Shutdown()
+3853718 [72] bd != nullptr && "No renderer backend to shutdown, or already shutdown?"
+3854417 [21] crypto/core_namemap.c
+3854986 [39] [action:%d, state:%d] name=%s, value=%s
+3855253 [16] group=%s name=%s
+3855303 [16] filename(%s): %s
+3855429 [26] conflicting algorithm name
+3856230 [20] protocol is shutdown
+3857878 [9] partyName
+3858022 [12] value.byName
+3858242 [14] %*sRole Name: 
+3858257 [19] othername: NAIRealm
+3858277 [23] othername:<unsupported>
+3858301 [19] v2i_GENERAL_NAME_ex
+3858803 [17] Issuer name empty
+3861943 [66] numpunct_byname<wchar_t>::numpunct_byname failed to construct for 
+3862010 [42] moneypunct_byname failed to construct for 
+3862053 [59] The expression contained an invalid collating element name.
+3863325 [9] VoiceSync
+3864033 [21] Voice playback failed
+3864114 [13] voice_bass_db
+3864202 [35] Bodyguard: couldn't spawn the sword
+3864950 [20] Answer questions##vb
+3864971 [26] Greet players who join##vb
+3868130 [20] DSO_convert_filename
+3868151 [15] symname(%s): %s
+3868289 [30] unknown name in random section
+3869730 [23] jurisdictionCountryName
+3869911 [24] delegatedNameConstraints
+3869954 [24] id-on-hardwareModuleName
+3870868 [6] ,name:
+3870875 [12] relativename
+3871716 [15] tls-sigalg-name
+3874341 [40] time_put_byname failed to construct for 
+3875354 [26] RPC_SetSqueakyVoiceEnabled
+3875957 [15] onBeforeSpawned
+3875973 [22] BloxQuest_Moon_Spawner
+3876023 [22] EasterEgg_QuestSpawner
+3876124 [8] Hello M4
+3876393 [22] Moony voice soundboard
+3876903 [21] powerplant_spawn_fuel
+3877282 [5] spawn
+3882005 [24] Netscape SSL Server Name
+3882262 [11] cNAMERecord
+3882449 [17] distinguishedName
+3883180 [19] int_get_rsa_md_name
+3883240 [10] not a name
+3883618 [13] %*sFull Name:
+3883877 [23] othername:XmppAddr:%.*s
+3883901 [26] EdiPartyName:<unsupported>
+3884046 [13] dirname error
+3884060 [20] extension name error
+3884316 [9] X509_NAME
+3889091 [21] LockedDoor_KeySpawner
+3889132 [19] Spawn Items Gun: %s
+3890251 [9] /voicebot
+3891177 [20] (Context Name: "%s")
+3895976 [19] unknown object name
+3896541 [10] targetName
+3896857 [10] issuerName
+3899960 [35] tls_early_post_process_client_hello
+3900063 [57] ctype_byname<char>::ctype_byname failed to construct for 
+3901630 [22] WinterFilm_ReelSpawner
+3901673 [21] Mob Spawner: Disabled
+3903025 [17] Giveaway bags##vb
+3903050 [42] Ready: say "hey blue star, spawn me a ..."
+3903405 [36] Forgot to shutdown Renderer backend?
+3906628 [10] named-nist
+3907567 [21] invalid null cmd name
+3907677 [18] pem name too short
+3907851 [13] issuerAltName
+3909607 [17] choice.targetName
+3909926 [10] entityName
+3910131 [22] check_name_constraints
+3910198 [20] crypto/x509/x_name.c
+3910219 [17] X509_NAME_ENTRIES
+3914137 [78] VoiceChanger | voicesync=%d rateOffset=%d | photon read=%d filter=%d webrtc=%d
+3914763 [19] MountainKey_Spawner
+3914795 [27] Giveaway Hand: spawn failed
+3914900 [48] Holdable | disconnect: shutdown command executed
+3915090 [21] Voice chat (Photon): 
+3915163 [15] spawn_with_size
+3915209 [40] Unity item: couldn't spawn the root item
+3915354 [8] ##sbbody
+3915368 [35] Use selected size for spawned items
+3916902 [118] IsNamedKey(key) && "Support for user key indices was dropped in favor of ImGuiKey. Please update backend & user code."
+3919746 [17] value.named_curve
+3920203 [22] invalid parameter name
+3920293 [14] too many names
+3920393 [11] no filename
+3920986 [16] unstructuredName
+3921037 [14] subjectAltName
+3921388 [12] buildingName
+3922198 [33] X509v3 Delegated Name Constraints
+3923174 [12] EDIPARTYNAME
+3923187 [12] d.rfc822Name
+3923360 [30] othername:SmtpUTF8Mailbox:%.*s
+3923584 [50] name constraints minimum and maximum not supported
+3925548 [19] tls-sigalg-sig-name
+3926163 [29] tls_post_process_client_hello
+3926284 [40] time_get_byname failed to construct for 
+3927421 [16] SpawnGuardPolicy
+3927708 [22] EasterEgg_LocalSpawner
+3927731 [19] FuelCanisterSpawner
+3928135 [16] spawn_with_color
+3928703 [41] Giveaways ("hey blue star, giveaway")##vb
+3928745 [16] Max "in one"##vb
+3928858 [14] Clear##cfgname
+3928873 [17] Type a name first
+3929192 [33] name != __null && name[0] != '\0'
+3934002 [18] OBJ_NAME_new_index
+3934080 [9] givenName
+3934384 [19] friendlyCountryName
+3934695 [26] physicalDeliveryOfficeName
+3934996 [7] SRVName
+3936369 [23] othername:NAIRealm:%.*s
+3936449 [22] unknown extension name
+3936596 [28] proxy subject name violation
+3936895 [16] x509_name_encode
+3939009 [14] parse_ca_names
+3940085 [19] IsLocalDespawnerFor
+3940428 [28] SubwayCardSpawner_FastTravel
+3940667 [26] Couldn't create voice clip
+3940993 [93] Spawn Items Gun, Rain Items Gun, and Item Launcher use the Hue and Saturation selected above.
+3941728 [8] Spawned 
+3944174 [5] named
+3944432 [20] dlfcn_name_converter
+3944453 [17] name=%s, value=%s
+3947046 [18] name=%s,section=%s
+3947073 [5] name=
+3947111 [17] name.relativename
+3947261 [10] do_dirname
+3947600 [26] X509_NAME_ENTRY_set_object
+3949887 [25] OSSL_STORE_INFO_get1_NAME
+3950684 [24] tls_process_client_hello
+3951534 [53] Invisible while enabled; turn off to restore your rig
+3951913 [5] Spawn
+3951995 [4] name
+3952588 [10] voice_bass
+3952697 [8] spawning
+3956271 [21] calling getnameinfo()
+3958445 [7] dmdName
+3959817 [14] d.ediPartyName
+3963289 [25] dtls_process_hello_verify
+3964658 [27] RequestAuthoritativeDespawn
+3965098 [62] virtual void httplib::ClientImpl::shutdown_ssl(Socket &, bool)
+3965261 [14] CrowbarSpawner
+3965290 [18] Landmine_NoRespawn
+3965309 [19] LogQuestItemSpawner
+3965561 [16] _voiceSyncBridge
+3965671 [22] PROP_SPAWN_RATE_SLIDER
+3967071 [15] IsNamedKey(key)
+3969084 [57] Class( imageName: "%s", namespace: "%s", name: "%s") - %s
+3971232 [11] countryName
+3971636 [23] X509v3 Name Constraints
+3973020 [19] set_dist_point_name
+3973232 [8] DirName:
+3973527 [15] X509_NAME_print
+3974908 [9] ider-name
+3975237 [24] OSSL_STORE_INFO_new_NAME
+3975344 [15] tlsext_hostname
+3977005 [26] VoiceBot | receive hook=%d
+3978188 [22] Volume (next play)##sb
+3978211 [8] Bass##vc
+3978385 [14] Type a name...
+3981449 [37] [action:%d, state:%d] padding name %s
+3982062 [16] filename too big
+3982691 [17] bad hello request
+3982831 [32] ssl3 ext invalid servername type
+3983020 [10] commonName
+3984508 [8] fullname
+3984757 [16] NAME_CONSTRAINTS
+3985013 [18] invalid field name
+3985165 [57] Subject empty and Subject Alt Name extension not critical
+3985665 [20] tls-sigalg-iana-name
+3988345 [10]  typename 
+3989923 [26] BloxQuest_Triangle_Spawner
+3989950 [23] BrainSlug_green_Spawner
+3990045 [11] TomatoSpawn
+3990081 [42] Remove All Items: RequestDespawn not found
+3990727 [22] Item_Hoverpad_shutdown
+3991093 [18] Bass boosted voice
+3991262 [12] Spawned (%d)
+3993326 [45] tab->NameOffset < tab_bar->TabsNames.Buf.Size
+3995890 [22] shutdown while in init
+3995945 [23] tlsv1 unrecognized name
+3997308 [30] unsupported requestorname type
+3997541 [10] parse_name
+3997983 [9] %*sNames:
+3998067 [18] othername: SRVName
+3998438 [15] X509_NAME_ENTRY
+4003104 [18] SpawnNetworkObject
+4003143 [22] BloxQuest_Cube_Spawner
+4003222 [20] VHSQuests_VHSSpawner
+4003329 [51] couldn't spawn item_metal_ball (are you in a room?)
+4003499 [54] Spawn appearance: item was not ready within ten frames
+4004052 [22] mom_phase1_01_greeting
+4004274 [29] Talk to test (others hear it)
+4004757 [46] const char *ImGui::GetStyleColorName(ImGuiCol)
+4004804 [36] Forgot to shutdown Platform backend?
+4008085 [28] ec group new by name failure
+4008134 [32] no hostname or service specified
+4008469 [23] fragmented client hello
+4008846 [30] X509v3 Issuer Alternative Name
+4010400 [17] tsa name mismatch
+4010947 [18] othername:UPN:%.*s
+4011230 [29] X509_NAME_ENTRY_create_by_txt
+4011317 [22] hostname=%s service=%s
+4011340 [37] (COULD NOT DECODE DISTINGUISHED NAME)
+4015431 [38] Toggle between Pizza GUI and 444 Style
+4016201 [23] GenericWorldItemSpawner
+4016254 [17] NetLootSpawnGroup
+4016575 [18] WebRTCVoiceService
+4017102 [16] Spawn unity item
+4017772 [54] Client-sided events: only you see what you spawn here.
+4020606 [50] [SetupBNM] il2cpp::vm::Image::FromName in lib: %p.
+4022114 [23] name translation failed
+4022495 [18] clienthello tlsext
+4022831 [19] stateOrProvinceName
+4023175 [7] CSPName
+4024181 [20] Duplicated name `%s'
+4024633 [15] DIST_POINT_NAME
+4024649 [13] name.fullname
+4024876 [9] othername
+4024886 [7] DirName
+4024949 [12] invalid name
+4026646 [8] ana-name
+4027883 [60] ctype_byname<wchar_t>::ctype_byname failed to construct for 
+4028684 [6] toggle
+4029009 [26] SpawnGuardPolicy not found
+4029067 [16] VoiceSync.WebRTC
+4029107 [12] Photon.Voice
+4029204 [8] get_name
+4029312 [21] BigWheelhandleSpawner
+4029396 [11] Spawner_Key
+4029575 [10] voice_gain
+4029683 [8] set_name
+4029885 [79] Spawn Items Gun, Rain Items Gun, and Item Launcher use the Size selected above.
+4030356 [19] Voice + local audio
+4030384 [12] Loudness##vc
+4030963 [36] bool ImGui::IsItemToggledSelection()
+4034847 [43] could not bind to the requested symbol name
+4035343 [13] provider-name
+4037604 [13] %*sName: %.*s
+4040929 [30] tls_construct_stoc_server_name
+4040995 [34] tls_process_as_hello_retry_request
+4042698 [24] BloxQuest_Sphere_Spawner
+4042723 [22] BrainSlug_pink_Spawner
+4043106 [24] Voice chat (VoiceSync): 
+4043858 [10] Bot on##vb
+4044108 [27] ImGui::IsNamedKeyOrMod(key)
+4044567 [48] FindSettingsHandler(handler->TypeName) == __null
+4045170 [48] const char *GetInputSourceName(ImGuiInputSource)
+4047648 [19] unknown module name
+4047690 [19] set filename failed
+4049995 [22] Unknown name HERE-->%s
+4050474 [15] d.directoryName
+4050649 [20] v2i_NAME_CONSTRAINTS
+4050947 [12] NO X509_NAME
+4051087 [45] unsupported or invalid name constraint syntax
+4051398 [15] x509_name_canon
+4053581 [37] OSSL_STORE_INFO_get1_NAME_description
+4053804 [12] srp_username
