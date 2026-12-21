@@ -17,25 +17,42 @@ jobs:
           sudo apt-get install -y -qq binutils-aarch64-linux-gnu
       - name: scan
         run: |
-          {
-            echo "== fusion/netplayer symbols"
-            aarch64-linux-gnu-nm -D --defined-only libbunimod.so | grep -iE 'Fusion|PrefabGen|NetworkRunner|NetworkSession|NetworkManager|NetworkPrefab|PlayerRef|NetworkedPlayer|NetworkObject' | head -200
-            echo "== BNM api symbols (non-template)"
-            aarch64-linux-gnu-nm -D --defined-only libbunimod.so | grep -E ' _ZN3BNM' | grep -vE 'basic_string|vector|__ndk1|unordered|allocator|pair|tuple|__hash|__tree|__split|unique_ptr|__compressed|__move|piecewise' | head -250
-            echo "== BNM::Internal"
-            aarch64-linux-gnu-nm -D --defined-only libbunimod.so | grep -E 'BNM8Internal|_ZN3BNM8Internal' | head -80
-          } > so-scan1.txt 2>&1
-          node <<'EOF' >> so-scan1.txt 2>&1
+          node <<'EOF' > so-scan1.txt 2>&1
           const fs = require("fs");
+          const cp = require("child_process");
           const buf = fs.readFileSync("libbunimod.so");
-          const str = buf.toString("latin1");
-          const out = [];
-          for (const kw of ["NetworkedPlayer", "PrefabGenerator", "NetworkRunner", "PrefabTable", "WaitForResult", "get_LocalPlayer", "NetworkSpawnFlags", "Photon", "AnimalCompany.NetworkManager"]) {
-            const hits = []; let i = -1;
-            while ((i = str.indexOf(kw, i + 1)) >= 0 && hits.length < 20) hits.push("0x" + i.toString(16));
-            out.push(kw + " -> " + hits.join(", "));
+          const sx = (v, bits) => { const m = 1 << (bits - 1); return (v & m) ? v - (m << 1) : v; };
+          const textStart = 0x36c2a10, textEnd = 0x3d07dd0;
+          const targets = { "PrefabTable": 0x37d567, "WaitForResult": 0x39018a, "NetworkRunner": 0x3c5042 };
+          const found = {};
+          for (const k in targets) found[k] = [];
+          for (let pc = textStart; pc < textEnd; pc += 4) {
+            const w = buf.readUInt32LE(pc);
+            if (((w & 0x9f000000) >>> 0) !== 0x90000000) continue;
+            const immlo = (w >>> 29) & 3, immhi = (w >>> 5) & 0x7ffff;
+            const imm = sx((immhi << 2) | immlo, 21);
+            const page = (((pc & ~0xfff) + imm * 4096) >>> 0);
+            for (const k in targets) {
+              const t = targets[k];
+              if ((t & ~0xfff) !== page) continue;
+              const off = t & 0xfff;
+              for (let j = 1; j <= 4 && pc + j * 4 < textEnd; j++) {
+                const w2 = buf.readUInt32LE(pc + j * 4);
+                if (((w2 & 0x9f000000) >>> 0) === 0x90000000) break;
+                if (((w2 & 0xff800000) >>> 0) === 0x91000000 && ((w2 >>> 10) & 0xfff) === off) { found[k].push(pc); break; }
+              }
+            }
           }
-          console.log(out.join("\n"));
+          for (const k in found) console.log("REFS " + k + ": " + found[k].map(x => "0x" + x.toString(16)).join(", "));
+          function dump(a, b) { return cp.execSync("aarch64-linux-gnu-objdump -d --start-address=" + a + " --stop-address=" + b + " libbunimod.so 2>&1").toString(); }
+          console.log("== NetPlayer::get_localPlayer\n" + dump(0x370f2c0, 0x370f420));
+          console.log("== NetPlayer::get_displayName\n" + dump(0x3916000, 0x39161b0));
+          console.log("== GetIl2CppMethod\n" + dump(0x3a85d10, 0x3a85e10));
+          for (const k in found) for (const pc of found[k].slice(0, 3)) {
+            console.log("== around " + k + " ref 0x" + (pc - 0x180).toString(16));
+            console.log(dump(pc - 0x180, pc + 0x180));
+          }
+          console.log("done");
           EOF
           wc -c so-scan1.txt
       - name: commit
