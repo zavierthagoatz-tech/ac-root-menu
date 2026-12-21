@@ -243,19 +243,19 @@ jobs:
 
           // fix: turning OllieBox off stops a running routine
           rep(J(
-            "  s_bot_tr = 0;",
-            "  s_mode = 0;",
-            "  s_wave = 0;",
-            "  s_busy_until = 0;",
+            "extern \"C\" void ollie_off(void) {",
+            "  speak_parts1(\"qa_shutdown\");",
+            "  status_text(ollie_shutdown_text);",
+            "  despawn_bot();",
             "}"
           ), J(
+            "extern \"C\" void ollie_off(void) {",
+            "  speak_parts1(\"qa_shutdown\");",
+            "  status_text(ollie_shutdown_text);",
+            "  despawn_bot();",
             "  s_rt_run = 0;",
             "  s_rt_i = 0;",
             "  s_rt_at = 0;",
-            "  s_bot_tr = 0;",
-            "  s_mode = 0;",
-            "  s_wave = 0;",
-            "  s_busy_until = 0;",
             "}"
           ));
 
