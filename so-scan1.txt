@@ -1,0 +1,638 @@
+== speak 391bd40
+
+libbunimod.so:     file format elf64-littleaarch64
+
+
+Disassembly of section .text:
+
+000000000391bd40 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x79c>:
+ 391bd40:	d10743ff 	sub	sp, sp, #0x1d0
+ 391bd44:	a91b7bfd 	stp	x29, x30, [sp, #432]
+ 391bd48:	f900e3fc 	str	x28, [sp, #448]
+ 391bd4c:	9106c3fd 	add	x29, sp, #0x1b0
+ 391bd50:	d53bd048 	mrs	x8, tpidr_el0
+ 391bd54:	f9401508 	ldr	x8, [x8, #40]
+ 391bd58:	f81f83a8 	stur	x8, [x29, #-8]
+ 391bd5c:	f90057e0 	str	x0, [sp, #168]
+ 391bd60:	d10083a0 	sub	x0, x29, #0x20
+ 391bd64:	97ff4635 	bl	38ed638 <_ZN3BNM6MethodIP9AudioClipEC2ERKNS_10MethodBaseE@@Base+0x2c>
+ 391bd68:	2a1f03e8 	mov	w8, wzr
+ 391bd6c:	b81dc3a8 	stur	w8, [x29, #-36]
+ 391bd70:	aa1f03e8 	mov	x8, xzr
+ 391bd74:	f90053e8 	str	x8, [sp, #160]
+ 391bd78:	14000001 	b	391bd7c <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x7d8>
+ 391bd7c:	f94053e8 	ldr	x8, [sp, #160]
+ 391bd80:	f90037e8 	str	x8, [sp, #104]
+ 391bd84:	f94057e0 	ldr	x0, [sp, #168]
+ 391bd88:	97f69cc7 	bl	36c30a4 <_ZNSt6__ndk113match_resultsINS_11__wrap_iterIPKcEENS_9allocatorINS_9sub_matchIS4_EEEEED2Ev@@Base+0x74>
+ 391bd8c:	f94037e8 	ldr	x8, [sp, #104]
+ 391bd90:	eb000108 	subs	x8, x8, x0
+ 391bd94:	54000862 	b.cs	391bea0 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x8fc>  // b.hs, b.nlast
+ 391bd98:	14000001 	b	391bd9c <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x7f8>
+ 391bd9c:	f94053e8 	ldr	x8, [sp, #160]
+ 391bda0:	b4000468 	cbz	x8, 391be2c <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x888>
+ 391bda4:	14000001 	b	391bda8 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x804>
+ 391bda8:	b85dc3a8 	ldur	w8, [x29, #-36]
+ 391bdac:	71000508 	subs	w8, w8, #0x1
+ 391bdb0:	540003eb 	b.lt	391be2c <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x888>  // b.tstop
+ 391bdb4:	14000001 	b	391bdb8 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x814>
+ 391bdb8:	d10083a0 	sub	x0, x29, #0x20
+ 391bdbc:	f9002fe0 	str	x0, [sp, #88]
+ 391bdc0:	97ff46a0 	bl	38ed840 <_ZNSt6__ndk16vectorIfNS_9allocatorIfEEE6insertB8ne210000IPfTnNS_9enable_ifIXaasr31__has_forward_iterator_categoryIT_EE5valuesr16is_constructibleIfNS_15iterator_traitsIS7_E9referenceEEE5valueEiE4typeELi0EEENS_11__wrap_iterIS5_EENSD_IPKfEES7_S7_@@Base+0xa0>
+ 391bdc4:	f81c83a0 	stur	x0, [x29, #-56]
+ 391bdc8:	d100c3a0 	sub	x0, x29, #0x30
+ 391bdcc:	d100e3a1 	sub	x1, x29, #0x38
+ 391bdd0:	94100420 	bl	3d1ce50 <_ZNSt6__ndk111__wrap_iterIPKfEC2B8ne210000IPfTnNS_9enable_ifIXsr4_AndINS_14is_convertibleIRKT_S2_EENS_7_OrImplIXaantcvbsr7is_sameIRS1_NS_15iterator_traitsIS8_E9referenceEEE5valuenesZT1_Li0EEE7_ResultINS_7is_sameISD_SG_EENSJ_ISD_RKu20__remove_reference_tISG_EEEEEEE5valueEiE4typeELi0EEERKNS0_IS8_EE@plt>
+ 391bdd4:	f9402fe0 	ldr	x0, [sp, #88]
+ 391bdd8:	bc5dc3a0 	ldur	s0, [x29, #-36]
+ 391bddc:	5e21d800 	scvtf	s0, s0
+ 391bde0:	528b8528 	mov	w8, #0x5c29                	// #23593
+ 391bde4:	72a7b1e8 	movk	w8, #0x3d8f, lsl #16
+ 391bde8:	1e270101 	fmov	s1, w8
+ 391bdec:	1e210800 	fmul	s0, s0, s1
+ 391bdf0:	9e390002 	fcvtzu	x2, s0
+ 391bdf4:	2a1f03e8 	mov	w8, wzr
+ 391bdf8:	b81c43a8 	stur	w8, [x29, #-60]
+ 391bdfc:	f85d03a1 	ldur	x1, [x29, #-48]
+ 391be00:	d100f3a3 	sub	x3, x29, #0x3c
+ 391be04:	940001f1 	bl	391c5c8 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x1024>
+ 391be08:	f90033e0 	str	x0, [sp, #96]
+ 391be0c:	14000001 	b	391be10 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x86c>
+ 391be10:	f94033e8 	ldr	x8, [sp, #96]
+ 391be14:	f90047e8 	str	x8, [sp, #136]
+ 391be18:	14000005 	b	391be2c <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x888>
+ 391be1c:	f9004fe0 	str	x0, [sp, #152]
+ 391be20:	2a0103e8 	mov	w8, w1
+ 391be24:	b90097e8 	str	w8, [sp, #148]
+ 391be28:	14000112 	b	391c270 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xccc>
+ 391be2c:	f94057e0 	ldr	x0, [sp, #168]
+ 391be30:	f94053e1 	ldr	x1, [sp, #160]
+ 391be34:	97f69ca6 	bl	36c30cc <_ZNSt6__ndk113match_resultsINS_11__wrap_iterIPKcEENS_9allocatorINS_9sub_matchIS4_EEEEED2Ev@@Base+0x9c>
+ 391be38:	d10083a1 	sub	x1, x29, #0x20
+ 391be3c:	d10093a2 	sub	x2, x29, #0x24
+ 391be40:	97fffeb8 	bl	391b920 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x37c>
+ 391be44:	b90057e0 	str	w0, [sp, #84]
+ 391be48:	14000001 	b	391be4c <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x8a8>
+ 391be4c:	b94057e8 	ldr	w8, [sp, #84]
+ 391be50:	370001e8 	tbnz	w8, #0, 391be8c <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x8e8>
+ 391be54:	14000001 	b	391be58 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x8b4>
+ 391be58:	f94057e0 	ldr	x0, [sp, #168]
+ 391be5c:	f94053e1 	ldr	x1, [sp, #160]
+ 391be60:	97f69c9b 	bl	36c30cc <_ZNSt6__ndk113match_resultsINS_11__wrap_iterIPKcEENS_9allocatorINS_9sub_matchIS4_EEEEED2Ev@@Base+0x9c>
+ 391be64:	97f69cae 	bl	36c311c <_ZNSt6__ndk113match_resultsINS_11__wrap_iterIPKcEENS_9allocatorINS_9sub_matchIS4_EEEEED2Ev@@Base+0xec>
+ 391be68:	aa0003e3 	mov	x3, x0
+ 391be6c:	b0fe53a1 	adrp	x1, 390000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x4dfa2>
+ 391be70:	91032c21 	add	x1, x1, #0xcb
+ 391be74:	b0fe5322 	adrp	x2, 380000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x5dfa2>
+ 391be78:	911f2842 	add	x2, x2, #0x7ca
+ 391be7c:	528000c0 	mov	w0, #0x6                   	// #6
+ 391be80:	940fb904 	bl	3d0a290 <__android_log_print@plt>
+ 391be84:	14000001 	b	391be88 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x8e4>
+ 391be88:	14000001 	b	391be8c <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x8e8>
+ 391be8c:	14000001 	b	391be90 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x8ec>
+ 391be90:	f94053e8 	ldr	x8, [sp, #160]
+ 391be94:	91000508 	add	x8, x8, #0x1
+ 391be98:	f90053e8 	str	x8, [sp, #160]
+ 391be9c:	17ffffb8 	b	391bd7c <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x7d8>
+ 391bea0:	d10083a0 	sub	x0, x29, #0x20
+ 391bea4:	97f7a4ad 	bl	3705158 <_ZNSt6__ndk112__tuple_leafILm0EONS_12basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEELb0EEC2B8ne210000IS6_TnNS_9enable_ifIXsr4_AndINS_17integral_constantIbXntu9__is_sameu14__remove_cvrefIT_ES8_EEEENS_16is_constructibleIS7_JSC_EEEEE5valueEiE4typeELi0EEEOSC_@@Base+0x184>
+ 391bea8:	370000c0 	tbnz	w0, #0, 391bec0 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x91c>
+ 391beac:	14000001 	b	391beb0 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x90c>
+ 391beb0:	b85dc3a8 	ldur	w8, [x29, #-36]
+ 391beb4:	71000108 	subs	w8, w8, #0x0
+ 391beb8:	540000ac 	b.gt	391becc <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x928>
+ 391bebc:	14000001 	b	391bec0 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x91c>
+ 391bec0:	52800028 	mov	w8, #0x1                   	// #1
+ 391bec4:	b90087e8 	str	w8, [sp, #132]
+ 391bec8:	140000e2 	b	391c250 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xcac>
+ 391becc:	90002728 	adrp	x8, 3dff000 <_ZGVZN10GameObject7SetNameENSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEEE8set_name@@Base+0x120>
+ 391bed0:	910b0108 	add	x8, x8, #0x2c0
+ 391bed4:	08dffd08 	ldarb	w8, [x8]
+ 391bed8:	37000408 	tbnz	w8, #0, 391bf58 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x9b4>
+ 391bedc:	14000001 	b	391bee0 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x93c>
+ 391bee0:	90002720 	adrp	x0, 3dff000 <_ZGVZN10GameObject7SetNameENSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEEE8set_name@@Base+0x120>
+ 391bee4:	910b0000 	add	x0, x0, #0x2c0
+ 391bee8:	940fb0a6 	bl	3d08180 <__cxa_guard_acquire@plt>
+ 391beec:	34000360 	cbz	w0, 391bf58 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x9b4>
+ 391bef0:	14000001 	b	391bef4 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x950>
+ 391bef4:	941003cf 	bl	3d1ce30 <_ZN9AudioClip8GetClassEv@plt>
+ 391bef8:	f90027e0 	str	x0, [sp, #72]
+ 391befc:	14000001 	b	391bf00 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x95c>
+ 391bf00:	f94027e8 	ldr	x8, [sp, #72]
+ 391bf04:	f81a83a8 	stur	x8, [x29, #-88]
+ 391bf08:	f0fe5581 	adrp	x1, 3ce000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0xffa2>
+ 391bf0c:	910acc21 	add	x1, x1, #0x2b3
+ 391bf10:	d101a3a0 	sub	x0, x29, #0x68
+ 391bf14:	97f732ca 	bl	36e8a3c <_ZN5Hooks14new_PhMic_ReadEPvS0_PKv@@Base+0x374>
+ 391bf18:	14000001 	b	391bf1c <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x978>
+ 391bf1c:	d10137a8 	sub	x8, x29, #0x4d
+ 391bf20:	d10163a0 	sub	x0, x29, #0x58
+ 391bf24:	d101a3a1 	sub	x1, x29, #0x68
+ 391bf28:	528000a2 	mov	w2, #0x5                   	// #5
+ 391bf2c:	940fb8ad 	bl	3d0a1e0 <_ZNK3BNM5Class9GetMethodERKNSt6__ndk117basic_string_viewIcNS1_11char_traitsIcEEEEi@plt>
+ 391bf30:	14000001 	b	391bf34 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x990>
+ 391bf34:	90002720 	adrp	x0, 3dff000 <_ZGVZN10GameObject7SetNameENSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEEE8set_name@@Base+0x120>
+ 391bf38:	910ab000 	add	x0, x0, #0x2ac
+ 391bf3c:	d10137a1 	sub	x1, x29, #0x4d
+ 391bf40:	941003c0 	bl	3d1ce40 <_ZN3BNM6MethodIP9AudioClipEC2ERKNS_10MethodBaseE@plt>
+ 391bf44:	14000001 	b	391bf48 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x9a4>
+ 391bf48:	90002720 	adrp	x0, 3dff000 <_ZGVZN10GameObject7SetNameENSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEEE8set_name@@Base+0x120>
+ 391bf4c:	910b0000 	add	x0, x0, #0x2c0
+ 391bf50:	940fb090 	bl	3d08190 <__cxa_guard_release@plt>
+ 391bf54:	14000001 	b	391bf58 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x9b4>
+ 391bf58:	90002720 	adrp	x0, 3dff000 <_ZGVZN10GameObject7SetNameENSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEEE8set_name@@Base+0x120>
+ 391bf5c:	910ab000 	add	x0, x0, #0x2ac
+ 391bf60:	940fb850 	bl	3d0a0a0 <_ZNK3BNM10MethodBase7IsValidEv@plt>
+ 391bf64:	37000180 	tbnz	w0, #0, 391bf94 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x9f0>
+ 391bf68:	14000001 	b	391bf6c <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x9c8>
+ 391bf6c:	52800028 	mov	w8, #0x1                   	// #1
+ 391bf70:	b90087e8 	str	w8, [sp, #132]
+ 391bf74:	140000b7 	b	391c250 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xcac>
+ 391bf78:	f9004fe0 	str	x0, [sp, #152]
+ 391bf7c:	2a0103e8 	mov	w8, w1
+ 391bf80:	b90097e8 	str	w8, [sp, #148]
+ 391bf84:	90002720 	adrp	x0, 3dff000 <_ZGVZN10GameObject7SetNameENSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEEE8set_name@@Base+0x120>
+ 391bf88:	910b0000 	add	x0, x0, #0x2c0
+ 391bf8c:	940fb085 	bl	3d081a0 <__cxa_guard_abort@plt>
+ 391bf90:	140000b8 	b	391c270 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xccc>
+ 391bf94:	d10083a0 	sub	x0, x29, #0x20
+ 391bf98:	97f79408 	bl	3700fb8 <_ZNSt6__ndk116allocator_traitsINS_9allocatorINS_6vectorI6ButtonNS1_IS3_EEEEEEE7destroyB8ne210000IS5_vTnNS_9enable_ifIXntsr13__has_destroyIS6_PT_EE5valueEiE4typeELi0EEEvRS6_SB_@@Base+0x5e0>
+ 391bf9c:	2a1f03e1 	mov	w1, wzr
+ 391bfa0:	941003b4 	bl	3d1ce70 <_ZN3BNM10Structures4Mono5ArrayIfE6CreateEmb@plt>
+ 391bfa4:	f90023e0 	str	x0, [sp, #64]
+ 391bfa8:	14000001 	b	391bfac <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xa08>
+ 391bfac:	f94023e8 	ldr	x8, [sp, #64]
+ 391bfb0:	f9003fe8 	str	x8, [sp, #120]
+ 391bfb4:	f9403fe8 	ldr	x8, [sp, #120]
+ 391bfb8:	b4000128 	cbz	x8, 391bfdc <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xa38>
+ 391bfbc:	14000001 	b	391bfc0 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xa1c>
+ 391bfc0:	f9403fe0 	ldr	x0, [sp, #120]
+ 391bfc4:	941003af 	bl	3d1ce80 <_ZNK3BNM10Structures4Mono5ArrayIfE7GetDataEv@plt>
+ 391bfc8:	f9001fe0 	str	x0, [sp, #56]
+ 391bfcc:	14000001 	b	391bfd0 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xa2c>
+ 391bfd0:	f9401fe8 	ldr	x8, [sp, #56]
+ 391bfd4:	b50000a8 	cbnz	x8, 391bfe8 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xa44>
+ 391bfd8:	14000001 	b	391bfdc <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xa38>
+ 391bfdc:	52800028 	mov	w8, #0x1                   	// #1
+ 391bfe0:	b90087e8 	str	w8, [sp, #132]
+ 391bfe4:	1400009b 	b	391c250 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xcac>
+ 391bfe8:	f9403fe0 	ldr	x0, [sp, #120]
+ 391bfec:	941003a5 	bl	3d1ce80 <_ZNK3BNM10Structures4Mono5ArrayIfE7GetDataEv@plt>
+ 391bff0:	f9001be0 	str	x0, [sp, #48]
+ 391bff4:	14000001 	b	391bff8 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xa54>
+ 391bff8:	d10083a0 	sub	x0, x29, #0x20
+ 391bffc:	f90013e0 	str	x0, [sp, #32]
+ 391c000:	97ff4691 	bl	38eda44 <_ZNK3BNM10Structures4Mono5ArrayIfE7GetDataEv@@Base+0x4c>
+ 391c004:	aa0003e8 	mov	x8, x0
+ 391c008:	f94013e0 	ldr	x0, [sp, #32]
+ 391c00c:	f90017e8 	str	x8, [sp, #40]
+ 391c010:	97f793ea 	bl	3700fb8 <_ZNSt6__ndk116allocator_traitsINS_9allocatorINS_6vectorI6ButtonNS1_IS3_EEEEEEE7destroyB8ne210000IS5_vTnNS_9enable_ifIXntsr13__has_destroyIS6_PT_EE5valueEiE4typeELi0EEEvRS6_SB_@@Base+0x5e0>
+ 391c014:	f9401be9 	ldr	x9, [sp, #48]
+ 391c018:	aa0003e8 	mov	x8, x0
+ 391c01c:	f94017e0 	ldr	x0, [sp, #40]
+ 391c020:	d37ef508 	lsl	x8, x8, #2
+ 391c024:	f90067e9 	str	x9, [sp, #200]
+ 391c028:	92800009 	mov	x9, #0xffffffffffffffff    	// #-1
+ 391c02c:	f90063e9 	str	x9, [sp, #192]
+ 391c030:	f9005fe0 	str	x0, [sp, #184]
+ 391c034:	f9005be8 	str	x8, [sp, #176]
+ 391c038:	f94067e0 	ldr	x0, [sp, #200]
+ 391c03c:	f9405fe1 	ldr	x1, [sp, #184]
+ 391c040:	f9405be2 	ldr	x2, [sp, #176]
+ 391c044:	f94063e3 	ldr	x3, [sp, #192]
+ 391c048:	940fbc9a 	bl	3d0b2b0 <__memcpy_chk@plt>
+ 391c04c:	d0fe52e1 	adrp	x1, 37a000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x63fa2>
+ 391c050:	911e2821 	add	x1, x1, #0x78a
+ 391c054:	d101e3a0 	sub	x0, x29, #0x78
+ 391c058:	97f73279 	bl	36e8a3c <_ZN5Hooks14new_PhMic_ReadEPvS0_PKv@@Base+0x374>
+ 391c05c:	14000001 	b	391c060 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xabc>
+ 391c060:	d101e3a0 	sub	x0, x29, #0x78
+ 391c064:	940fd75f 	bl	3d11de0 <_ZN3BNM16CreateMonoStringERKNSt6__ndk117basic_string_viewIcNS0_11char_traitsIcEEEE@plt>
+ 391c068:	f9000fe0 	str	x0, [sp, #24]
+ 391c06c:	14000001 	b	391c070 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xacc>
+ 391c070:	d10083a0 	sub	x0, x29, #0x20
+ 391c074:	97f793d1 	bl	3700fb8 <_ZNSt6__ndk116allocator_traitsINS_9allocatorINS_6vectorI6ButtonNS1_IS3_EEEEEEE7destroyB8ne210000IS5_vTnNS_9enable_ifIXntsr13__has_destroyIS6_PT_EE5valueEiE4typeELi0EEEvRS6_SB_@@Base+0x5e0>
+ 391c078:	f9400fe1 	ldr	x1, [sp, #24]
+ 391c07c:	2a0003e2 	mov	w2, w0
+ 391c080:	b85dc3a4 	ldur	w4, [x29, #-36]
+ 391c084:	f0002700 	adrp	x0, 3dff000 <_ZGVZN10GameObject7SetNameENSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEEE8set_name@@Base+0x120>
+ 391c088:	910ab000 	add	x0, x0, #0x2ac
+ 391c08c:	52800023 	mov	w3, #0x1                   	// #1
+ 391c090:	2a1f03e5 	mov	w5, wzr
+ 391c094:	9410037f 	bl	3d1ce90 <_ZNK3BNM6MethodIP9AudioClipEclIJPNS_10Structures4Mono6StringEiiibEEES2_DpT_@plt>
+ 391c098:	f9000be0 	str	x0, [sp, #16]
+ 391c09c:	14000001 	b	391c0a0 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xafc>
+ 391c0a0:	f9400be8 	ldr	x8, [sp, #16]
+ 391c0a4:	f9003be8 	str	x8, [sp, #112]
+ 391c0a8:	f9403be8 	ldr	x8, [sp, #112]
+ 391c0ac:	b50000a8 	cbnz	x8, 391c0c0 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xb1c>
+ 391c0b0:	14000001 	b	391c0b4 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xb10>
+ 391c0b4:	52800028 	mov	w8, #0x1                   	// #1
+ 391c0b8:	b90087e8 	str	w8, [sp, #132]
+ 391c0bc:	14000065 	b	391c250 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xcac>
+ 391c0c0:	f9403be0 	ldr	x0, [sp, #112]
+ 391c0c4:	f9403fe1 	ldr	x1, [sp, #120]
+ 391c0c8:	2a1f03e2 	mov	w2, wzr
+ 391c0cc:	94100375 	bl	3d1cea0 <_ZN9AudioClip7SetDataEPN3BNM10Structures4Mono5ArrayIfEEi@plt>
+ 391c0d0:	14000001 	b	391c0d4 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xb30>
+ 391c0d4:	f9403be0 	ldr	x0, [sp, #112]
+ 391c0d8:	f90007e0 	str	x0, [sp, #8]
+ 391c0dc:	90fe5321 	adrp	x1, 380000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x5dfa2>
+ 391c0e0:	911fbc21 	add	x1, x1, #0x7ef
+ 391c0e4:	d10243a0 	sub	x0, x29, #0x90
+ 391c0e8:	97f6b83a 	bl	36ca1d0 <_ZN7httplib9SSLClientD2Ev@@Base+0x6210>
+ 391c0ec:	14000001 	b	391c0f0 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xb4c>
+ 391c0f0:	f94007e0 	ldr	x0, [sp, #8]
+ 391c0f4:	d10243a1 	sub	x1, x29, #0x90
+ 391c0f8:	1e201000 	fmov	s0, #2.000000000000000000e+00
+ 391c0fc:	97fe857f 	bl	38bd6f8 <_ZN10Soundboard16PlayHollowPurpleEv@@Base+0x190>
+ 391c100:	14000001 	b	391c104 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xb60>
+ 391c104:	d10243a0 	sub	x0, x29, #0x90
+ 391c108:	940fafb2 	bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+ 391c10c:	f0002708 	adrp	x8, 3dff000 <_ZGVZN10GameObject7SetNameENSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEEE8set_name@@Base+0x120>
+ 391c110:	910b8108 	add	x8, x8, #0x2e0
+ 391c114:	08dffd08 	ldarb	w8, [x8]
+ 391c118:	37000548 	tbnz	w8, #0, 391c1c0 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xc1c>
+ 391c11c:	14000001 	b	391c120 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xb7c>
+ 391c120:	f0002700 	adrp	x0, 3dff000 <_ZGVZN10GameObject7SetNameENSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEEE8set_name@@Base+0x120>
+ 391c124:	910b8000 	add	x0, x0, #0x2e0
+ 391c128:	940fb016 	bl	3d08180 <__cxa_guard_acquire@plt>
+ 391c12c:	340004a0 	cbz	w0, 391c1c0 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xc1c>
+ 391c130:	14000001 	b	391c134 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xb90>
+ 391c134:	90fe53a1 	adrp	x1, 390000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x4dfa2>
+ 391c138:	91048021 	add	x1, x1, #0x120
+ 391c13c:	d10303a0 	sub	x0, x29, #0xc0
+ 391c140:	97f7323f 	bl	36e8a3c <_ZN5Hooks14new_PhMic_ReadEPvS0_PKv@@Base+0x374>
+ 391c144:	14000001 	b	391c148 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xba4>
+ 391c148:	90fe5541 	adrp	x1, 3c4000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x19fa2>
+ 391c14c:	91368421 	add	x1, x1, #0xda1
+ 391c150:	d10343a0 	sub	x0, x29, #0xd0
+ 391c154:	97f7323a 	bl	36e8a3c <_ZN5Hooks14new_PhMic_ReadEPvS0_PKv@@Base+0x374>
+ 391c158:	14000001 	b	391c15c <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xbb8>
+ 391c15c:	d102c3a0 	sub	x0, x29, #0xb0
+ 391c160:	d10303a1 	sub	x1, x29, #0xc0
+ 391c164:	d10343a2 	sub	x2, x29, #0xd0
+ 391c168:	940fb816 	bl	3d0a1c0 <_ZN3BNM5ClassC1ERKNSt6__ndk117basic_string_viewIcNS1_11char_traitsIcEEEES7_@plt>
+ 391c16c:	14000001 	b	391c170 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xbcc>
+ 391c170:	90fe5321 	adrp	x1, 380000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x5dfa2>
+ 391c174:	9116d821 	add	x1, x1, #0x5b6
+ 391c178:	910343e0 	add	x0, sp, #0xd0
+ 391c17c:	97f73230 	bl	36e8a3c <_ZN5Hooks14new_PhMic_ReadEPvS0_PKv@@Base+0x374>
+ 391c180:	14000001 	b	391c184 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xbe0>
+ 391c184:	d10287a8 	sub	x8, x29, #0xa1
+ 391c188:	d102c3a0 	sub	x0, x29, #0xb0
+ 391c18c:	910343e1 	add	x1, sp, #0xd0
+ 391c190:	52800022 	mov	w2, #0x1                   	// #1
+ 391c194:	940fb813 	bl	3d0a1e0 <_ZNK3BNM5Class9GetMethodERKNSt6__ndk117basic_string_viewIcNS1_11char_traitsIcEEEEi@plt>
+ 391c198:	14000001 	b	391c19c <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xbf8>
+ 391c19c:	f0002700 	adrp	x0, 3dff000 <_ZGVZN10GameObject7SetNameENSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEEE8set_name@@Base+0x120>
+ 391c1a0:	910b2000 	add	x0, x0, #0x2c8
+ 391c1a4:	d10287a1 	sub	x1, x29, #0xa1
+ 391c1a8:	940fb97a 	bl	3d0a790 <_ZN3BNM6MethodIvEC2ERKNS_10MethodBaseE@plt>
+ 391c1ac:	14000001 	b	391c1b0 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xc0c>
+ 391c1b0:	f0002700 	adrp	x0, 3dff000 <_ZGVZN10GameObject7SetNameENSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEEE8set_name@@Base+0x120>
+ 391c1b4:	910b8000 	add	x0, x0, #0x2e0
+ 391c1b8:	940faff6 	bl	3d08190 <__cxa_guard_release@plt>
+ 391c1bc:	14000001 	b	391c1c0 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xc1c>
+ 391c1c0:	f0002700 	adrp	x0, 3dff000 <_ZGVZN10GameObject7SetNameENSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEEE8set_name@@Base+0x120>
+ 391c1c4:	910b2000 	add	x0, x0, #0x2c8
+ 391c1c8:	940fb7b6 	bl	3d0a0a0 <_ZNK3BNM10MethodBase7IsValidEv@plt>
+ 391c1cc:	36000500 	tbz	w0, #0, 391c26c <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xcc8>
+ 391c1d0:	14000001 	b	391c1d4 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xc30>
+ 391c1d4:	f9403be1 	ldr	x1, [sp, #112]
+ 391c1d8:	f0002700 	adrp	x0, 3dff000 <_ZGVZN10GameObject7SetNameENSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEEE8set_name@@Base+0x120>
+ 391c1dc:	910b2000 	add	x0, x0, #0x2c8
+ 391c1e0:	940fd6cc 	bl	3d11d10 <_ZNK3BNM6MethodIvEclIJPNS_11UnityEngine6ObjectEEEEvDpT_@plt>
+ 391c1e4:	14000001 	b	391c1e8 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xc44>
+ 391c1e8:	14000021 	b	391c26c <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xcc8>
+ 391c1ec:	f9004fe0 	str	x0, [sp, #152]
+ 391c1f0:	2a0103e8 	mov	w8, w1
+ 391c1f4:	b90097e8 	str	w8, [sp, #148]
+ 391c1f8:	d10243a0 	sub	x0, x29, #0x90
+ 391c1fc:	940faf75 	bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+ 391c200:	1400001c 	b	391c270 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xccc>
+ 391c204:	f9004fe0 	str	x0, [sp, #152]
+ 391c208:	2a0103e8 	mov	w8, w1
+ 391c20c:	b90097e8 	str	w8, [sp, #148]
+ 391c210:	f0002700 	adrp	x0, 3dff000 <_ZGVZN10GameObject7SetNameENSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEEE8set_name@@Base+0x120>
+ 391c214:	910b8000 	add	x0, x0, #0x2e0
+ 391c218:	940fafe2 	bl	3d081a0 <__cxa_guard_abort@plt>
+ 391c21c:	14000005 	b	391c230 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xc8c>
+ 391c220:	f9004fe0 	str	x0, [sp, #152]
+ 391c224:	2a0103e8 	mov	w8, w1
+ 391c228:	b90097e8 	str	w8, [sp, #148]
+ 391c22c:	14000001 	b	391c230 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xc8c>
+ 391c230:	f9404fe0 	ldr	x0, [sp, #152]
+ 391c234:	940faf87 	bl	3d08050 <__cxa_begin_catch@plt>
+ 391c238:	940fb7f6 	bl	3d0a210 <__cxa_end_catch@plt>
+ 391c23c:	14000001 	b	391c240 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xc9c>
+ 391c240:	14000001 	b	391c244 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xca0>
+ 391c244:	2a1f03e8 	mov	w8, wzr
+ 391c248:	b90087e8 	str	w8, [sp, #132]
+ 391c24c:	14000001 	b	391c250 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xcac>
+ 391c250:	d10083a0 	sub	x0, x29, #0x20
+ 391c254:	97f7233e 	bl	36e4f4c <_ZNSt6__ndk18functionIFvvEEC2IN7Buttons7buttonsMUlvE234_EvEET_@@Base+0x338>
+ 391c258:	b94087e8 	ldr	w8, [sp, #132]
+ 391c25c:	34000068 	cbz	w8, 391c268 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xcc4>
+ 391c260:	14000001 	b	391c264 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xcc0>
+ 391c264:	1400000a 	b	391c28c <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xce8>
+ 391c268:	14000009 	b	391c28c <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xce8>
+ 391c26c:	17fffff6 	b	391c244 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xca0>
+ 391c270:	d10083a0 	sub	x0, x29, #0x20
+ 391c274:	97f72336 	bl	36e4f4c <_ZNSt6__ndk18functionIFvvEEC2IN7Buttons7buttonsMUlvE234_EvEET_@@Base+0x338>
+ 391c278:	14000001 	b	391c27c <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xcd8>
+ 391c27c:	f9404fe0 	ldr	x0, [sp, #152]
+ 391c280:	940faf74 	bl	3d08050 <__cxa_begin_catch@plt>
+ 391c284:	940fb7e3 	bl	3d0a210 <__cxa_end_catch@plt>
+ 391c288:	14000001 	b	391c28c <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xce8>
+ 391c28c:	d53bd048 	mrs	x8, tpidr_el0
+ 391c290:	f9401508 	ldr	x8, [x8, #40]
+ 391c294:	f85f83a9 	ldur	x9, [x29, #-8]
+ 391c298:	eb090108 	subs	x8, x8, x9
+ 391c29c:	540000c1 	b.ne	391c2b4 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xd10>  // b.any
+ 391c2a0:	14000001 	b	391c2a4 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xd00>
+ 391c2a4:	f940e3fc 	ldr	x28, [sp, #448]
+ 391c2a8:	a95b7bfd 	ldp	x29, x30, [sp, #432]
+ 391c2ac:	910743ff 	add	sp, sp, #0x1d0
+ 391c2b0:	d65f03c0 	ret
+ 391c2b4:	940faf1f 	bl	3d07f30 <__stack_chk_fail@plt>
+ 391c2b8:	d10403ff 	sub	sp, sp, #0x100
+ 391c2bc:	a90f7bfd 	stp	x29, x30, [sp, #240]
+== decode 391b920
+
+libbunimod.so:     file format elf64-littleaarch64
+
+
+Disassembly of section .text:
+
+000000000391b920 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x37c>:
+ 391b920:	a9be7bfd 	stp	x29, x30, [sp, #-32]!
+ 391b924:	f9000bfc 	str	x28, [sp, #16]
+ 391b928:	910003fd 	mov	x29, sp
+ 391b92c:	d1400fff 	sub	sp, sp, #0x3, lsl #12
+ 391b930:	d13ac3ff 	sub	sp, sp, #0xeb0
+ 391b934:	d53bd048 	mrs	x8, tpidr_el0
+ 391b938:	f9401508 	ldr	x8, [x8, #40]
+ 391b93c:	f81f83a8 	stur	x8, [x29, #-8]
+ 391b940:	f9002be0 	str	x0, [sp, #80]
+ 391b944:	f90027e1 	str	x1, [sp, #72]
+ 391b948:	f90023e2 	str	x2, [sp, #64]
+ 391b94c:	aa1f03e8 	mov	x8, xzr
+ 391b950:	f9004be8 	str	x8, [sp, #144]
+ 391b954:	f90047e8 	str	x8, [sp, #136]
+ 391b958:	f9402be0 	ldr	x0, [sp, #80]
+ 391b95c:	910243e1 	add	x1, sp, #0x90
+ 391b960:	910223e2 	add	x2, sp, #0x88
+ 391b964:	94000255 	bl	391c2b8 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0xd14>
+ 391b968:	370000a0 	tbnz	w0, #0, 391b97c <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x3d8>
+ 391b96c:	14000001 	b	391b970 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x3cc>
+ 391b970:	2a1f03e8 	mov	w8, wzr
+ 391b974:	39016fe8 	strb	w8, [sp, #91]
+ 391b978:	14000070 	b	391bb38 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x594>
+ 391b97c:	91400be0 	add	x0, sp, #0x2, lsl #12
+ 391b980:	91127000 	add	x0, x0, #0x49c
+ 391b984:	941004d7 	bl	3d1cce0 <mp3dec_init@plt>
+ 391b988:	aa1f03e8 	mov	x8, xzr
+ 391b98c:	f90043e8 	str	x8, [sp, #128]
+ 391b990:	f9003fe8 	str	x8, [sp, #120]
+ 391b994:	f9003be8 	str	x8, [sp, #112]
+ 391b998:	f9404be8 	ldr	x8, [sp, #144]
+ 391b99c:	f9001fe8 	str	x8, [sp, #56]
+ 391b9a0:	f94047e8 	ldr	x8, [sp, #136]
+ 391b9a4:	f9001be8 	str	x8, [sp, #48]
+ 391b9a8:	2a1f03e8 	mov	w8, wzr
+ 391b9ac:	3900bfe8 	strb	w8, [sp, #47]
+ 391b9b0:	14000001 	b	391b9b4 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x410>
+ 391b9b4:	f9401be8 	ldr	x8, [sp, #48]
+ 391b9b8:	b4000b88 	cbz	x8, 391bb28 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x584>
+ 391b9bc:	14000001 	b	391b9c0 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x41c>
+ 391b9c0:	f9401fe1 	ldr	x1, [sp, #56]
+ 391b9c4:	b94033e2 	ldr	w2, [sp, #48]
+ 391b9c8:	91400be0 	add	x0, sp, #0x2, lsl #12
+ 391b9cc:	91127000 	add	x0, x0, #0x49c
+ 391b9d0:	910273e3 	add	x3, sp, #0x9c
+ 391b9d4:	9101c3e4 	add	x4, sp, #0x70
+ 391b9d8:	941004c6 	bl	3d1ccf0 <mp3dec_decode_frame@plt>
+ 391b9dc:	b9002be0 	str	w0, [sp, #40]
+ 391b9e0:	b94073e8 	ldr	w8, [sp, #112]
+ 391b9e4:	71000108 	subs	w8, w8, #0x0
+ 391b9e8:	5400006c 	b.gt	391b9f4 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x450>
+ 391b9ec:	14000001 	b	391b9f0 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x44c>
+ 391b9f0:	1400004e 	b	391bb28 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x584>
+ 391b9f4:	b98073e9 	ldrsw	x9, [sp, #112]
+ 391b9f8:	f9401fe8 	ldr	x8, [sp, #56]
+ 391b9fc:	8b090108 	add	x8, x8, x9
+ 391ba00:	f9001fe8 	str	x8, [sp, #56]
+ 391ba04:	b98073e9 	ldrsw	x9, [sp, #112]
+ 391ba08:	f9401be8 	ldr	x8, [sp, #48]
+ 391ba0c:	eb090108 	subs	x8, x8, x9
+ 391ba10:	f9001be8 	str	x8, [sp, #48]
+ 391ba14:	b9402be8 	ldr	w8, [sp, #40]
+ 391ba18:	71000108 	subs	w8, w8, #0x0
+ 391ba1c:	5400006c 	b.gt	391ba28 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x484>
+ 391ba20:	14000001 	b	391ba24 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x480>
+ 391ba24:	17ffffe4 	b	391b9b4 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x410>
+ 391ba28:	f94023e8 	ldr	x8, [sp, #64]
+ 391ba2c:	b9400108 	ldr	w8, [x8]
+ 391ba30:	350000c8 	cbnz	w8, 391ba48 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x4a4>
+ 391ba34:	14000001 	b	391ba38 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x494>
+ 391ba38:	b9407fe8 	ldr	w8, [sp, #124]
+ 391ba3c:	f94023e9 	ldr	x9, [sp, #64]
+ 391ba40:	b9000128 	str	w8, [x9]
+ 391ba44:	14000001 	b	391ba48 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x4a4>
+ 391ba48:	b9407fe8 	ldr	w8, [sp, #124]
+ 391ba4c:	f94023e9 	ldr	x9, [sp, #64]
+ 391ba50:	b9400129 	ldr	w9, [x9]
+ 391ba54:	6b090108 	subs	w8, w8, w9
+ 391ba58:	54000060 	b.eq	391ba64 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x4c0>  // b.none
+ 391ba5c:	14000001 	b	391ba60 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x4bc>
+ 391ba60:	17ffffd5 	b	391b9b4 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x410>
+ 391ba64:	b9407be8 	ldr	w8, [sp, #120]
+ 391ba68:	71000508 	subs	w8, w8, #0x1
+ 391ba6c:	54000221 	b.ne	391bab0 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x50c>  // b.any
+ 391ba70:	14000001 	b	391ba74 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x4d0>
+ 391ba74:	f94027e0 	ldr	x0, [sp, #72]
+ 391ba78:	f9000be0 	str	x0, [sp, #16]
+ 391ba7c:	97ff4771 	bl	38ed840 <_ZNSt6__ndk16vectorIfNS_9allocatorIfEEE6insertB8ne210000IPfTnNS_9enable_ifIXaasr31__has_forward_iterator_categoryIT_EE5valuesr16is_constructibleIfNS_15iterator_traitsIS7_E9referenceEEE5valueEiE4typeELi0EEENS_11__wrap_iterIS5_EENSD_IPKfEES7_S7_@@Base+0xa0>
+ 391ba80:	f90033e0 	str	x0, [sp, #96]
+ 391ba84:	9101a3e0 	add	x0, sp, #0x68
+ 391ba88:	910183e1 	add	x1, sp, #0x60
+ 391ba8c:	941004f1 	bl	3d1ce50 <_ZNSt6__ndk111__wrap_iterIPKfEC2B8ne210000IPfTnNS_9enable_ifIXsr4_AndINS_14is_convertibleIRKT_S2_EENS_7_OrImplIXaantcvbsr7is_sameIRS1_NS_15iterator_traitsIS8_E9referenceEEE5valuenesZT1_Li0EEE7_ResultINS_7is_sameISD_SG_EENSJ_ISD_RKu20__remove_reference_tISG_EEEEEEE5valueEiE4typeELi0EEERKNS0_IS8_EE@plt>
+ 391ba90:	f9400be0 	ldr	x0, [sp, #16]
+ 391ba94:	b9802be8 	ldrsw	x8, [sp, #40]
+ 391ba98:	910273e2 	add	x2, sp, #0x9c
+ 391ba9c:	8b080843 	add	x3, x2, x8, lsl #2
+ 391baa0:	f94037e1 	ldr	x1, [sp, #104]
+ 391baa4:	941004ef 	bl	3d1ce60 <_ZNSt6__ndk16vectorIfNS_9allocatorIfEEE6insertB8ne210000IPfTnNS_9enable_ifIXaasr31__has_forward_iterator_categoryIT_EE5valuesr16is_constructibleIfNS_15iterator_traitsIS7_E9referenceEEE5valueEiE4typeELi0EEENS_11__wrap_iterIS5_EENSD_IPKfEES7_S7_@plt>
+ 391baa8:	f90013e0 	str	x0, [sp, #32]
+ 391baac:	1400001c 	b	391bb1c <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x578>
+ 391bab0:	2a1f03e8 	mov	w8, wzr
+ 391bab4:	b9001fe8 	str	w8, [sp, #28]
+ 391bab8:	14000001 	b	391babc <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x518>
+ 391babc:	b9401fe8 	ldr	w8, [sp, #28]
+ 391bac0:	b9402be9 	ldr	w9, [sp, #40]
+ 391bac4:	6b090108 	subs	w8, w8, w9
+ 391bac8:	5400028a 	b.ge	391bb18 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x574>  // b.tcont
+ 391bacc:	14000001 	b	391bad0 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x52c>
+ 391bad0:	f94027e0 	ldr	x0, [sp, #72]
+ 391bad4:	b9401fe8 	ldr	w8, [sp, #28]
+ 391bad8:	531f7909 	lsl	w9, w8, #1
+ 391badc:	910273e8 	add	x8, sp, #0x9c
+ 391bae0:	8b29c908 	add	x8, x8, w9, sxtw #2
+ 391bae4:	bd400100 	ldr	s0, [x8]
+ 391bae8:	bd400501 	ldr	s1, [x8, #4]
+ 391baec:	1e212800 	fadd	s0, s0, s1
+ 391baf0:	1e2c1001 	fmov	s1, #5.000000000000000000e-01
+ 391baf4:	1e210800 	fmul	s0, s0, s1
+ 391baf8:	bd005fe0 	str	s0, [sp, #92]
+ 391bafc:	910173e1 	add	x1, sp, #0x5c
+ 391bb00:	97ff4769 	bl	38ed8a4 <_ZNSt6__ndk111__wrap_iterIPKfEC2B8ne210000IPfTnNS_9enable_ifIXsr4_AndINS_14is_convertibleIRKT_S2_EENS_7_OrImplIXaantcvbsr7is_sameIRS1_NS_15iterator_traitsIS8_E9referenceEEE5valuenesZT1_Li0EEE7_ResultINS_7is_sameISD_SG_EENSJ_ISD_RKu20__remove_reference_tISG_EEEEEEE5valueEiE4typeELi0EEERKNS0_IS8_EE@@Base+0x24>
+ 391bb04:	14000001 	b	391bb08 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x564>
+ 391bb08:	b9401fe8 	ldr	w8, [sp, #28]
+ 391bb0c:	11000508 	add	w8, w8, #0x1
+ 391bb10:	b9001fe8 	str	w8, [sp, #28]
+ 391bb14:	17ffffea 	b	391babc <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x518>
+ 391bb18:	14000001 	b	391bb1c <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x578>
+ 391bb1c:	52800028 	mov	w8, #0x1                   	// #1
+ 391bb20:	3900bfe8 	strb	w8, [sp, #47]
+ 391bb24:	17ffffa4 	b	391b9b4 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x410>
+ 391bb28:	3940bfe8 	ldrb	w8, [sp, #47]
+ 391bb2c:	12000108 	and	w8, w8, #0x1
+ 391bb30:	39016fe8 	strb	w8, [sp, #91]
+ 391bb34:	14000001 	b	391bb38 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x594>
+ 391bb38:	39416fe8 	ldrb	w8, [sp, #91]
+ 391bb3c:	b9000fe8 	str	w8, [sp, #12]
+ 391bb40:	d53bd048 	mrs	x8, tpidr_el0
+ 391bb44:	f9401508 	ldr	x8, [x8, #40]
+ 391bb48:	f85f83a9 	ldur	x9, [x29, #-8]
+ 391bb4c:	eb090108 	subs	x8, x8, x9
+ 391bb50:	54000121 	b.ne	391bb74 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x5d0>  // b.any
+ 391bb54:	14000001 	b	391bb58 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x5b4>
+ 391bb58:	b9400fe8 	ldr	w8, [sp, #12]
+ 391bb5c:	12000100 	and	w0, w8, #0x1
+ 391bb60:	91400fff 	add	sp, sp, #0x3, lsl #12
+ 391bb64:	913ac3ff 	add	sp, sp, #0xeb0
+ 391bb68:	f9400bfc 	ldr	x28, [sp, #16]
+ 391bb6c:	a8c27bfd 	ldp	x29, x30, [sp], #32
+ 391bb70:	d65f03c0 	ret
+ 391bb74:	940fb0ef 	bl	3d07f30 <__stack_chk_fail@plt>
+ 391bb78:	d10243ff 	sub	sp, sp, #0x90
+ 391bb7c:	a9087bfd 	stp	x29, x30, [sp, #128]
+ 391bb80:	910203fd 	add	x29, sp, #0x80
+ 391bb84:	d53bd048 	mrs	x8, tpidr_el0
+ 391bb88:	f9401508 	ldr	x8, [x8, #40]
+ 391bb8c:	f81f83a8 	stur	x8, [x29, #-8]
+ 391bb90:	bd003fe0 	str	s0, [sp, #60]
+ 391bb94:	940fbaaf 	bl	3d0a650 <_ZN13AnimalCompany9NetPlayer15get_localPlayerIPS0_EET_v@plt>
+ 391bb98:	f9001be0 	str	x0, [sp, #48]
+ 391bb9c:	f9401be8 	ldr	x8, [sp, #48]
+ 391bba0:	b40002e8 	cbz	x8, 391bbfc <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x658>
+ 391bba4:	14000001 	b	391bba8 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x604>
+ 391bba8:	f9401be8 	ldr	x8, [sp, #48]
+ 391bbac:	f90023e8 	str	x8, [sp, #64]
+ 391bbb0:	f94023e8 	ldr	x8, [sp, #64]
+ 391bbb4:	f81c83a8 	stur	x8, [x29, #-56]
+ 391bbb8:	f85c83a0 	ldur	x0, [x29, #-56]
+ 391bbbc:	aa0003e8 	mov	x8, x0
+ 391bbc0:	f90007e8 	str	x8, [sp, #8]
+ 391bbc4:	940fba5b 	bl	3d0a530 <_ZN3BNM12CheckForNullIPKNS_11UnityEngine6ObjectEEEbT_@plt>
+ 391bbc8:	2a1f03e8 	mov	w8, wzr
+ 391bbcc:	b90017e8 	str	w8, [sp, #20]
+ 391bbd0:	36000100 	tbz	w0, #0, 391bbf0 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x64c>
+ 391bbd4:	14000001 	b	391bbd8 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x634>
+ 391bbd8:	f94007e8 	ldr	x8, [sp, #8]
+ 391bbdc:	f9400908 	ldr	x8, [x8, #16]
+ 391bbe0:	f1000108 	subs	x8, x8, #0x0
+ 391bbe4:	1a9f07e8 	cset	w8, ne	// ne = any
+ 391bbe8:	b90017e8 	str	w8, [sp, #20]
+ 391bbec:	14000001 	b	391bbf0 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x64c>
+ 391bbf0:	b94017e8 	ldr	w8, [sp, #20]
+ 391bbf4:	37000068 	tbnz	w8, #0, 391bc00 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x65c>
+ 391bbf8:	14000001 	b	391bbfc <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x658>
+ 391bbfc:	14000047 	b	391bd18 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x774>
+ 391bc00:	90002728 	adrp	x8, 3dff000 <_ZGVZN10GameObject7SetNameENSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEEE8set_name@@Base+0x120>
+ 391bc04:	f9414d00 	ldr	x0, [x8, #664]
+ 391bc08:	940fba4e 	bl	3d0a540 <_ZN9Component12GetTransformEv@plt>
+ 391bc0c:	f90017e0 	str	x0, [sp, #40]
+ 391bc10:	f94017e0 	ldr	x0, [sp, #40]
+ 391bc14:	940fba4f 	bl	3d0a550 <_ZN9Transform11GetPositionEv@plt>
+ 391bc18:	bd0027e2 	str	s2, [sp, #36]
+ 391bc1c:	bd0023e1 	str	s1, [sp, #32]
+ 391bc20:	bd001fe0 	str	s0, [sp, #28]
+ 391bc24:	f94017e0 	ldr	x0, [sp, #40]
+ 391bc28:	940fd75a 	bl	3d11990 <_ZN9Transform10GetForwardEv@plt>
+ 391bc2c:	bc1f03a2 	stur	s2, [x29, #-16]
+ 391bc30:	bc1ec3a1 	stur	s1, [x29, #-20]
+ 391bc34:	bc1e83a0 	stur	s0, [x29, #-24]
+ 391bc38:	2a1f03e8 	mov	w8, wzr
+ 391bc3c:	b81ec3a8 	stur	w8, [x29, #-20]
+ 391bc40:	bc5e83a0 	ldur	s0, [x29, #-24]
+ 391bc44:	bc5f03a1 	ldur	s1, [x29, #-16]
+ 391bc48:	1e210821 	fmul	s1, s1, s1
+ 391bc4c:	1f000400 	fmadd	s0, s0, s0, s1
+ 391bc50:	97f7a709 	bl	3705874 <_ZN12VoiceChanger6detail6designERNS_5StateEfi@@Base+0x2d0>
+ 391bc54:	bd001be0 	str	s0, [sp, #24]
+ 391bc58:	bd401be0 	ldr	s0, [sp, #24]
+ 391bc5c:	529ae148 	mov	w8, #0xd70a                	// #55050
+ 391bc60:	72a78468 	movk	w8, #0x3c23, lsl #16
+ 391bc64:	1e270101 	fmov	s1, w8
+ 391bc68:	1e212000 	fcmp	s0, s1
+ 391bc6c:	5400016d 	b.le	391bc98 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x6f4>
+ 391bc70:	14000001 	b	391bc74 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x6d0>
+ 391bc74:	bd401be1 	ldr	s1, [sp, #24]
+ 391bc78:	bc5e83a0 	ldur	s0, [x29, #-24]
+ 391bc7c:	1e211800 	fdiv	s0, s0, s1
+ 391bc80:	bc1e83a0 	stur	s0, [x29, #-24]
+ 391bc84:	bd401be1 	ldr	s1, [sp, #24]
+ 391bc88:	bc5f03a0 	ldur	s0, [x29, #-16]
+ 391bc8c:	1e211800 	fdiv	s0, s0, s1
+ 391bc90:	bc1f03a0 	stur	s0, [x29, #-16]
+ 391bc94:	1400000b 	b	391bcc0 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x71c>
+ 391bc98:	d10093a0 	sub	x0, x29, #0x24
+ 391bc9c:	2f00e401 	movi	d1, #0x0
+ 391bca0:	1e2e1002 	fmov	s2, #1.000000000000000000e+00
+ 391bca4:	1e204020 	fmov	s0, s1
+ 391bca8:	940fb9ee 	bl	3d0a460 <_ZN3BNM10Structures5Unity7Vector3C2Efff@plt>
+ 391bcac:	f85dc3a8 	ldur	x8, [x29, #-36]
+ 391bcb0:	b85e43a9 	ldur	w9, [x29, #-28]
+ 391bcb4:	b81f03a9 	stur	w9, [x29, #-16]
+ 391bcb8:	f81e83a8 	stur	x8, [x29, #-24]
+ 391bcbc:	14000001 	b	391bcc0 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x71c>
+ 391bcc0:	f9401be8 	ldr	x8, [sp, #48]
+ 391bcc4:	f90003e8 	str	x8, [sp]
+ 391bcc8:	bd401fe1 	ldr	s1, [sp, #28]
+ 391bccc:	bc5e83a0 	ldur	s0, [x29, #-24]
+ 391bcd0:	bd403fe3 	ldr	s3, [sp, #60]
+ 391bcd4:	1f038400 	fmsub	s0, s0, s3, s1
+ 391bcd8:	bd4023e1 	ldr	s1, [sp, #32]
+ 391bcdc:	529999a8 	mov	w8, #0xcccd                	// #52429
+ 391bce0:	72a7b988 	movk	w8, #0x3dcc, lsl #16
+ 391bce4:	1e270102 	fmov	s2, w8
+ 391bce8:	1e222821 	fadd	s1, s1, s2
+ 391bcec:	bd4027e4 	ldr	s4, [sp, #36]
+ 391bcf0:	bc5f03a2 	ldur	s2, [x29, #-16]
+ 391bcf4:	1f039042 	fmsub	s2, s2, s3, s4
+ 391bcf8:	d100c3a0 	sub	x0, x29, #0x30
+ 391bcfc:	940fb9d9 	bl	3d0a460 <_ZN3BNM10Structures5Unity7Vector3C2Efff@plt>
+ 391bd00:	f94003e0 	ldr	x0, [sp]
+ 391bd04:	bc5d83a2 	ldur	s2, [x29, #-40]
+ 391bd08:	bc5d43a1 	ldur	s1, [x29, #-44]
+ 391bd0c:	bc5d03a0 	ldur	s0, [x29, #-48]
+ 391bd10:	940fdc28 	bl	3d12db0 <_ZN13AnimalCompany9NetPlayer12RPC_TeleportIvEET_N3BNM10Structures5Unity7Vector3E@plt>
+ 391bd14:	14000001 	b	391bd18 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x774>
+ 391bd18:	d53bd048 	mrs	x8, tpidr_el0
+ 391bd1c:	f9401508 	ldr	x8, [x8, #40]
+ 391bd20:	f85f83a9 	ldur	x9, [x29, #-8]
+ 391bd24:	eb090108 	subs	x8, x8, x9
+ 391bd28:	540000a1 	b.ne	391bd3c <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x798>  // b.any
+ 391bd2c:	14000001 	b	391bd30 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x78c>
+ 391bd30:	a9487bfd 	ldp	x29, x30, [sp, #128]
+ 391bd34:	910243ff 	add	sp, sp, #0x90
+ 391bd38:	d65f03c0 	ret
+ 391bd3c:	940fb07d 	bl	3d07f30 <__stack_chk_fail@plt>
+0x3900cb: "ByNameModding"
+0x3c2225: "phrase_here_is_your"
+0x3a2f2a: "ghost_"
+0x3b5c4b: "/voicebot"
+phrase_unknown -> 0x3d4af6, 0x2fae682
+phrase_here_is_your -> 0x3c2225, 0x2fae666
