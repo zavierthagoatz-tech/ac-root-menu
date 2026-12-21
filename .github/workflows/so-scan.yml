@@ -1,0 +1,56 @@
+name: so scan
+on:
+  push:
+    paths-ignore:
+      - so-*.txt
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: install aarch64 binutils
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq binutils-aarch64-linux-gnu
+      - name: scan
+        run: |
+          {
+            echo "== callers"
+            aarch64-linux-gnu-nm -D --defined-only libbunimod.so | grep -iE 'Transform1[012]Set|Transform.*Scale|set_position|localScale|pthread_create|std6__ndk16threadC2|usleep|nanosleep' | head -40
+          } > so-scan1.txt 2>&1
+          node <<'EOF' >> so-scan1.txt 2>&1
+          const fs = require("fs");
+          const cp = require("child_process");
+          const buf = fs.readFileSync("libbunimod.so");
+          const sx = (v, bits) => { const m = 1 << (bits - 1); return (v & m) ? v - (m << 1) : v; };
+          const textStart = 0x36c2a10, textEnd = 0x3d07dd0;
+          const callers = (target) => {
+            const r = [];
+            for (let pc = textStart; pc < textEnd; pc += 4) {
+              const w = buf.readUInt32LE(pc);
+              if (((w & 0xfc000000) >>> 0) !== 0x94000000) continue;
+              const imm = sx(w & 0x3ffffff, 26);
+              if (((pc + imm * 4) >>> 0) === target) r.push(pc);
+            }
+            return r;
+          };
+          for (const t of [0x38be9fc, 0x38be984, 0x3956b14, 0x38bd568, 0x38be9fc]) console.log("BL 0x" + t.toString(16) + " <- " + callers(t).map(x => "0x" + x.toString(16)).join(", "));
+          // find PLT symbols for functions we might call
+          const plt = cp.execSync("aarch64-linux-gnu-objdump -d -j .plt libbunimod.so 2>/dev/null | grep '<.*>:'", { maxBuffer: 1e8 }).toString();
+          const lines = plt.split("\n").filter(l => /Transform|pthread|sleep|time|Quaternion|GameObject|SetActive|Destroy/i.test(l));
+          console.log("== plt matches\n" + lines.slice(0, 80).join("\n"));
+          // check the parse call site context
+          const d = cp.execSync("aarch64-linux-gnu-objdump -d --start-address=0x395ac78 --stop-address=0x395ae20 libbunimod.so 2>&1").toString();
+          console.log(d.slice(0, 4000));
+          EOF
+          wc -c so-scan1.txt
+      - name: commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add so-scan1.txt
+          git commit -m "scan output" || true
+          git push || true
