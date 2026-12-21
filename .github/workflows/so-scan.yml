@@ -10,6 +10,7 @@ on:
       - so-inspect3.txt
       - so-inspect4.txt
       - so-inspect5.txt
+      - so-inspect6.txt
   workflow_dispatch:
 permissions:
   contents: write
@@ -21,7 +22,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: gofile inspect 5
+      - name: gofile inspect 6
         run: |
           node <<'EOF'
           const fs = require("fs");
@@ -41,19 +42,27 @@ jobs:
               let link = "";
               for (const k of Object.keys((j.data && j.data.children) || {})) { const c = j.data.children[k]; if (c && c.name === "libbunimod.so") link = c.link; }
               const buf = Buffer.from(await (await fetch(link, { headers: hdr })).arrayBuffer());
-              const dump = (a, b) => {
-                let line = "";
-                for (let k = a; k < b && k < buf.length; k++) { const v = buf[k]; line += v === 0 ? "." : (v >= 32 && v < 127 ? String.fromCharCode(v) : "[" + v.toString(16).padStart(2, "0") + "]"); }
-                out.push("D " + a + ".." + b + " :: " + line);
-              };
-              for (const p of [[3641400, 3641450], [3642020, 3642060], [3642385, 3642420], [3642510, 3642550], [3642780, 3642820], [4105520, 4105620], [4106090, 4106130], [4109895, 4109930], [4110070, 4110110], [4110280, 4110330], [4119075, 4119115], [4119285, 4119335], [4125005, 4125045], [4125215, 4125265], [4420815, 4420895], [4425250, 4425280], [4426090, 4426125]]) dump(p[0], p[1]);
-              for (const p of [[4432390, 4432445], [4433340, 4433400], [4433420, 4433470], [4433450, 4433500], [4561765, 4561800], [4609555, 4609590], [4624345, 4624405], [4624345 + 8900, 4624345 + 8975], [5230555, 5230615], [5230805, 5230850], [5233660, 5233730], [5252480, 5252530], [5252508, 5252660], [5252670, 5252720], [5252830, 5252890]]) dump(p[0], p[1]);
+              const phoff = Number(buf.readBigUInt64LE(0x20)), phentsize = buf.readUInt16LE(0x36), phnum = buf.readUInt16LE(0x38);
+              for (let i = 0; i < phnum; i++) {
+                const o = phoff + i * phentsize;
+                out.push("PH " + i + " type=" + buf.readUInt32LE(o) + " flags=" + buf.readUInt32LE(o + 4).toString(16) + " off=" + Number(buf.readBigUInt64LE(o + 8)) + " va=" + Number(buf.readBigUInt64LE(o + 16)) + " paddr=" + Number(buf.readBigUInt64LE(o + 24)) + " filesz=" + Number(buf.readBigUInt64LE(o + 32)) + " memsz=" + Number(buf.readBigUInt64LE(o + 40)) + " align=" + Number(buf.readBigUInt64LE(o + 48)));
+              }
+              const shoff = Number(buf.readBigUInt64LE(0x28)), shentsize = buf.readUInt16LE(0x3A), shnum = buf.readUInt16LE(0x3C), shstrndx = buf.readUInt16LE(0x3E);
+              const strOff = Number(buf.readBigUInt64LE(shoff + shstrndx * shentsize + 0x18));
+              for (let s = 0; s < shnum; s++) {
+                const e = shoff + s * shentsize;
+                const no = buf.readUInt32LE(e);
+                let n = no + strOff, end = n; while (end < buf.length && buf[end] !== 0) end++;
+                const nm = buf.toString("latin1", n, end);
+                out.push("S" + s + " " + nm + " type=" + buf.readUInt32LE(e + 4) + " flags=" + Number(buf.readBigUInt64LE(e + 8)).toString(16) + " addr=" + Number(buf.readBigUInt64LE(e + 0x10)) + " off=" + Number(buf.readBigUInt64LE(e + 0x18)) + " size=" + Number(buf.readBigUInt64LE(e + 0x20)));
+              }
+              out.push("FILESIZE " + buf.length + " SHOFF " + shoff + " SHEND " + (shoff + shnum * shentsize));
             } catch (e) { out.push("ERR " + (e && e.stack ? e.stack : e)); }
-            fs.writeFileSync("so-inspect5.txt", out.join("\n") + "\n");
+            fs.writeFileSync("so-inspect6.txt", out.join("\n") + "\n");
           })();
           EOF
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add so-inspect5.txt
-          git commit -m "so inspect 5 output" || true
+          git add so-inspect6.txt
+          git commit -m "so inspect 6 output" || true
           git push || true
