@@ -1,0 +1,45 @@
+name: so scan
+on:
+  push:
+    paths-ignore:
+      - so-*.txt
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: install aarch64 binutils
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq binutils-aarch64-linux-gnu
+      - name: scan
+        run: |
+          {
+            echo "== speak 391bd40"
+            aarch64-linux-gnu-objdump -d --start-address=0x391bd40 --stop-address=0x391c2c0 libbunimod.so
+            echo "== decode 391b920"
+            aarch64-linux-gnu-objdump -d --start-address=0x391b920 --stop-address=0x391bd40 libbunimod.so
+          } > so-scan1.txt 2>&1
+          node <<'EOF' >> so-scan1.txt 2>&1
+          const fs = require("fs");
+          const buf = fs.readFileSync("libbunimod.so");
+          const st = (va) => { let s = ""; for (let i = va; i < va + 90 && buf[i]; i++) { const c = buf[i]; s += (c >= 32 && c < 127) ? String.fromCharCode(c) : "."; } return s; };
+          for (const va of [0x3900cb, 0x3c2225, 0x3a2f2a, 0x3b5c4b]) console.log("0x" + va.toString(16) + ": " + JSON.stringify(st(va)));
+          const str = buf.toString("latin1");
+          for (const kw of ["phrase_unknown", "phrase_here_is_your"]) {
+            const hits = []; let i = -1;
+            while ((i = str.indexOf(kw, i + 1)) >= 0 && hits.length < 10) hits.push("0x" + i.toString(16));
+            console.log(kw + " -> " + hits.join(", "));
+          }
+          EOF
+          wc -c so-scan1.txt
+      - name: commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add so-scan1.txt
+          git commit -m "scan output" || true
+          git push || true
