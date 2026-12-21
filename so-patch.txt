@@ -1,0 +1,76 @@
+intro: ""
+shut: ""
+site c38: 14000001 site c3c: 14000001
+stub area zero: true
+on stub words: d10103ff a9027bfd 910003fd 90000001 91020021 910003e0 97e2fbee 910003e0 97fc5120 910003e0 97fbf36a a9427bfd 910103ff 17ed2e83
+off stub words: d10103ff a9027bfd 910003fd 90000001 91040021 910003e0 97e2fbae 910003e0 97fc50e0 910003e0 97fbf32a a9427bfd 910103ff 17ed2e43
+site c38 -> 1412d172 site c3c -> 1412d1b1
+written
+== patched stubs
+
+/tmp/stub.bin:     file format binary
+
+
+Disassembly of section .data:
+
+0000000003e0b200 <.data>:
+ 3e0b200:	d10103ff 	sub	sp, sp, #0x40
+ 3e0b204:	a9027bfd 	stp	x29, x30, [sp, #32]
+ 3e0b208:	910003fd 	mov	x29, sp
+ 3e0b20c:	90000001 	adrp	x1, 0x3e0b000
+ 3e0b210:	91020021 	add	x1, x1, #0x80
+ 3e0b214:	910003e0 	mov	x0, sp
+ 3e0b218:	97e2fbee 	bl	0x36ca1d0
+ 3e0b21c:	910003e0 	mov	x0, sp
+ 3e0b220:	97fc5120 	bl	0x3d1f6a0
+ 3e0b224:	910003e0 	mov	x0, sp
+ 3e0b228:	97fbf36a 	bl	0x3d07fd0
+ 3e0b22c:	a9427bfd 	ldp	x29, x30, [sp, #32]
+ 3e0b230:	910103ff 	add	sp, sp, #0x40
+ 3e0b234:	17ed2e83 	b	0x3956c40
+	...
+ 3e0b300:	d10103ff 	sub	sp, sp, #0x40
+ 3e0b304:	a9027bfd 	stp	x29, x30, [sp, #32]
+ 3e0b308:	910003fd 	mov	x29, sp
+ 3e0b30c:	90000001 	adrp	x1, 0x3e0b000
+ 3e0b310:	91040021 	add	x1, x1, #0x100
+ 3e0b314:	910003e0 	mov	x0, sp
+ 3e0b318:	97e2fbae 	bl	0x36ca1d0
+ 3e0b31c:	910003e0 	mov	x0, sp
+ 3e0b320:	97fc50e0 	bl	0x3d1f6a0
+ 3e0b324:	910003e0 	mov	x0, sp
+ 3e0b328:	97fbf32a 	bl	0x3d07fd0
+ 3e0b32c:	a9427bfd 	ldp	x29, x30, [sp, #32]
+ 3e0b330:	910103ff 	add	sp, sp, #0x40
+ 3e0b334:	17ed2e43 	b	0x3956c40
+	...
+== patched menu area
+aarch64-linux-gnu-objdump: warning: libbunimod.so has a program header with invalid alignment
+
+libbunimod.so:     file format elf64-littleaarch64
+
+
+Disassembly of section .text:
+
+0000000003956c00 <_ZN12VoiceChanger12ActiveSystemEv@@Base+0xec>:
+ 3956c00:	36000200 	tbz	w0, #0, 3956c40 <_ZN12VoiceChanger12ActiveSystemEv@@Base+0x12c>
+ 3956c04:	14000001 	b	3956c08 <_ZN12VoiceChanger12ActiveSystemEv@@Base+0xf4>
+ 3956c08:	385f73a8 	ldurb	w8, [x29, #-9]
+ 3956c0c:	12000108 	and	w8, w8, #0x1
+ 3956c10:	d00023a9 	adrp	x9, 3dcc000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE@@Base+0x3028>
+ 3956c14:	f9436d29 	ldr	x9, [x9, #1752]
+ 3956c18:	39000128 	strb	w8, [x9]
+ 3956c1c:	385f73a8 	ldurb	w8, [x29, #-9]
+ 3956c20:	360000e8 	tbz	w8, #0, 3956c3c <_ZN12VoiceChanger12ActiveSystemEv@@Base+0x128>
+ 3956c24:	14000001 	b	3956c28 <_ZN12VoiceChanger12ActiveSystemEv@@Base+0x114>
+ 3956c28:	d00023a0 	adrp	x0, 3dcc000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE@@Base+0x3028>
+ 3956c2c:	f940e400 	ldr	x0, [x0, #456]
+ 3956c30:	940f2284 	bl	3d1f640 <_ZN8VoiceBot8SetItemsERKNSt6__ndk16vectorINS0_12basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEENS5_IS7_EEEE@plt>
+ 3956c34:	940f2287 	bl	3d1f650 <_ZN8VoiceBot5StartEv@plt>
+ 3956c38:	1412d172 	b	3e0b200 <__cxa_new_handler@@Base+0xd48>
+ 3956c3c:	1412d1b1 	b	3e0b300 <__cxa_new_handler@@Base+0xe48>
+ 3956c40:	d0fe5160 	adrp	x0, 384000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x59fa2>
+ 3956c44:	91041400 	add	x0, x0, #0x105
+ 3956c48:	b00023c1 	adrp	x1, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+ 3956c4c:	f9462c21 	ldr	x1, [x1, #3160]
+88258b3fb8da2bb63b5f1cf69663d93560bc1ceecb1c91b9f518e077c16cf7ff  libbunimod.so
