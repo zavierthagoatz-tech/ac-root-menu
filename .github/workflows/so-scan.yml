@@ -1,0 +1,53 @@
+name: so scan
+on:
+  push:
+    paths-ignore:
+      - so-*.txt
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq binutils-aarch64-linux-gnu
+      - name: scan ui site
+        run: |
+          aarch64-linux-gnu-nm -n libbunimod.so 2>/dev/null > /tmp/nm.txt
+          node -e '
+            const fs = require("fs");
+            const L = fs.readFileSync("/tmp/nm.txt", "utf8").split("\n");
+            const syms = [];
+            for (const l of L) {
+              const m = l.match(/^([0-9a-f]+)\s+([TtWw])\s+(\S+)$/);
+              if (m) syms.push({ a: parseInt(m[1], 16), n: m[3] });
+            }
+            for (const t of [0x38d1b74, 0x3946bb4, 0x38be9fc]) {
+              let best = null;
+              for (const s of syms) if (s.a <= t && (!best || s.a > best.a)) best = s;
+              console.log("nearest to 0x" + t.toString(16), best ? ("0x" + best.a.toString(16) + " +0x" + (t - best.a).toString(16) + " " + best.n) : "none");
+            }
+            console.log("soundboard symbols:");
+            for (const s of syms) if (/Soundboard|VRImGui/.test(s.n) && s.a > 0x3800000 && s.a < 0x3960000) console.log("0x" + s.a.toString(16), s.n);
+          ' > so-scan.txt 2>&1
+          {
+            echo "== around ui site"
+            aarch64-linux-gnu-objdump -d --start-address=0x38d1b40 --stop-address=0x38d1bd0 libbunimod.so 2>&1
+            echo "== voice_section start"
+            aarch64-linux-gnu-objdump -d --start-address=0x3946bb4 --stop-address=0x3946c40 libbunimod.so 2>&1
+            echo "== around tick"
+            aarch64-linux-gnu-objdump -d --start-address=0x38be9fc --stop-address=0x38bea10 libbunimod.so 2>&1
+          } >> so-scan.txt 2>&1
+          head -c 2500 so-scan.txt
+          wc -c so-scan.txt
+      - name: commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add so-scan.txt
+          git commit -m "Scan the UI hook site and voice section function" || true
+          git push || true
