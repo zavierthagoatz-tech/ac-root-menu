@@ -32,21 +32,29 @@ jobs:
             for (const s of syms) if (s.a <= addr && (!best || s.a > best.a)) best = s;
             out.push("NEAR 0x"+addr.toString(16)+": " + (best ? best.n + " +0x"+(addr-best.a).toString(16) + " sz=0x"+best.sz.toString(16) : "none"));
           }
-          for (const a of [0x391c04c, 0x3956b60, 0x3956ba4, 0x3942aac, 0x393e2f0, 0x3d1ce90]) near(a);
-          out.push("== keyword symbols");
-          const kw = /VoiceChanger|VoiceBot|Reply|Chat|Message|Speak|Speech|Talk|Clip|Announce/i;
-          for (const s of syms) if (kw.test(s.n) && !/ImGui/.test(s.n) && s.t !== "U") out.push("0x"+s.a.toString(16)+" sz=0x"+s.sz.toString(16)+" "+s.t+" "+s.n);
+          for (const a of [0x38bd6f8, 0x38eda44, 0x36e8a3c]) near(a);
+          out.push("== Soundboard / VoiceChanger / Chat / player-rig symbols");
+          const kw = /Soundboard|VoiceChanger|Chat|Speech|Speak|RigMods|Clone|Cosmetic|NameTag|Nametag|Body|Instantiate|NetworkPlayer|PlayerView|GameObject|SetName|Rig\b/i;
+          for (const s of syms) if (kw.test(s.n) && !/ImGui|std::|St6__ndk1/.test(s.n) && s.t !== "U") out.push("0x"+s.a.toString(16)+" sz=0x"+s.sz.toString(16)+" "+s.t+" "+s.n);
+          out.push("== interesting strings");
           const buf = fs.readFileSync("libbunimod.so");
-          function st(va){ let off = va; if (va>=65056768) off = va-65056768+64946176; else if (va>=64943888) off = va-0x8000; else if (va>=64226864) off = va-0x4000; let s=""; for(let i=off;i<off+300&&i<buf.length;i++){const c=buf[i]; if(!c)break; s+= c>=32&&c<127?String.fromCharCode(c):".";} return s;}
-          out.push("== strings");
-          for (const va of [0x3a2de3,0x39062f,0x3a627e,0x396809,0x39cfdb,0x3af31d,0x3a6de3]) out.push("STR 0x"+va.toString(16)+": "+JSON.stringify(st(va)));
+          const rx = /[\x20-\x7e]{4,}/g;
+          const str = buf.toString("latin1");
+          let total = 0;
+          const hits = [];
+          let m;
+          while ((m = rx.exec(str)) && total < 400000) {
+            total++;
+            const s = m[0];
+            if (/blue star|olliebox|reply|spoken|hear sound|soundboard|tts|speak|shut ?down|who are you|introduce/i.test(s) && s.length < 160) hits.push("0x"+m.index.toString(16)+": "+JSON.stringify(s));
+          }
+          out.push("hits=" + hits.length);
+          for (const h of hits.slice(0, 300)) out.push(h);
           console.log(out.join("\n"));
           EOF
           {
-            echo "== VoiceBot::SetItems Start Status LastHeard"
-            aarch64-linux-gnu-objdump -d --start-address=0x3957788 --stop-address=0x3957af0 libbunimod.so
-            echo "== reply area"
-            aarch64-linux-gnu-objdump -d --start-address=0x391be00 --stop-address=0x391c120 libbunimod.so
+            echo "== reply function full"
+            aarch64-linux-gnu-objdump -d --start-address=0x391b480 --stop-address=0x391c120 libbunimod.so
           } >> so-syms.txt 2>&1
           wc -c so-syms.txt
       - name: commit
