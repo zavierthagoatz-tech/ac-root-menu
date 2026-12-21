@@ -17,39 +17,16 @@ jobs:
           sudo apt-get install -y -qq binutils-aarch64-linux-gnu
       - name: scan
         run: |
-          node <<'EOF' > so-scan1.txt 2>&1
-          const fs = require("fs");
-          const cp = require("child_process");
-          const buf = fs.readFileSync("libbunimod.so");
-          const sx = (v, bits) => { const m = 1 << (bits - 1); return (v & m) ? v - (m << 1) : v; };
-          const textStart = 0x36c2a10, textEnd = 0x3d07dd0;
-          const targets = { sounds: 0x3a2e87, voicebot: 0x3b5c4b, model: 0x3b8e43 };
-          const found = {}; for (const k in targets) found[k] = [];
-          for (let pc = textStart; pc < textEnd; pc += 4) {
-            const w = buf.readUInt32LE(pc);
-            if (((w & 0x9f000000) >>> 0) !== 0x90000000) continue;
-            const immlo = (w >>> 29) & 3, immhi = (w >>> 5) & 0x7ffff;
-            const imm = sx((immhi << 2) | immlo, 21);
-            const page = (((pc & ~0xfff) + imm * 4096) >>> 0);
-            for (const k in targets) {
-              const t = targets[k];
-              if ((t & ~0xfff) !== page) continue;
-              const off = t & 0xfff;
-              for (let j = 1; j <= 4 && pc + j * 4 < textEnd; j++) {
-                const w2 = buf.readUInt32LE(pc + j * 4);
-                if (((w2 & 0x9f000000) >>> 0) === 0x90000000) break;
-                if (((w2 & 0xff800000) >>> 0) === 0x91000000 && ((w2 >>> 10) & 0xfff) === off) { found[k].push(pc); break; }
-              }
-            }
-          }
-          for (const k in found) console.log("REFS " + k + ": " + found[k].map(x => "0x" + x.toString(16)).join(", "));
-          console.log("PKZIP count:", (buf.toString("latin1").match(/PK\x03\x04/g) || []).length);
-          console.log("ID3 count:", (buf.toString("latin1").match(/ID3/g) || []).length);
-          function dump(a, b) { return cp.execSync("aarch64-linux-gnu-objdump -d --start-address=" + a + " --stop-address=" + b + " libbunimod.so 2>&1").toString(); }
-          console.log("== baseDir\n" + dump(0x3958bbc, 0x3958f00));
-          for (const k in found) for (const pc of found[k].slice(0, 2)) console.log("== around " + k + "\n" + dump(pc - 0x140, pc + 0x120));
-          console.log("done");
-          EOF
+          {
+            echo "== lookup helper 391c2b8"
+            aarch64-linux-gnu-objdump -d --start-address=0x391c2b8 --stop-address=0x391c5c8 libbunimod.so
+            echo "== string helpers 36c3090"
+            aarch64-linux-gnu-objdump -d --start-address=0x36c3090 --stop-address=0x36c3130 libbunimod.so
+            echo "== other sounds refs"
+            aarch64-linux-gnu-objdump -d --start-address=0x38f63e0 --stop-address=0x38f6900 libbunimod.so
+            echo "== rela.dyn around phrase_here_is_your"
+            aarch64-linux-gnu-readelf -r libbunimod.so 2>/dev/null | grep -nE '2fae66|2fae68|3d4af6|3c2225' | head -40
+          } > so-scan1.txt 2>&1
           wc -c so-scan1.txt
       - name: commit
         run: |
