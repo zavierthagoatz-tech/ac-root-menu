@@ -1,0 +1,42 @@
+name: so check
+on:
+  push:
+    paths-ignore:
+      - so-*.txt
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: check the current file
+        run: |
+          node <<'EOF' > so-check.txt 2>&1
+          const fs = require("fs");
+          const crypto = require("crypto");
+          const b = fs.readFileSync("libbunimod.so");
+          console.log("size", b.length);
+          console.log("sha256", crypto.createHash("sha256").update(b).digest("hex"));
+          console.log("magic", b.slice(0, 4).toString("hex"));
+          console.log("phdr9 type", b.readUInt32LE(0x238), "flags", b.readUInt32LE(0x23c), "off", b.readBigUInt64LE(0x240).toString(16), "va", b.readBigUInt64LE(0x248).toString(16), "filesz", b.readBigUInt64LE(0x258).toString(16), "memsz", b.readBigUInt64LE(0x260).toString(16));
+          const sites = { parse1: 0x395ad48, parse2: 0x395b25c, ui: 0x38d1b74, tick: 0x38be9fc, handle: 0x395ac78, proc: 0x36e77cc };
+          for (const k of Object.keys(sites)) {
+            const w = b.readUInt32LE(sites[k]);
+            const imm = w & 0x03ffffff;
+            const off = (imm & 0x02000000) ? (imm | 0xfc000000) : imm;
+            const target = (sites[k] + (off << 2)) >>> 0;
+            console.log(k, "0x" + sites[k].toString(16), "word", w.toString(16), "-> 0x" + target.toString(16));
+          }
+          const names = [[0x3ce229, 16], [0x3ac0db, 16], [0x39f947, 12], [0x392d86, 16], [0x3c4b82, 12], [0x399865, 20], [0x3d4547, 40]];
+          for (const [o, n] of names) console.log("str 0x" + o.toString(16), JSON.stringify(b.toString("latin1", o, o + n).split("\u0000")[0]));
+          EOF
+          cat so-check.txt
+      - name: commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add so-check.txt
+          git commit -m "Check the current libbunimod.so on main" || true
+          git push || true
