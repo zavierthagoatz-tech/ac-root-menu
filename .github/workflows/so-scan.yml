@@ -11,22 +11,37 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: install aarch64 binutils
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq binutils-aarch64-linux-gnu
       - name: scan
         run: |
-          {
-            echo "== lookup helper 391c2b8"
-            aarch64-linux-gnu-objdump -d --start-address=0x391c2b8 --stop-address=0x391c5c8 libbunimod.so
-            echo "== string helpers 36c3090"
-            aarch64-linux-gnu-objdump -d --start-address=0x36c3090 --stop-address=0x36c3130 libbunimod.so
-            echo "== other sounds refs"
-            aarch64-linux-gnu-objdump -d --start-address=0x38f63e0 --stop-address=0x38f6900 libbunimod.so
-            echo "== rela.dyn around phrase_here_is_your"
-            aarch64-linux-gnu-readelf -r libbunimod.so 2>/dev/null | grep -nE '2fae66|2fae68|3d4af6|3c2225' | head -40
-          } > so-scan1.txt 2>&1
+          node <<'EOF' > so-scan1.txt 2>&1
+          const fs = require("fs");
+          const buf = fs.readFileSync("libbunimod.so");
+          const base = 0x2fa99d0, limit = 0x34825ed;
+          console.log("magic", buf.slice(base, base + 4).toString("latin1"), "hdr2", buf.readUInt32LE(base + 4));
+          let pos = 8; const entries = [];
+          while (base + pos < limit) {
+            const len = buf[base + pos]; pos += 1;
+            if (base + pos + len + 8 > limit) break;
+            const key = buf.slice(base + pos, base + pos + len).toString("latin1");
+            pos += len;
+            const off = buf.readUInt32LE(base + pos);
+            const size = buf.readUInt32LE(base + pos + 4);
+            pos += 8;
+            entries.push({ key, off, size });
+          }
+          console.log("entries", entries.length, "end pos", pos, "archive size", limit - base);
+          const keys = entries.map(e => e.key);
+          console.log("first 80:", keys.slice(0, 80).join(" | "));
+          console.log("--- phrase-like keys:");
+          console.log(keys.filter(k => /phrase|ollie|hello|greet|name|who|what|can|introduc/i.test(k)).join(" | "));
+          console.log("--- short keys count:", keys.filter(k => k.length <= 3).length);
+          console.log("short sample:", keys.filter(k => k.length <= 3).slice(0, 120).join(" | "));
+          console.log("--- last 40:", keys.slice(-40).join(" | "));
+          const sz = entries.map(e => e.size).sort((a, b) => a - b);
+          console.log("sizes min/med/max", sz[0], sz[Math.floor(sz.length / 2)], sz[sz.length - 1]);
+          console.log("sum sizes", entries.reduce((a, e) => a + e.size, 0));
+          console.log("sample entry:", JSON.stringify(entries[Math.floor(entries.length / 2)]));
+          EOF
           wc -c so-scan1.txt
       - name: commit
         run: |
