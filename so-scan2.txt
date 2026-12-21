@@ -1,424 +1,143 @@
-== caller 38ca5xx
-
-libbunimod.so:     file format elf64-littleaarch64
-
-
-Disassembly of section .text:
-
-00000000038ca4c0 <_ZN6ImVec2C2Ev@@Base+0x2f70>:
- 38ca4c0:	b90173e8 	str	w8, [sp, #368]
- 38ca4c4:	b94173e8 	ldr	w8, [sp, #368]
- 38ca4c8:	b0002929 	adrp	x9, 3def000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE@@Base+0x26028>
- 38ca4cc:	b94e9529 	ldr	w9, [x9, #3732]
- 38ca4d0:	6b090108 	subs	w8, w8, w9
- 38ca4d4:	540001c1 	b.ne	38ca50c <_ZN6ImVec2C2Ev@@Base+0x2fbc>  // b.any
- 38ca4d8:	14000001 	b	38ca4dc <_ZN6ImVec2C2Ev@@Base+0x2f8c>
- 38ca4dc:	b94173e8 	ldr	w8, [sp, #368]
- 38ca4e0:	11000508 	add	w8, w8, #0x1
- 38ca4e4:	528ccce9 	mov	w9, #0x6667                	// #26215
- 38ca4e8:	72acccc9 	movk	w9, #0x6666, lsl #16
- 38ca4ec:	9b297d09 	smull	x9, w8, w9
- 38ca4f0:	9362fd29 	asr	x9, x9, #34
- 38ca4f4:	0b497d29 	add	w9, w9, w9, lsr #31
- 38ca4f8:	5280014a 	mov	w10, #0xa                   	// #10
- 38ca4fc:	1b0a7d29 	mul	w9, w9, w10
- 38ca500:	6b090108 	subs	w8, w8, w9
- 38ca504:	b90173e8 	str	w8, [sp, #368]
- 38ca508:	14000001 	b	38ca50c <_ZN6ImVec2C2Ev@@Base+0x2fbc>
- 38ca50c:	b94173e8 	ldr	w8, [sp, #368]
- 38ca510:	b0002929 	adrp	x9, 3def000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE@@Base+0x26028>
- 38ca514:	b90e9528 	str	w8, [x9, #3732]
- 38ca518:	b94173e8 	ldr	w8, [sp, #368]
- 38ca51c:	11000500 	add	w0, w8, #0x1
- 38ca520:	d10243a8 	sub	x8, x29, #0x90
- 38ca524:	9410f867 	bl	3d086c0 <_ZNSt6__ndk19to_stringEi@plt>
- 38ca528:	14000001 	b	38ca52c <_ZN6ImVec2C2Ev@@Base+0x2fdc>
- 38ca52c:	90fe56c0 	adrp	x0, 3a2000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x3bfa2>
- 38ca530:	913ca800 	add	x0, x0, #0xf2a
- 38ca534:	d101e3a8 	sub	x8, x29, #0x78
- 38ca538:	d10243a1 	sub	x1, x29, #0x90
- 38ca53c:	97f85640 	bl	36dfe3c <_ZNSt6__ndk18functionIFvvEEC2IN7Buttons7buttonsMUlvE15_EvEET_@@Base+0x58>
- 38ca540:	14000001 	b	38ca544 <_ZN6ImVec2C2Ev@@Base+0x2ff4>
- 38ca544:	d10243a0 	sub	x0, x29, #0x90
- 38ca548:	9410f6a2 	bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
- 38ca54c:	d102a3a0 	sub	x0, x29, #0xa8
- 38ca550:	f9006fe0 	str	x0, [sp, #216]
- 38ca554:	94008c39 	bl	38ed638 <_ZN3BNM6MethodIP9AudioClipEC2ERKNS_10MethodBaseE@@Base+0x2c>
- 38ca558:	f9406fe1 	ldr	x1, [sp, #216]
- 38ca55c:	2a1f03e8 	mov	w8, wzr
- 38ca560:	b81543a8 	stur	w8, [x29, #-172]
- 38ca564:	529999a8 	mov	w8, #0xcccd                	// #52429
- 38ca568:	72a7e988 	movk	w8, #0x3f4c, lsl #16
- 38ca56c:	b9016fe8 	str	w8, [sp, #364]
- 38ca570:	d101e3a0 	sub	x0, x29, #0x78
- 38ca574:	d102b3a2 	sub	x2, x29, #0xac
- 38ca578:	940144ea 	bl	391b920 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x37c>
- 38ca57c:	b900e7e0 	str	w0, [sp, #228]
- 38ca580:	14000001 	b	38ca584 <_ZN6ImVec2C2Ev@@Base+0x3034>
- 38ca584:	b940e7e8 	ldr	w8, [sp, #228]
- 38ca588:	36000308 	tbz	w8, #0, 38ca5e8 <_ZN6ImVec2C2Ev@@Base+0x3098>
- 38ca58c:	14000001 	b	38ca590 <_ZN6ImVec2C2Ev@@Base+0x3040>
- 38ca590:	b85543a8 	ldur	w8, [x29, #-172]
- 38ca594:	71000508 	subs	w8, w8, #0x1
- 38ca598:	5400028b 	b.lt	38ca5e8 <_ZN6ImVec2C2Ev@@Base+0x3098>  // b.tstop
- 38ca59c:	14000001 	b	38ca5a0 <_ZN6ImVec2C2Ev@@Base+0x3050>
- 38ca5a0:	d102a3a0 	sub	x0, x29, #0xa8
- 38ca5a4:	97f8da85 	bl	3700fb8 <_ZNSt6__ndk116allocator_traitsINS_9allocatorINS_6vectorI6ButtonNS1_IS3_EEEEEEE7destroyB8ne210000IS5_vTnNS_9enable_ifIXntsr13__has_destroyIS6_PT_EE5valueEiE4typeELi0EEEvRS6_SB_@@Base+0x5e0>
- 38ca5a8:	9e230000 	ucvtf	s0, x0
- 38ca5ac:	bc5543a1 	ldur	s1, [x29, #-172]
- 38ca5b0:	5e21d821 	scvtf	s1, s1
- 38ca5b4:	1e211800 	fdiv	s0, s0, s1
- 38ca5b8:	bd016fe0 	str	s0, [sp, #364]
- 38ca5bc:	1400000b 	b	38ca5e8 <_ZN6ImVec2C2Ev@@Base+0x3098>
- 38ca5c0:	f900c7e0 	str	x0, [sp, #392]
- 38ca5c4:	2a0103e8 	mov	w8, w1
- 38ca5c8:	b90187e8 	str	w8, [sp, #388]
- 38ca5cc:	d10243a0 	sub	x0, x29, #0x90
- 38ca5d0:	9410f680 	bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
- 38ca5d4:	140000ae 	b	38ca88c <_ZN6ImVec2C2Ev@@Base+0x333c>
- 38ca5d8:	f900c7e0 	str	x0, [sp, #392]
- 38ca5dc:	2a0103e8 	mov	w8, w1
- 38ca5e0:	b90187e8 	str	w8, [sp, #388]
- 38ca5e4:	140000a5 	b	38ca878 <_ZN6ImVec2C2Ev@@Base+0x3328>
- 38ca5e8:	52933348 	mov	w8, #0x999a                	// #39322
- 38ca5ec:	72a7e328 	movk	w8, #0x3f19, lsl #16
- 38ca5f0:	1e270100 	fmov	s0, w8
- 38ca5f4:	94014561 	bl	391bb78 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x5d4>
- 38ca5f8:	14000001 	b	38ca5fc <_ZN6ImVec2C2Ev@@Base+0x30ac>
- 38ca5fc:	f0002809 	adrp	x9, 3dcd000 <_ZZN13AnimalCompany9NetPlayer11StaticClassEvE5clazz@@Base-0x2a9c8>
- 38ca600:	f9439929 	ldr	x9, [x9, #1840]
- 38ca604:	2a1f03e8 	mov	w8, wzr
- 38ca608:	39000128 	strb	w8, [x9]
- 38ca60c:	94111a31 	bl	3d10ed0 <_ZN7RigMods13RestoreCameraEv@plt>
- 38ca610:	14000001 	b	38ca614 <_ZN6ImVec2C2Ev@@Base+0x30c4>
- 38ca614:	d0002800 	adrp	x0, 3dcc000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE@@Base+0x3028>
- 38ca618:	f9433400 	ldr	x0, [x0, #1640]
- 38ca61c:	97f873a2 	bl	36e74a4 <_ZN5Hooks18new_Mic_HandleDataEPvS0_iPKv@@Base+0x1ec>
- 38ca620:	37000be0 	tbnz	w0, #0, 38ca79c <_ZN6ImVec2C2Ev@@Base+0x324c>
- 38ca624:	14000001 	b	38ca628 <_ZN6ImVec2C2Ev@@Base+0x30d8>
- 38ca628:	d10083a0 	sub	x0, x29, #0x20
- 38ca62c:	f900abe0 	str	x0, [sp, #336]
- 38ca630:	d101e3a1 	sub	x1, x29, #0x78
- 38ca634:	9411003b 	bl	3d0a720 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEC1ERKS5_@plt>
- 38ca638:	14000001 	b	38ca63c <_ZN6ImVec2C2Ev@@Base+0x30ec>
- 38ca63c:	d10083a8 	sub	x8, x29, #0x20
- 38ca640:	f900afe8 	str	x8, [sp, #344]
- 38ca644:	52800028 	mov	w8, #0x1                   	// #1
- 38ca648:	f900b3e8 	str	x8, [sp, #352]
- 38ca64c:	f940b3e2 	ldr	x2, [sp, #352]
- 38ca650:	f940afe1 	ldr	x1, [sp, #344]
- 38ca654:	d10323a0 	sub	x0, x29, #0xc8
- 38ca658:	97f7fef1 	bl	36ca21c <_ZN7httplib9SSLClientD2Ev@@Base+0x625c>
- 38ca65c:	14000001 	b	38ca660 <_ZN6ImVec2C2Ev@@Base+0x3110>
- 38ca660:	d10323a0 	sub	x0, x29, #0xc8
- 38ca664:	940145b7 	bl	391bd40 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x79c>
- 38ca668:	14000001 	b	38ca66c <_ZN6ImVec2C2Ev@@Base+0x311c>
- 38ca66c:	d10323a0 	sub	x0, x29, #0xc8
- 38ca670:	97f7e62e 	bl	36c3f28 <_ZN7httplib9SSLClient17shutdown_ssl_implERNS_10ClientImpl6SocketEb@@Base+0xec>
- 38ca674:	d10083a8 	sub	x8, x29, #0x20
- 38ca678:	aa0803e9 	mov	x9, x8
- 38ca67c:	f90067e9 	str	x9, [sp, #200]
- 38ca680:	91006108 	add	x8, x8, #0x18
- 38ca684:	f9006be8 	str	x8, [sp, #208]
- 38ca688:	14000001 	b	38ca68c <_ZN6ImVec2C2Ev@@Base+0x313c>
- 38ca68c:	f9406be8 	ldr	x8, [sp, #208]
- 38ca690:	f1006100 	subs	x0, x8, #0x18
- 38ca694:	f9005fe0 	str	x0, [sp, #184]
- 38ca698:	aa0003e1 	mov	x1, x0
- 38ca69c:	f90063e1 	str	x1, [sp, #192]
- 38ca6a0:	9410f64c 	bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
- 38ca6a4:	f94067ea 	ldr	x10, [sp, #200]
- 38ca6a8:	f9405fe9 	ldr	x9, [sp, #184]
- 38ca6ac:	f94063e8 	ldr	x8, [sp, #192]
- 38ca6b0:	eb0a0129 	subs	x9, x9, x10
- 38ca6b4:	f9006be8 	str	x8, [sp, #208]
- 38ca6b8:	54fffea1 	b.ne	38ca68c <_ZN6ImVec2C2Ev@@Base+0x313c>  // b.any
- 38ca6bc:	14000001 	b	38ca6c0 <_ZN6ImVec2C2Ev@@Base+0x3170>
- 38ca6c0:	14000037 	b	38ca79c <_ZN6ImVec2C2Ev@@Base+0x324c>
- 38ca6c4:	f900c7e0 	str	x0, [sp, #392]
- 38ca6c8:	2a0103e8 	mov	w8, w1
- 38ca6cc:	b90187e8 	str	w8, [sp, #388]
- 38ca6d0:	f940abea 	ldr	x10, [sp, #336]
- 38ca6d4:	aa0a03e8 	mov	x8, x10
- 38ca6d8:	d10083a9 	sub	x9, x29, #0x20
- 38ca6dc:	eb0a0129 	subs	x9, x9, x10
- 38ca6e0:	f9005be8 	str	x8, [sp, #176]
- 38ca6e4:	540001e0 	b.eq	38ca720 <_ZN6ImVec2C2Ev@@Base+0x31d0>  // b.none
- 38ca6e8:	14000001 	b	38ca6ec <_ZN6ImVec2C2Ev@@Base+0x319c>
- 38ca6ec:	f9405be8 	ldr	x8, [sp, #176]
- 38ca6f0:	f1006100 	subs	x0, x8, #0x18
- 38ca6f4:	f90053e0 	str	x0, [sp, #160]
- 38ca6f8:	aa0003e1 	mov	x1, x0
- 38ca6fc:	f90057e1 	str	x1, [sp, #168]
-== caller 391fdxx
-
-libbunimod.so:     file format elf64-littleaarch64
-
-
-Disassembly of section .text:
-
-000000000391fcc0 <_ZNK3BNM6MethodIbE4CallIJPNS_6IL2CPP12Il2CppObjectEEEEbDpT_@@Base+0x9bc>:
- 391fcc0:	aa1f03e8 	mov	x8, xzr
- 391fcc4:	f9000008 	str	x8, [x0]
- 391fcc8:	14000001 	b	391fccc <_ZNK3BNM6MethodIbE4CallIJPNS_6IL2CPP12Il2CppObjectEEEEbDpT_@@Base+0x9c8>
- 391fccc:	f9401fe0 	ldr	x0, [sp, #56]
- 391fcd0:	94000ff3 	bl	3923c9c <_ZNSt6__ndk116allocator_traitsINS_9allocatorI6BotJobEEE7destroyB8ne210000IS2_vTnNS_9enable_ifIXntsr13__has_destroyIS3_PT_EE5valueEiE4typeELi0EEEvRS3_S8_@@Base+0xc4>
- 391fcd4:	f9000fe0 	str	x0, [sp, #24]
- 391fcd8:	14000001 	b	391fcdc <_ZNK3BNM6MethodIbE4CallIJPNS_6IL2CPP12Il2CppObjectEEEEbDpT_@@Base+0x9d8>
- 391fcdc:	f9400fe8 	ldr	x8, [sp, #24]
- 391fce0:	f1000d08 	subs	x8, x8, #0x3
- 391fce4:	54000243 	b.cc	391fd2c <_ZNK3BNM6MethodIbE4CallIJPNS_6IL2CPP12Il2CppObjectEEEEbDpT_@@Base+0xa28>  // b.lo, b.ul, b.last
- 391fce8:	14000001 	b	391fcec <_ZNK3BNM6MethodIbE4CallIJPNS_6IL2CPP12Il2CppObjectEEEEbDpT_@@Base+0x9e8>
- 391fcec:	f9401fe0 	ldr	x0, [sp, #56]
- 391fcf0:	f85c83a1 	ldur	x1, [x29, #-56]
- 391fcf4:	f90007e1 	str	x1, [sp, #8]
- 391fcf8:	94001000 	bl	3923cf8 <_ZNSt6__ndk116allocator_traitsINS_9allocatorI6BotJobEEE7destroyB8ne210000IS2_vTnNS_9enable_ifIXntsr13__has_destroyIS3_PT_EE5valueEiE4typeELi0EEEvRS3_S8_@@Base+0x120>
- 391fcfc:	f9000be0 	str	x0, [sp, #16]
- 391fd00:	14000001 	b	391fd04 <_ZNK3BNM6MethodIbE4CallIJPNS_6IL2CPP12Il2CppObjectEEEEbDpT_@@Base+0xa00>
- 391fd04:	f94007e0 	ldr	x0, [sp, #8]
- 391fd08:	f9400be8 	ldr	x8, [sp, #16]
- 391fd0c:	f9400101 	ldr	x1, [x8]
- 391fd10:	528002a8 	mov	w8, #0x15                  	// #21
- 391fd14:	2a0803e2 	mov	w2, w8
- 391fd18:	94000feb 	bl	3923cc4 <_ZNSt6__ndk116allocator_traitsINS_9allocatorI6BotJobEEE7destroyB8ne210000IS2_vTnNS_9enable_ifIXntsr13__has_destroyIS3_PT_EE5valueEiE4typeELi0EEEvRS3_S8_@@Base+0xec>
- 391fd1c:	f9401fe0 	ldr	x0, [sp, #56]
- 391fd20:	94000ffc 	bl	3923d10 <_ZNSt6__ndk116allocator_traitsINS_9allocatorI6BotJobEEE7destroyB8ne210000IS2_vTnNS_9enable_ifIXntsr13__has_destroyIS3_PT_EE5valueEiE4typeELi0EEEvRS3_S8_@@Base+0x138>
- 391fd24:	14000001 	b	391fd28 <_ZNK3BNM6MethodIbE4CallIJPNS_6IL2CPP12Il2CppObjectEEEEbDpT_@@Base+0xa24>
- 391fd28:	17ffffe9 	b	391fccc <_ZNK3BNM6MethodIbE4CallIJPNS_6IL2CPP12Il2CppObjectEEEEbDpT_@@Base+0x9c8>
- 391fd2c:	f9401fe0 	ldr	x0, [sp, #56]
- 391fd30:	94000fdb 	bl	3923c9c <_ZNSt6__ndk116allocator_traitsINS_9allocatorI6BotJobEEE7destroyB8ne210000IS2_vTnNS_9enable_ifIXntsr13__has_destroyIS3_PT_EE5valueEiE4typeELi0EEEvRS3_S8_@@Base+0xc4>
- 391fd34:	f90003e0 	str	x0, [sp]
- 391fd38:	14000001 	b	391fd3c <_ZNK3BNM6MethodIbE4CallIJPNS_6IL2CPP12Il2CppObjectEEEEbDpT_@@Base+0xa38>
- 391fd3c:	f94003e8 	ldr	x8, [sp]
- 391fd40:	f1000508 	subs	x8, x8, #0x1
- 391fd44:	540000c0 	b.eq	391fd5c <_ZNK3BNM6MethodIbE4CallIJPNS_6IL2CPP12Il2CppObjectEEEEbDpT_@@Base+0xa58>  // b.none
- 391fd48:	14000001 	b	391fd4c <_ZNK3BNM6MethodIbE4CallIJPNS_6IL2CPP12Il2CppObjectEEEEbDpT_@@Base+0xa48>
- 391fd4c:	f94003e8 	ldr	x8, [sp]
- 391fd50:	f1000908 	subs	x8, x8, #0x2
- 391fd54:	540000c0 	b.eq	391fd6c <_ZNK3BNM6MethodIbE4CallIJPNS_6IL2CPP12Il2CppObjectEEEEbDpT_@@Base+0xa68>  // b.none
- 391fd58:	14000009 	b	391fd7c <_ZNK3BNM6MethodIbE4CallIJPNS_6IL2CPP12Il2CppObjectEEEEbDpT_@@Base+0xa78>
- 391fd5c:	f9401fe9 	ldr	x9, [sp, #56]
- 391fd60:	52800148 	mov	w8, #0xa                   	// #10
- 391fd64:	f9001128 	str	x8, [x9, #32]
- 391fd68:	14000005 	b	391fd7c <_ZNK3BNM6MethodIbE4CallIJPNS_6IL2CPP12Il2CppObjectEEEEbDpT_@@Base+0xa78>
- 391fd6c:	f9401fe9 	ldr	x9, [sp, #56]
- 391fd70:	528002a8 	mov	w8, #0x15                  	// #21
- 391fd74:	f9001128 	str	x8, [x9, #32]
- 391fd78:	14000001 	b	391fd7c <_ZNK3BNM6MethodIbE4CallIJPNS_6IL2CPP12Il2CppObjectEEEEbDpT_@@Base+0xa78>
- 391fd7c:	f9401fe0 	ldr	x0, [sp, #56]
- 391fd80:	aa1f03e1 	mov	x1, xzr
- 391fd84:	94000fee 	bl	3923d3c <_ZNSt6__ndk116allocator_traitsINS_9allocatorI6BotJobEEE7destroyB8ne210000IS2_vTnNS_9enable_ifIXntsr13__has_destroyIS3_PT_EE5valueEiE4typeELi0EEEvRS3_S8_@@Base+0x164>
- 391fd88:	d53bd048 	mrs	x8, tpidr_el0
- 391fd8c:	f9401508 	ldr	x8, [x8, #40]
- 391fd90:	f85f83a9 	ldur	x9, [x29, #-8]
- 391fd94:	eb090108 	subs	x8, x8, x9
- 391fd98:	540000c1 	b.ne	391fdb0 <_ZNK3BNM6MethodIbE4CallIJPNS_6IL2CPP12Il2CppObjectEEEEbDpT_@@Base+0xaac>  // b.any
- 391fd9c:	14000001 	b	391fda0 <_ZNK3BNM6MethodIbE4CallIJPNS_6IL2CPP12Il2CppObjectEEEEbDpT_@@Base+0xa9c>
- 391fda0:	a9487bfd 	ldp	x29, x30, [sp, #128]
- 391fda4:	910243ff 	add	sp, sp, #0x90
- 391fda8:	d65f03c0 	ret
- 391fdac:	97f68e71 	bl	36c3770 <_ZN7httplib6ServerD2Ev@@Base+0x184>
- 391fdb0:	940fa060 	bl	3d07f30 <__stack_chk_fail@plt>
- 391fdb4:	d10383ff 	sub	sp, sp, #0xe0
- 391fdb8:	a90d7bfd 	stp	x29, x30, [sp, #208]
- 391fdbc:	910343fd 	add	x29, sp, #0xd0
- 391fdc0:	d53bd048 	mrs	x8, tpidr_el0
- 391fdc4:	f9401508 	ldr	x8, [x8, #40]
- 391fdc8:	f81f83a8 	stur	x8, [x29, #-8]
- 391fdcc:	f81c03a0 	stur	x0, [x29, #-64]
- 391fdd0:	d10083a0 	sub	x0, x29, #0x20
- 391fdd4:	f81a83a0 	stur	x0, [x29, #-88]
- 391fdd8:	f85c03a1 	ldur	x1, [x29, #-64]
- 391fddc:	940faa51 	bl	3d0a720 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEC1ERKS5_@plt>
- 391fde0:	14000001 	b	391fde4 <_ZNK3BNM6MethodIbE4CallIJPNS_6IL2CPP12Il2CppObjectEEEEbDpT_@@Base+0xae0>
- 391fde4:	d10083a8 	sub	x8, x29, #0x20
- 391fde8:	f81b03a8 	stur	x8, [x29, #-80]
- 391fdec:	52800028 	mov	w8, #0x1                   	// #1
- 391fdf0:	f81b83a8 	stur	x8, [x29, #-72]
- 391fdf4:	f85b83a2 	ldur	x2, [x29, #-72]
- 391fdf8:	f85b03a1 	ldur	x1, [x29, #-80]
- 391fdfc:	d100e3a0 	sub	x0, x29, #0x38
- 391fe00:	97f6a907 	bl	36ca21c <_ZN7httplib9SSLClientD2Ev@@Base+0x625c>
- 391fe04:	14000001 	b	391fe08 <_ZNK3BNM6MethodIbE4CallIJPNS_6IL2CPP12Il2CppObjectEEEEbDpT_@@Base+0xb04>
- 391fe08:	d100e3a0 	sub	x0, x29, #0x38
- 391fe0c:	97ffefcd 	bl	391bd40 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x79c>
- 391fe10:	14000001 	b	391fe14 <_ZNK3BNM6MethodIbE4CallIJPNS_6IL2CPP12Il2CppObjectEEEEbDpT_@@Base+0xb10>
- 391fe14:	d100e3a0 	sub	x0, x29, #0x38
- 391fe18:	97f69044 	bl	36c3f28 <_ZN7httplib9SSLClient17shutdown_ssl_implERNS_10ClientImpl6SocketEb@@Base+0xec>
- 391fe1c:	d10083a8 	sub	x8, x29, #0x20
- 391fe20:	aa0803e9 	mov	x9, x8
- 391fe24:	f9002fe9 	str	x9, [sp, #88]
- 391fe28:	91006108 	add	x8, x8, #0x18
- 391fe2c:	f90033e8 	str	x8, [sp, #96]
- 391fe30:	14000001 	b	391fe34 <_ZNK3BNM6MethodIbE4CallIJPNS_6IL2CPP12Il2CppObjectEEEEbDpT_@@Base+0xb30>
- 391fe34:	f94033e8 	ldr	x8, [sp, #96]
- 391fe38:	f1006100 	subs	x0, x8, #0x18
- 391fe3c:	f90027e0 	str	x0, [sp, #72]
- 391fe40:	aa0003e1 	mov	x1, x0
- 391fe44:	f9002be1 	str	x1, [sp, #80]
- 391fe48:	940fa062 	bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
- 391fe4c:	f9402fea 	ldr	x10, [sp, #88]
- 391fe50:	f94027e9 	ldr	x9, [sp, #72]
- 391fe54:	f9402be8 	ldr	x8, [sp, #80]
- 391fe58:	eb0a0129 	subs	x9, x9, x10
- 391fe5c:	f90033e8 	str	x8, [sp, #96]
-== caller 3920cxx
-
-libbunimod.so:     file format elf64-littleaarch64
-
-
-Disassembly of section .text:
-
-0000000003920c80 <_ZN8VoiceBot10PopCommandERNS_7CommandE@@Base+0x948>:
- 3920c80:	940f9cd4 	bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
- 3920c84:	14000001 	b	3920c88 <_ZN8VoiceBot10PopCommandERNS_7CommandE@@Base+0x950>
- 3920c88:	910183e0 	add	x0, sp, #0x60
- 3920c8c:	940f9cd1 	bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
- 3920c90:	14000050 	b	3920dd0 <_ZN8VoiceBot10PopCommandERNS_7CommandE@@Base+0xa98>
- 3920c94:	14000001 	b	3920c98 <_ZN8VoiceBot10PopCommandERNS_7CommandE@@Base+0x960>
- 3920c98:	f94017e8 	ldr	x8, [sp, #40]
- 3920c9c:	91012100 	add	x0, x8, #0x48
- 3920ca0:	97f72bc9 	bl	36ebbc4 <_ZN11MagicTricks10SlotItemIDEPv@@Base+0x2d0>
- 3920ca4:	370002c0 	tbnz	w0, #0, 3920cfc <_ZN8VoiceBot10PopCommandERNS_7CommandE@@Base+0x9c4>
- 3920ca8:	14000001 	b	3920cac <_ZN8VoiceBot10PopCommandERNS_7CommandE@@Base+0x974>
- 3920cac:	f94017e8 	ldr	x8, [sp, #40]
- 3920cb0:	91012101 	add	x1, x8, #0x48
- 3920cb4:	f0fe5540 	adrp	x0, 3cb000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x12fa2>
- 3920cb8:	91072c00 	add	x0, x0, #0x1cb
- 3920cbc:	910123e8 	add	x8, sp, #0x48
- 3920cc0:	940f9d90 	bl	3d08300 <_ZNSt6__ndk1plIcNS_11char_traitsIcEENS_9allocatorIcEEEENS_12basic_stringIT_T0_T1_EEPKS6_RKS9_@plt>
- 3920cc4:	14000001 	b	3920cc8 <_ZN8VoiceBot10PopCommandERNS_7CommandE@@Base+0x990>
- 3920cc8:	d10083a0 	sub	x0, x29, #0x20
- 3920ccc:	910123e1 	add	x1, sp, #0x48
- 3920cd0:	940012f9 	bl	39258b4 <_ZNSt6__ndk116allocator_traitsINS_9allocatorIPKNS_12basic_stringIcNS_11char_traitsIcEENS1_IcEEEEEEE7destroyB8ne210000IS8_vTnNS_9enable_ifIXntsr13__has_destroyIS9_PT_EE5valueEiE4typeELi0EEEvRS9_SE_@@Base+0x2c0>
- 3920cd4:	14000001 	b	3920cd8 <_ZN8VoiceBot10PopCommandERNS_7CommandE@@Base+0x9a0>
- 3920cd8:	910123e0 	add	x0, sp, #0x48
- 3920cdc:	940f9cbd 	bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
- 3920ce0:	14000007 	b	3920cfc <_ZN8VoiceBot10PopCommandERNS_7CommandE@@Base+0x9c4>
- 3920ce4:	f9000fe0 	str	x0, [sp, #24]
- 3920ce8:	2a0103e8 	mov	w8, w1
- 3920cec:	b90017e8 	str	w8, [sp, #20]
- 3920cf0:	910123e0 	add	x0, sp, #0x48
- 3920cf4:	940f9cb7 	bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
- 3920cf8:	14000036 	b	3920dd0 <_ZN8VoiceBot10PopCommandERNS_7CommandE@@Base+0xa98>
- 3920cfc:	f94017e8 	ldr	x8, [sp, #40]
- 3920d00:	91018100 	add	x0, x8, #0x60
- 3920d04:	97f72bb0 	bl	36ebbc4 <_ZN11MagicTricks10SlotItemIDEPv@@Base+0x2d0>
- 3920d08:	370003a0 	tbnz	w0, #0, 3920d7c <_ZN8VoiceBot10PopCommandERNS_7CommandE@@Base+0xa44>
- 3920d0c:	14000001 	b	3920d10 <_ZN8VoiceBot10PopCommandERNS_7CommandE@@Base+0x9d8>
- 3920d10:	f94017e8 	ldr	x8, [sp, #40]
- 3920d14:	91018100 	add	x0, x8, #0x60
- 3920d18:	90fe5541 	adrp	x1, 3c8000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x15fa2>
- 3920d1c:	910b8021 	add	x1, x1, #0x2e0
- 3920d20:	97f7ea2b 	bl	371b5cc <_ZNK3BNM5FieldIPNS_6IL2CPP12Il2CppObjectEEclEv@@Base+0x24>
- 3920d24:	370002c0 	tbnz	w0, #0, 3920d7c <_ZN8VoiceBot10PopCommandERNS_7CommandE@@Base+0xa44>
- 3920d28:	14000001 	b	3920d2c <_ZN8VoiceBot10PopCommandERNS_7CommandE@@Base+0x9f4>
- 3920d2c:	f94017e8 	ldr	x8, [sp, #40]
- 3920d30:	91018101 	add	x1, x8, #0x60
- 3920d34:	90fe5300 	adrp	x0, 380000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x5dfa2>
- 3920d38:	91203c00 	add	x0, x0, #0x80f
- 3920d3c:	9100c3e8 	add	x8, sp, #0x30
- 3920d40:	940f9d70 	bl	3d08300 <_ZNSt6__ndk1plIcNS_11char_traitsIcEENS_9allocatorIcEEEENS_12basic_stringIT_T0_T1_EEPKS6_RKS9_@plt>
- 3920d44:	14000001 	b	3920d48 <_ZN8VoiceBot10PopCommandERNS_7CommandE@@Base+0xa10>
- 3920d48:	d10083a0 	sub	x0, x29, #0x20
- 3920d4c:	9100c3e1 	add	x1, sp, #0x30
- 3920d50:	940012d9 	bl	39258b4 <_ZNSt6__ndk116allocator_traitsINS_9allocatorIPKNS_12basic_stringIcNS_11char_traitsIcEENS1_IcEEEEEEE7destroyB8ne210000IS8_vTnNS_9enable_ifIXntsr13__has_destroyIS9_PT_EE5valueEiE4typeELi0EEEvRS9_SE_@@Base+0x2c0>
- 3920d54:	14000001 	b	3920d58 <_ZN8VoiceBot10PopCommandERNS_7CommandE@@Base+0xa20>
- 3920d58:	9100c3e0 	add	x0, sp, #0x30
- 3920d5c:	940f9c9d 	bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
- 3920d60:	14000007 	b	3920d7c <_ZN8VoiceBot10PopCommandERNS_7CommandE@@Base+0xa44>
- 3920d64:	f9000fe0 	str	x0, [sp, #24]
- 3920d68:	2a0103e8 	mov	w8, w1
- 3920d6c:	b90017e8 	str	w8, [sp, #20]
- 3920d70:	9100c3e0 	add	x0, sp, #0x30
- 3920d74:	940f9c97 	bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
- 3920d78:	14000016 	b	3920dd0 <_ZN8VoiceBot10PopCommandERNS_7CommandE@@Base+0xa98>
- 3920d7c:	f94017e8 	ldr	x8, [sp, #40]
- 3920d80:	91006101 	add	x1, x8, #0x18
- 3920d84:	d10083a0 	sub	x0, x29, #0x20
- 3920d88:	97f8fa12 	bl	375f5d0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE28__copy_non_overlapping_rangeB8ne210000INS_11__wrap_iterIPcEES9_EES8_T_T0_S8_@@Base+0x214>
- 3920d8c:	14000001 	b	3920d90 <_ZN8VoiceBot10PopCommandERNS_7CommandE@@Base+0xa58>
- 3920d90:	14000001 	b	3920d94 <_ZN8VoiceBot10PopCommandERNS_7CommandE@@Base+0xa5c>
- 3920d94:	d10083a0 	sub	x0, x29, #0x20
- 3920d98:	97ffebea 	bl	391bd40 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x79c>
- 3920d9c:	14000001 	b	3920da0 <_ZN8VoiceBot10PopCommandERNS_7CommandE@@Base+0xa68>
- 3920da0:	d10083a0 	sub	x0, x29, #0x20
- 3920da4:	97f68c61 	bl	36c3f28 <_ZN7httplib9SSLClient17shutdown_ssl_implERNS_10ClientImpl6SocketEb@@Base+0xec>
- 3920da8:	d53bd048 	mrs	x8, tpidr_el0
- 3920dac:	f9401508 	ldr	x8, [x8, #40]
- 3920db0:	f85f83a9 	ldur	x9, [x29, #-8]
- 3920db4:	eb090108 	subs	x8, x8, x9
- 3920db8:	54000261 	b.ne	3920e04 <_ZN8VoiceBot10PopCommandERNS_7CommandE@@Base+0xacc>  // b.any
- 3920dbc:	14000001 	b	3920dc0 <_ZN8VoiceBot10PopCommandERNS_7CommandE@@Base+0xa88>
- 3920dc0:	f940c3fc 	ldr	x28, [sp, #384]
- 3920dc4:	a9577bfd 	ldp	x29, x30, [sp, #368]
- 3920dc8:	910643ff 	add	sp, sp, #0x190
- 3920dcc:	d65f03c0 	ret
- 3920dd0:	d10083a0 	sub	x0, x29, #0x20
- 3920dd4:	97f68c55 	bl	36c3f28 <_ZN7httplib9SSLClient17shutdown_ssl_implERNS_10ClientImpl6SocketEb@@Base+0xec>
- 3920dd8:	14000001 	b	3920ddc <_ZN8VoiceBot10PopCommandERNS_7CommandE@@Base+0xaa4>
- 3920ddc:	f9400fe0 	ldr	x0, [sp, #24]
- 3920de0:	f90007e0 	str	x0, [sp, #8]
- 3920de4:	d53bd048 	mrs	x8, tpidr_el0
- 3920de8:	f9401508 	ldr	x8, [x8, #40]
- 3920dec:	f85f83a9 	ldur	x9, [x29, #-8]
- 3920df0:	eb090108 	subs	x8, x8, x9
- 3920df4:	54000081 	b.ne	3920e04 <_ZN8VoiceBot10PopCommandERNS_7CommandE@@Base+0xacc>  // b.any
- 3920df8:	14000001 	b	3920dfc <_ZN8VoiceBot10PopCommandERNS_7CommandE@@Base+0xac4>
- 3920dfc:	f94007e0 	ldr	x0, [sp, #8]
-== speak start
-
-libbunimod.so:     file format elf64-littleaarch64
-
-
-Disassembly of section .text:
-
-000000000391bd40 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x79c>:
- 391bd40:	d10743ff 	sub	sp, sp, #0x1d0
- 391bd44:	a91b7bfd 	stp	x29, x30, [sp, #432]
- 391bd48:	f900e3fc 	str	x28, [sp, #448]
- 391bd4c:	9106c3fd 	add	x29, sp, #0x1b0
- 391bd50:	d53bd048 	mrs	x8, tpidr_el0
- 391bd54:	f9401508 	ldr	x8, [x8, #40]
- 391bd58:	f81f83a8 	stur	x8, [x29, #-8]
- 391bd5c:	f90057e0 	str	x0, [sp, #168]
- 391bd60:	d10083a0 	sub	x0, x29, #0x20
- 391bd64:	97ff4635 	bl	38ed638 <_ZN3BNM6MethodIP9AudioClipEC2ERKNS_10MethodBaseE@@Base+0x2c>
- 391bd68:	2a1f03e8 	mov	w8, wzr
- 391bd6c:	b81dc3a8 	stur	w8, [x29, #-36]
- 391bd70:	aa1f03e8 	mov	x8, xzr
- 391bd74:	f90053e8 	str	x8, [sp, #160]
- 391bd78:	14000001 	b	391bd7c <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x7d8>
- 391bd7c:	f94053e8 	ldr	x8, [sp, #160]
- 391bd80:	f90037e8 	str	x8, [sp, #104]
- 391bd84:	f94057e0 	ldr	x0, [sp, #168]
- 391bd88:	97f69cc7 	bl	36c30a4 <_ZNSt6__ndk113match_resultsINS_11__wrap_iterIPKcEENS_9allocatorINS_9sub_matchIS4_EEEEED2Ev@@Base+0x74>
- 391bd8c:	f94037e8 	ldr	x8, [sp, #104]
- 391bd90:	eb000108 	subs	x8, x8, x0
- 391bd94:	54000862 	b.cs	391bea0 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x8fc>  // b.hs, b.nlast
- 391bd98:	14000001 	b	391bd9c <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x7f8>
- 391bd9c:	f94053e8 	ldr	x8, [sp, #160]
- 391bda0:	b4000468 	cbz	x8, 391be2c <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x888>
- 391bda4:	14000001 	b	391bda8 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x804>
- 391bda8:	b85dc3a8 	ldur	w8, [x29, #-36]
- 391bdac:	71000508 	subs	w8, w8, #0x1
- 391bdb0:	540003eb 	b.lt	391be2c <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x888>  // b.tstop
- 391bdb4:	14000001 	b	391bdb8 <_ZNSt6__ndk14pairIPPN13AnimalCompany9NetPlayerES4_EC2B8ne210000IRS4_S4_TnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS9_OSA_@@Base+0x814>
- 391bdb8:	d10083a0 	sub	x0, x29, #0x20
- 391bdbc:	f9002fe0 	str	x0, [sp, #88]
- 391bdc0:	97ff46a0 	bl	38ed840 <_ZNSt6__ndk16vectorIfNS_9allocatorIfEEE6insertB8ne210000IPfTnNS_9enable_ifIXaasr31__has_forward_iterator_categoryIT_EE5valuesr16is_constructibleIfNS_15iterator_traitsIS7_E9referenceEEE5valueEiE4typeELi0EEENS_11__wrap_iterIS5_EENSD_IPKfEES7_S7_@@Base+0xa0>
- 391bdc4:	f81c83a0 	stur	x0, [x29, #-56]
- 391bdc8:	d100c3a0 	sub	x0, x29, #0x30
- 391bdcc:	d100e3a1 	sub	x1, x29, #0x38
- 391bdd0:	94100420 	bl	3d1ce50 <_ZNSt6__ndk111__wrap_iterIPKfEC2B8ne210000IPfTnNS_9enable_ifIXsr4_AndINS_14is_convertibleIRKT_S2_EENS_7_OrImplIXaantcvbsr7is_sameIRS1_NS_15iterator_traitsIS8_E9referenceEEE5valuenesZT1_Li0EEE7_ResultINS_7is_sameISD_SG_EENSJ_ISD_RKu20__remove_reference_tISG_EEEEEEE5valueEiE4typeELi0EEERKNS0_IS8_EE@plt>
- 391bdd4:	f9402fe0 	ldr	x0, [sp, #88]
- 391bdd8:	bc5dc3a0 	ldur	s0, [x29, #-36]
- 391bddc:	5e21d800 	scvtf	s0, s0
- 391bde0:	528b8528 	mov	w8, #0x5c29                	// #23593
- 391bde4:	72a7b1e8 	movk	w8, #0x3d8f, lsl #16
- 391bde8:	1e270101 	fmov	s1, w8
- 391bdec:	1e210800 	fmul	s0, s0, s1
- 391bdf0:	9e390002 	fcvtzu	x2, s0
- 391bdf4:	2a1f03e8 	mov	w8, wzr
- 391bdf8:	b81c43a8 	stur	w8, [x29, #-60]
- 391bdfc:	f85d03a1 	ldur	x1, [x29, #-48]
+0x3cb1cb: "color_"
+0x38080f: "size_"
+0x3a2f2a: "ghost_"
+0x3c82e0: "normal"
+0x3c802c2: "...{...."
+0x3c2f2d: ""
+0x3c2225: "phrase_here_is_your"
+0x3be21: "..."
+0x383dba: "?"
+0x3d004c5: ".@..."
+0x3c02c2: ""
+near 0x3c1f00: "awnerFor"
+near 0x3c1f09: "MimicController"
+near 0x3c1f19: "InvokeOnBeforeRender"
+near 0x3c1f2e: "vector"
+near 0x3c1f35: "Purple"
+near 0x3c1f3c: "<b><color=#00FFFF>Holdable Sounds ["
+near 0x3c1f60: "ResolveIcall | %s -> managed fallback"
+near 0x3c1f86: "PrefabGenerator"
+near 0x3c1f96: "text/plain"
+near 0x3c1fa3: "Temporary Redirect"
+near 0x3c1fb6: "get_Instance"
+near 0x3c1fc3: "Universal Render Pipeline/Lit"
+near 0x3c1fe1: "position"
+near 0x3c1fea: ".ctor"
+near 0x3c1ff0: "set_endWidth"
+near 0x3c1ffd: "PickupManager"
+near 0x3c200b: "networked"
+near 0x3c2015: "){getter: "
+near 0x3c2020: "Bone001"
+near 0x3c2028: "BrainPowerPlug"
+near 0x3c2037: "CompletableVaultDoor"
+near 0x3c204c: "SubwayCardSpawner_FastTravel"
+near 0x3c2069: "MAX_PLAYERS_PUBLIC_ARENA"
+near 0x3c2082: "UnityEngine.XR"
+near 0x3c2091: "Holdable | nav buttons done, making mod buttons (custom class type=%p)"
+near 0x3c20d8: "Text"
+near 0x3c20dd: "NetworkBehaviour"
+near 0x3c20ee: "set_defaultIsKinematic"
+near 0x3c2105: "ri.bits_per_channel == 8 || ri.bits_per_channel == 16"
+near 0x3c213b: "Couldn't create voice clip"
+near 0x3c2156: "_recorder"
+near 0x3c2160: "tableGroup.tableCompany"
+near 0x3c2178: "dots"
+near 0x3c217d: "dot_count"
+near 0x3c2187: "color_text_dim"
+near 0x3c2196: "color_slider_knob"
+near 0x3c21a8: "frame_border"
+near 0x3c21b5: "UI/Default (borrowed)"
+near 0x3c21cb: "set_mainTexture"
+near 0x3c21db: "_ZWrite"
+near 0x3c21e3: "Unity item: not found: GrabbableItem.Deserialize"
+near 0x3c2214: " FromAPI"
+near 0x3c221d: "grabRot"
+near 0x3c2225: "phrase_here_is_your"
+near 0x3c2239: "FPS: %.1f"
+near 0x3c2243: "Background dots"
+near 0x3c2253: "Text Gun##enabledtab"
+near 0x3c2268: "Disable all"
+near 0x3c2274: "%d (smaller)"
+near 0x3c2281: "Spawn Items Gun, Rain Items Gun, and Item Launcher use the Hue and Saturation selected above."
+near 0x3c22df: "Item"
+near 0x3c22e4: "Bonfire_Level_3"
+near 0x3c22f4: "BulletImpact_Wood"
+near 0x3c2306: "CollectClover"
+near 0x3c2314: "foot_mud"
+near 0x3c231d: "GraveyardGate"
+near 0x3c232b: "Item_Can_big_drop"
+near 0x3c233d: "item_great_sword_aoe"
+near 0x3c2352: "item_hammer_hit_candy"
+near 0x3c2368: "item_shredder_open"
+near 0x3c237b: "item_zipline_gun_init"
+near 0x3c2391: "Loot_Umbrella_Open"
+near 0x3c23a4: "Microwave_Door"
+near 0x3c23b3: "Mob_Banshee_Sting"
+near 0x3c23c5: "Mob_Chicken_Angry"
+near 0x3c23d7: "Mob_FlyingSwarm_Anticipating"
+near 0x3c23f4: "Mob_NextBot_Encounter"
+near 0x3c240a: "Mob_Ringmaster_Capture"
+near 0x3c2421: "mom_phase3_01_summonZombies_first"
+near 0x3c2443: "Ram_Finish"
+near 0x3c244e: "Ram_Pos"
+near 0x3c2456: "SFX_MomPearl_Ricochet"
+near 0x3c246c: "Skinwalker_Disappear"
+near 0x3c2481: "Stash_HoverNull"
+near 0x3c2491: "Teleporter_StartCharge"
+near 0x3c24a8: "Walk_Metal"
+near 0x3c24b3: "Couldn't change size of "
+near 0x3c24cc: "stacked"
+near 0x3c24d4: "glow worm"
+near 0x3c24de: "mobloot"
+near 0x3c24e6: "monke"
+near 0x3c24ec: "alienblaster"
+near 0x3c24f9: "space dwarf"
+near 0x3c2505: "vampirehunter"
+near 0x3c2513: "No bundles in the folder yet."
+near 0x3c2531: "Couldn't find that item's model"
+near 0x3c2551: "Couldn't read "
+near 0x3c2560: "Spawned "
+near 0x3c2569: "Apply"
+near 0x3c256f: "Install() called (menu + keyboard on the hand, notification HUD)"
+near 0x3c25b0: "xrCreateSwapchain"
+near 0x3c25c2: "setup: missing vkAllocateCommandBuffers"
+near 0x3c25ea: "vkCreateRenderPass"
+near 0x3c25fd: "Tab"
+--- strings in .data / around 0x3def000..0x3df0000 that look like names
+0x3dee3ec: "PKCS12 import pass phrase"
+0x3dee6f9: "%m/%d/%y"
+0x3dee711: "%H:%M:%S"
+0x3dee728: "(%a %b %d %H:%M:%S %Y"
+0x3dee741: "%I:%M:%S %p"
+0x3dee7f0: "Android (13989888, +pgo, +bolt, +lto, +mlgo, based on r563880c) clang version 21.0.0 (https://android.googlesource.com/toolchain/llvm-project 5e96669f06077099aa41290cdb4c5e6fa0f59349)"
+0x3dee8a8: "Android (13989888, based on r563880c) clang version 21.0.0 (https://android.googlesource.com/toolchain/llvm-project 5e96669f06077099aa41290cdb4c5e6fa0f59349)"
+0x3dee947: "Linker: LLD 21.0.0 (/mnt/disks/build-disk/src/googleplex-android/llvm-r563880-release/out/llvm-project/llvm 5e96669f06077099aa41290cdb4c5e6fa0f59349)"
+0x3dee9dd: "Android (12470979, +pgo, +bolt, +lto, +mlgo, based on r522817c) clang version 18.0.3 (https://android.googlesource.com/toolchain/llvm-project d8003a456d14a3deb8054cdaa529ffbf02d9b262)"
+0x3deea96: ".init_array"
+0x3deeaa2: ".fini_array"
+0x3deeaae: ".text"
+0x3deeab4: ".got"
+0x3deeab9: ".comment"
+0x3deeac2: ".note.android.ident"
+0x3deead6: ".got.plt"
+0x3deeadf: ".rela.plt"
+0x3deeae9: ".bss"
+0x3deeaee: ".dynstr"
+0x3deeaf6: ".eh_frame_hdr"
+0x3deeb04: ".gnu.version_r"
+0x3deeb13: ".data.rel.ro"
+0x3deeb20: ".rela.dyn"
+0x3deeb2a: ".gnu.version"
+0x3deeb37: ".dynsym"
+0x3deeb3f: ".gnu.hash"
+0x3deeb49: ".relro_padding"
+0x3deeb58: ".eh_frame"
+0x3deeb62: ".gcc_except_table"
+0x3deeb74: "__lcxx_override"
+0x3deeb84: ".note.gnu.build-id"
+0x3deeb97: ".dynamic"
+0x3deeba0: ".shstrtab"
+0x3deebaa: ".rodata"
+0x3deebb2: ".data"
+0x3deef08: "0|Q"
+0x3deef10: "0|Q"
