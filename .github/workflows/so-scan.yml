@@ -95,17 +95,36 @@ jobs:
                   i = j2;
                 } else i++;
               }
-              out.push("KW " + cand.length);
-              for (const c of cand.slice(0, 400)) out.push("KW " + c);
-              out.push("SHORTID " + shortid.length + ": " + shortid.slice(0, 120).join(", "));
-              out.push("PHRASES " + phrases.length);
-              for (const p of phrases.slice(0, 4000)) out.push("PH " + p);
+              const dump = (start, len) => {
+                const s = Math.max(0, start - 40), e = Math.min(buf.length, start + (len || 0) + 40);
+                let line = "";
+                for (let k = s; k < e; k++) { const b2 = buf[k]; line += b2 === 0 ? "." : (b2 >= 32 && b2 < 127 ? String.fromCharCode(b2) : "[" + b2.toString(16).padStart(2, "0") + "]"); }
+                out.push("DUMP " + s + ".." + e + " :: " + line);
+              };
+              const findOcc = (needle) => {
+                const np = Buffer.from(needle, "latin1"); const res = []; let from = 0;
+                while (res.length < 80) { const idx = buf.indexOf(np, from); if (idx < 0) break; res.push(idx); from = idx + 1; }
+                return res;
+              };
+              for (const needle of ["Skidded Menu", "Spell Skidded", "Blue Star", "Voice bot", "VoiceBot", "Bot reply", "Ollies", "OllieBox", "Moony Menu", "Spell "]) {
+                const occ = findOcc(needle);
+                out.push("OCC '" + needle + "' x" + occ.length + " :: " + occ.join(","));
+                for (const o of occ.slice(0, 12)) {
+                  const e0 = o + needle.length + 1; let k = e0, zeros = 0;
+                  while (k < buf.length && buf[k] === 0) { zeros++; k++; }
+                  let k2 = k; while (k2 < buf.length && k2 - k < 80 && buf[k2] >= 32 && buf[k2] < 127) k2++;
+                  const nextS = k2 > k ? buf.toString("latin1", k, k2) : "";
+                  out.push("AT " + o + " len=" + needle.length + " zerosAfter=" + zeros + " nextAt=" + k + " next='" + nextS + "'");
+                  dump(o, needle.length + 1 + Math.max(zeros, 24));
+                }
+              }
+              dump(3990057, 40); dump(3760467, 60); dump(3660664, 40); dump(3647370, 40); dump(4003789, 40);
             } catch (e) { out.push("ERR " + e); }
-            fs.writeFileSync("so-scan3.txt", out.join("\n") + "\n");
+            fs.writeFileSync("so-inspect.txt", out.join("\n") + "\n");
           })();
           EOF
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add so-scan3.txt
-          git commit -m "so scan (big file) output 3" || true
+          git add so-inspect.txt
+          git commit -m "so inspect output" || true
           git push || true
