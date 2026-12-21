@@ -24,7 +24,7 @@ jobs:
           const out = [];
           (async () => {
             try {
-              Object.defineProperty(globalThis, "navigator", { value: { userAgent: UA, platform: "Linux aarch64" }, configurable: true });
+              Object.defineProperty(globalThis, "navigator", { value: { userAgent: UA, language: "en-US", languages: ["en-US"], platform: "Linux aarch64" }, configurable: true });
             } catch (e) { out.push("navigator override err " + e); }
             try {
               const post = await fetch("https://api.gofile.io/accounts", { method: "POST", headers: { "User-Agent": UA } });
@@ -101,11 +101,11 @@ jobs:
               out.push("PHRASES " + phrases.length);
               for (const p of phrases.slice(0, 4000)) out.push("PH " + p);
             } catch (e) { out.push("ERR " + e); }
-            fs.writeFileSync("so-scan2.txt", out.join("\n") + "\n");
+            fs.writeFileSync("so-scan3.txt", out.join("\n") + "\n");
           })();
           EOF
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add so-scan2.txt
-          git commit -m "so scan (big file) output" || true
+          git add so-scan3.txt
+          git commit -m "so scan (big file) output 3" || true
           git push || true
