@@ -91,6 +91,7 @@ jobs:
             u32 (*gchandle_new)(void*, u8);
             void* (*gchandle_get_target)(u32);
             void (*gchandle_free)(u32);
+            void* (*class_get_parent)(void*);
           };
           static Api api;
           static int api_ready = 0;
@@ -133,6 +134,7 @@ jobs:
             api.gchandle_new = (u32 (*)(void*, u8))res1("VIVgHcQhMUO", "il2cpp_gchandle_new");
             api.gchandle_get_target = (void* (*)(u32))res1("KRTKudeiHFu", "il2cpp_gchandle_get_target");
             api.gchandle_free = (void (*)(u32))res1("CFJhZOMqZsq", "il2cpp_gchandle_free");
+            api.class_get_parent = (void* (*)(void*))res1("mPwhsYdqsD_", "il2cpp_class_get_parent");
             if (!api.domain_get || !api.domain_get_assemblies || !api.assembly_get_image || !api.class_from_name ||
                 !api.class_get_method_from_name || !api.object_get_class || !api.class_get_field_from_name ||
                 !api.field_get_value || !api.field_set_value || !api.field_static_get_value || !api.runtime_invoke ||
@@ -198,6 +200,7 @@ jobs:
           static void* s_runner = 0;
           static u32 s_np_handle = 0;
           static u32 s_obj_handle = 0;
+          static u32 s_runner_handle = 0;
 
           static void* make_nullable(void* klass, const void* valueData) {
             if (!klass || !valueData) return 0;
@@ -236,61 +239,33 @@ jobs:
             invoke(ms, to, p);
           }
 
-          static void* find_spawn(void* clsRunner) {
-            if (!clsRunner) return 0;
-            void* iter = 0;
-            for (int guard = 0; guard < 4000; guard++) {
-              void* m = api.class_get_methods(clsRunner, &iter);
-              if (!m) break;
-              const char* nm = api.method_get_name(m);
-              if (!nm || !str_eq(nm, "Spawn")) continue;
-              if (api.method_get_param_count(m) != 6) continue;
-              if (api.method_is_generic && api.method_is_generic(m)) continue;
-              const void* pt = api.method_get_param(m, 0);
-              if (!pt || !api.type_get_name) continue;
-              char* tn = api.type_get_name(pt);
-              if (!tn) continue;
-              if (str_has(tn, "NetworkObject")) return m;
+          static void* find_in_chain(void* cls, const char* name, int argc, const char* paramHas) {
+            for (int depth = 0; depth < 24 && cls; depth++) {
+              void* iter = 0;
+              for (int guard = 0; guard < 6000; guard++) {
+                void* m = api.class_get_methods(cls, &iter);
+                if (!m) break;
+                const char* nm = api.method_get_name(m);
+                if (!nm || !str_eq(nm, name)) continue;
+                if ((int)api.method_get_param_count(m) != argc) continue;
+                if (api.method_is_generic && api.method_is_generic(m)) continue;
+                if (paramHas) {
+                  const void* pt = api.method_get_param(m, 0);
+                  if (!pt) continue;
+                  if (!api.type_get_name) return m;
+                  char* tn = api.type_get_name(pt);
+                  if (tn && str_has(tn, paramHas)) return m;
+                } else {
+                  return m;
+                }
+              }
+              cls = api.class_get_parent ? api.class_get_parent(cls) : 0;
             }
             return 0;
           }
-
-          static void* find_getcomponent(void* clsObj) {
-            if (!clsObj) return 0;
-            void* iter = 0;
-            for (int guard = 0; guard < 4000; guard++) {
-              void* m = api.class_get_methods(clsObj, &iter);
-              if (!m) break;
-              const char* nm = api.method_get_name(m);
-              if (!nm || !str_eq(nm, "GetComponent")) continue;
-              if (api.method_get_param_count(m) != 1) continue;
-              if (api.method_is_generic && api.method_is_generic(m)) continue;
-              const void* pt = api.method_get_param(m, 0);
-              if (!pt || !api.type_get_name) continue;
-              char* tn = api.type_get_name(pt);
-              if (tn && str_has(tn, "Type")) return m;
-            }
-            return 0;
-          }
-
-          static void* find_despawn(void* clsRunner) {
-            if (!clsRunner) return 0;
-            void* iter = 0;
-            for (int guard = 0; guard < 4000; guard++) {
-              void* m = api.class_get_methods(clsRunner, &iter);
-              if (!m) break;
-              const char* nm = api.method_get_name(m);
-              if (!nm || !str_eq(nm, "Despawn")) continue;
-              if (api.method_get_param_count(m) != 1) continue;
-              if (api.method_is_generic && api.method_is_generic(m)) continue;
-              const void* pt = api.method_get_param(m, 0);
-              if (!pt) continue;
-              if (!api.type_get_name) return m;
-              char* tn = api.type_get_name(pt);
-              if (tn && str_has(tn, "NetworkObject")) return m;
-            }
-            return 0;
-          }
+          static void* find_spawn(void* clsRunner) { return find_in_chain(clsRunner, "Spawn", 6, "NetworkObject"); }
+          static void* find_getcomponent(void* clsObj) { return find_in_chain(clsObj, "GetComponent", 1, "Type"); }
+          static void* find_despawn(void* clsRunner) { return find_in_chain(clsRunner, "Despawn", 1, "NetworkObject"); }
 
           static void spawn_bot(void) {
             if (s_netplayer) return;
@@ -454,15 +429,16 @@ jobs:
             if (api.gchandle_new) {
               s_np_handle = api.gchandle_new(netPlayer, 0);
               s_obj_handle = api.gchandle_new(spawned, 0);
+              s_runner_handle = api.gchandle_new(runner, 0);
             }
           }
 
           static void despawn_bot(void) {
             if (!s_netplayer) return;
             if (!api_ready) { s_netplayer = 0; s_networkobj = 0; return; }
-            if (s_np_handle && api.gchandle_get_target) {
-              void* t = api.gchandle_get_target(s_np_handle);
-              if (!t) { s_netplayer = 0; s_networkobj = 0; s_np_handle = 0; return; }
+            if (s_runner && s_runner_handle && api.gchandle_get_target) {
+              void* rt = api.gchandle_get_target(s_runner_handle);
+              if (!rt) s_runner = 0;
             }
             if (s_runner && s_networkobj) {
               void* clsRunner = api.object_get_class(s_runner);
@@ -478,8 +454,10 @@ jobs:
             }
             if (s_np_handle && api.gchandle_free) { api.gchandle_free(s_np_handle); }
             if (s_obj_handle && api.gchandle_free) { api.gchandle_free(s_obj_handle); }
+            if (s_runner_handle && api.gchandle_free) { api.gchandle_free(s_runner_handle); }
             s_np_handle = 0;
             s_obj_handle = 0;
+            s_runner_handle = 0;
             s_netplayer = 0;
             s_networkobj = 0;
             s_runner = 0;
@@ -570,7 +548,7 @@ jobs:
           cur.writeBigUInt64LE(0x4000n, 0x238 + 40);
           // zero the stub area, then write the new stubs
           cur.fill(0, 0x3df0200, 0x3df0400);
-          for (let i = 0; i < 0x1000; i++) cur[0x3df1000 + i] = 0;
+          for (let i = 0; i < 0x3000; i++) cur[0x3df1000 + i] = 0;
           blob.copy(cur, 0x3df1000);
           const B = (from, to) => ((0x14000000 | (((to - from) >> 2) & 0x03ffffff)) >>> 0);
           const BL = (from, to) => ((0x94000000 | (((to - from) >> 2) & 0x03ffffff)) >>> 0);
@@ -592,6 +570,12 @@ jobs:
             aarch64-linux-gnu-objdump -D -b binary -m aarch64 --adjust-vma=0x3e0b200 /tmp/s.bin
             echo "== readelf"
             aarch64-linux-gnu-readelf -l libbunimod.so 2>&1 | tail -12
+            echo "== instance fn"
+            aarch64-linux-gnu-objdump -d --start-address=0x3719b10 --stop-address=0x3719b70 libbunimod.so
+            echo "== runner fn"
+            aarch64-linux-gnu-objdump -d --start-address=0x3719c30 --stop-address=0x3719c90 libbunimod.so
+            echo "== string ctor fn"
+            aarch64-linux-gnu-objdump -d --start-address=0x36ca1d0 --stop-address=0x36ca230 libbunimod.so
             sha256sum libbunimod.so
           } >> so-patch.txt 2>&1
           wc -c so-patch.txt
