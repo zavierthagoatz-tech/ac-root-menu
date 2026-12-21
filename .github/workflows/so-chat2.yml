@@ -1,4 +1,4 @@
-name: so chat1
+name: so chat2
 on:
   push:
     paths-ignore:
@@ -17,13 +17,14 @@ jobs:
           sudo apt-get install -y -qq binutils-aarch64-linux-gnu
       - name: scan
         run: |
-          node <<'EOF' > so-chat1.txt 2>&1
+          node <<'EOF' > so-chat2.txt 2>&1
           const fs = require("fs");
           const cp = require("child_process");
           const buf = fs.readFileSync("libbunimod.so");
           const out = [];
           const log = (...a) => { out.push(a.join(" ")); };
           const H = (n) => "0x" + (n >>> 0).toString(16);
+          const TEXT0 = 0x36c2a10, TEXT1 = 0x3d07dd0;
           function sx(v, bits) { const m = 1 << (bits - 1); return (v & m) ? v - (m << 1) : v; }
           const U64 = (o) => buf.readBigUInt64LE(o);
           try {
@@ -54,30 +55,73 @@ jobs:
               return best;
             }
             function why(a) { const n = near(a); if (!n) return "?"; return n.name + "+0x" + (a - n.addr).toString(16); }
-            for (const t of [0x395ad48, 0x395b25c]) log("site", H(t), "->", why(t));
-            log("== symbols chat / recognise");
-            for (const s of syms) if (/chat|Chat|VoiceBot|Vosk|vosk|Recogn|Speech|Transcript|Phrase/i.test(s.name) && !/_ZN5ImGui/.test(s.name)) log("  ", H(s.addr), s.name);
+            const relaPlt = secs.find(s => s.type === 4 && (s.flags & 0x40));
+            const gotName = new Map();
+            for (let o = relaPlt.off; o + 24 <= relaPlt.off + relaPlt.size; o += 24) {
+              const r_off = Number(U64(o)); const info = U64(o + 8);
+              gotName.set(r_off, dynNames[Number(info >> 32n)] || "?");
+            }
+            const pltSec = secs.find(s => s.type === 1 && s.addr === 0x3d07ee0);
+            const pltName = new Map();
+            for (let p = pltSec.addr; p + 16 <= pltSec.addr + pltSec.size; p += 16) {
+              const w0 = buf.readUInt32LE(p);
+              if (((w0 & 0x9f000000) >>> 0) !== 0x90000000 || (w0 & 31) !== 16) continue;
+              const imm = sx(((((w0 >>> 5) & 0x7ffff) << 2) | ((w0 >>> 29) & 3)), 21);
+              const page = (((p & ~0xfff) + imm * 4096) >>> 0);
+              const w1 = buf.readUInt32LE(p + 4);
+              if (!(((w1 & 0xffc00000) >>> 0) === 0xf9400000 && ((w1 >>> 5) & 31) === 16 && (w1 & 31) === 17)) continue;
+              const slot = (page + ((w1 >>> 10) & 0xfff) * 8) >>> 0;
+              const nm = gotName.get(slot);
+              if (nm) pltName.set(p, nm);
+            }
+            const bls = [];
+            for (let pc = TEXT0; pc + 4 <= TEXT1; pc += 4) {
+              const w = buf.readUInt32LE(pc);
+              if (((w & 0xfc000000) >>> 0) === 0x94000000) bls.push({ pc: pc, target: ((pc + sx(w & 0x3ffffff, 26) * 4) >>> 0) });
+            }
+            function callersOf(target) { const r = []; for (const b of bls) if (b.target === target) r.push(b.pc); return r; }
             function disasm(a, b) {
               const r = cp.spawnSync("aarch64-linux-gnu-objdump", ["-d", "--start-address=" + a, "--stop-address=" + b, "libbunimod.so"], { maxBuffer: 1 << 28 });
               const lines = r.stdout.toString().split("\n");
               let n = 0;
               for (const l of lines) if (/^\s+[0-9a-f]+:/.test(l)) n++;
               log("  [disasm", H(a), "..", H(b), "status", r.status, "insns", n, "]");
-              if (n === 0) log("  stderr: " + r.stderr.toString().slice(0, 300));
               for (const l of lines) if (/^\s*[0-9a-f]+:|^[0-9a-f]{16} </.test(l)) log("  " + l);
             }
-            log("== disasm around parse call 1 (0x395ad48)");
-            disasm(0x395ac78, 0x395aec0);
-            log("== disasm around parse call 2 (0x395b25c)");
-            disasm(0x395b160, 0x395b3b4);
+            const hits = [];
+            for (const [p, nm] of pltName) if (nm.startsWith("_ZN8VoiceBot6detail6handle")) hits.push(p);
+            log("handle plt", hits.map((p) => H(p) + " " + pltName.get(p)).join(" | "));
+            for (const p of hits) {
+              const c = callersOf(p);
+              log("handle callers via", H(p), c.length, c.map((x) => H(x) + " " + why(x)).join(" | "));
+              for (const a of c.slice(0, 4)) {
+                const n = near(a);
+                let start = n ? n.addr : a - 0x80;
+                if (a - start > 0x1200) start = a - 0x100;
+                log("== disasm handle caller", H(a), "from", H(start));
+                disasm(start, a + 0x140);
+              }
+            }
+            const cd = callersOf(0x395ac78);
+            log("handle direct callers", cd.length, cd.map((x) => H(x) + " " + why(x)).join(" | "));
+            log("== OnRemoteAudio 0x36e80b0");
+            disasm(0x36e80b0, 0x36e8300);
+            const ora = [];
+            for (const [p, nm] of pltName) if (nm.indexOf("OnRemoteAudio") >= 0) ora.push(p);
+            for (const p of ora) {
+              const c = callersOf(p);
+              log("OnRemoteAudio plt", H(p), pltName.get(p), "callers", c.length, c.map((x) => H(x) + " " + why(x)).join(" | "));
+            }
+            const orad = callersOf(0x36e80b0);
+            log("OnRemoteAudio direct callers", orad.length, orad.map((x) => H(x) + " " + why(x)).join(" | "));
           } catch (e) { log("ERR " + (e && e.stack ? e.stack : String(e))); }
           console.log(out.join("\n"));
           EOF
-          wc -c so-chat1.txt
+          wc -c so-chat2.txt
       - name: commit
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add -A
-          git commit -m "chat scan 1 output" || true
+          git commit -m "chat scan 2 output" || true
           git push || true
