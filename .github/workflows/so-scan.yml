@@ -1,0 +1,47 @@
+name: so scan
+on:
+  push:
+    paths-ignore:
+      - so-*.txt
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: install aarch64 binutils
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq binutils-aarch64-linux-gnu
+      - name: scan
+        run: |
+          {
+            echo "== fusion/netplayer symbols"
+            aarch64-linux-gnu-nm -D --defined-only libbunimod.so | grep -iE 'Fusion|PrefabGen|NetworkRunner|NetworkSession|NetworkManager|NetworkPrefab|PlayerRef|NetworkedPlayer|NetworkObject' | head -200
+            echo "== BNM api symbols (non-template)"
+            aarch64-linux-gnu-nm -D --defined-only libbunimod.so | grep -E ' _ZN3BNM' | grep -vE 'basic_string|vector|__ndk1|unordered|allocator|pair|tuple|__hash|__tree|__split|unique_ptr|__compressed|__move|piecewise' | head -250
+            echo "== BNM::Internal"
+            aarch64-linux-gnu-nm -D --defined-only libbunimod.so | grep -E 'BNM8Internal|_ZN3BNM8Internal' | head -80
+          } > so-scan1.txt 2>&1
+          node <<'EOF' >> so-scan1.txt 2>&1
+          const fs = require("fs");
+          const buf = fs.readFileSync("libbunimod.so");
+          const str = buf.toString("latin1");
+          const out = [];
+          for (const kw of ["NetworkedPlayer", "PrefabGenerator", "NetworkRunner", "PrefabTable", "WaitForResult", "get_LocalPlayer", "NetworkSpawnFlags", "Photon", "AnimalCompany.NetworkManager"]) {
+            const hits = []; let i = -1;
+            while ((i = str.indexOf(kw, i + 1)) >= 0 && hits.length < 20) hits.push("0x" + i.toString(16));
+            out.push(kw + " -> " + hits.join(", "));
+          }
+          console.log(out.join("\n"));
+          EOF
+          wc -c so-scan1.txt
+      - name: commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add so-scan1.txt
+          git commit -m "scan output" || true
+          git push || true
