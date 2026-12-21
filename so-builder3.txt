@@ -1,0 +1,173 @@
+ehdr: type 3 machine 183 version 1 entry 0x0
+phoff 0x40 shoff 0x3deebb8 flags 0x0 ehsize 64 phentsize 56 phnum 10 shentsize 64 shnum 28 shstrndx 27
+PH 0 type 6 flags 4 off 0x40 va 0x40 pa 0x40 filesz 0x230 memsz 0x230 align 0x8
+PH 1 type 1 flags 5 off 0x0 va 0x0 pa 0x0 filesz 0x3d3c630 memsz 0x3d3c630 align 0x4000
+PH 2 type 1 flags 6 off 0x3d3c630 va 0x3d40630 pa 0x3d40630 filesz 0xab0e0 memsz 0xab9d0 align 0x4000
+PH 3 type 1 flags 6 off 0x3de7710 va 0x3def710 pa 0x3def710 filesz 0x70e0 memsz 0x1b888 align 0x4000
+PH 4 type 2 flags 6 off 0x3dc7f90 va 0x3dcbf90 pa 0x3dcbf90 filesz 0x1e0 memsz 0x1e0 align 0x8
+PH 5 type 1685382482 flags 4 off 0x3d3c630 va 0x3d40630 pa 0x3d40630 filesz 0xab0e0 memsz 0xab9d0 align 0x1
+PH 6 type 1685382480 flags 4 off 0x34bd4ec va 0x34bd4ec pa 0x34bd4ec filesz 0x5a744 memsz 0x5a744 align 0x4
+PH 7 type 1685382481 flags 6 off 0x0 va 0x0 pa 0x0 filesz 0x0 memsz 0x0 align 0x0
+PH 8 type 4 flags 4 off 0x238 va 0x238 pa 0x238 filesz 0xbc memsz 0xbc align 0x4
+PH 9 type 1 flags 6 off 0x3df0000 va 0x3e0b000 pa 0x3e0b000 filesz 0x100000 memsz 0x100000 align 0x1000
+file size 0x3ef0000
+SH 0  type 0 flags 0x0 addr 0x0 off 0x0 size 0x0
+SH 1 .note.android.ident type 7 flags 0x2 addr 0x238 off 0x238 size 0x98
+SH 2 .note.gnu.build-id type 7 flags 0x2 addr 0x2d0 off 0x2d0 size 0x24
+SH 3 .dynsym type 11 flags 0x2 addr 0x2f8 off 0x2f8 size 0x89ce8
+SH 4 .gnu.version type 1879048191 flags 0x2 addr 0x89fe0 off 0x89fe0 size 0xb7be
+SH 5 .gnu.version_r type 1879048190 flags 0x2 addr 0x957a0 off 0x957a0 size 0x80
+SH 6 .gnu.hash type 1879048182 flags 0x2 addr 0x95820 off 0x95820 size 0x2c684
+SH 7 .dynstr type 3 flags 0x2 addr 0xc1ea4 off 0xc1ea4 size 0x1683db
+SH 8 .rela.dyn type 4 flags 0x2 addr 0x22a280 off 0x22a280 size 0xe4720
+SH 9 .rela.plt type 4 flags 0x42 addr 0x30e9a0 off 0x30e9a0 size 0x4eac8
+SH 10 .gcc_except_table type 1 flags 0x2 addr 0x35d468 off 0x35d468 size 0x1b924
+SH 11 .rodata type 1 flags 0x200032 addr 0x378d90 off 0x378d90 size 0x314475c
+SH 12 .eh_frame_hdr type 1 flags 0x2 addr 0x34bd4ec off 0x34bd4ec size 0x5a744
+SH 13 .eh_frame type 1 flags 0x2 addr 0x3517c30 off 0x3517c30 size 0x1aade0
+SH 14 .text type 1 flags 0x6 addr 0x36c2a10 off 0x36c2a10 size 0x6453c0
+SH 15 __lcxx_override type 1 flags 0x6 addr 0x3d07dd0 off 0x3d07dd0 size 0x10c
+SH 16 .plt type 1 flags 0x6 addr 0x3d07ee0 off 0x3d07ee0 size 0x34750
+SH 17 .data.rel.ro type 1 flags 0x3 addr 0x3d40630 off 0x3d3c630 size 0x8b7b0
+SH 18 .fini_array type 15 flags 0x3 addr 0x3dcbde0 off 0x3dc7de0 size 0x10
+SH 19 .init_array type 14 flags 0x3 addr 0x3dcbdf0 off 0x3dc7df0 size 0x1a0
+SH 20 .dynamic type 6 flags 0x3 addr 0x3dcbf90 off 0x3dc7f90 size 0x1e0
+SH 21 .got type 1 flags 0x3 addr 0x3dcc170 off 0x3dc8170 size 0x51f0
+SH 22 .got.plt type 1 flags 0x3 addr 0x3dd1360 off 0x3dcd360 size 0x1a3b0
+SH 23 .relro_padding type 8 flags 0x3 addr 0x3deb710 off 0x3de7710 size 0x8f0
+SH 24 .data type 1 flags 0x200003 addr 0x3def710 off 0x3de7710 size 0x70e0
+SH 25 .bss type 8 flags 0x200003 addr 0x3df67f0 off 0x3dee7f0 size 0x147a8
+SH 26 .comment type 1 flags 0x30 addr 0x0 off 0x3dee7f0 size 0x2a5
+SH 27 .shstrtab type 3 flags 0x0 addr 0x0 off 0x3deea95 size 0x123
+== od
+ d0 99 fa 02 02 01 01 00 00 00 00 00 00 00 00 00
+ 03 00 b7 00 01 00 00 00 00 00 00 00 00 00 00 00
+ 40 00 00 00 00 00 00 00 b8 eb de 03 00 00 00 00
+ 00 00 00 00 40 00 38 00 0a 00 40 00 1c 00 1b 00
+ 06 00 00 00 04 00 00 00 40 00 00 00 00 00 00 00
+ 40 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00
+ 30 02 00 00 00 00 00 00 30 02 00 00 00 00 00 00
+ 08 00 00 00 00 00 00 00 01 00 00 00 05 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 30 c6 d3 03 00 00 00 00
+ 30 c6 d3 03 00 00 00 00 00 40 00 00 00 00 00 00
+ 01 00 00 00 06 00 00 00 30 c6 d3 03 00 00 00 00
+ 30 06 d4 03 00 00 00 00 30 06 d4 03 00 00 00 00
+ e0 b0 0a 00 00 00 00 00 d0 b9 0a 00 00 00 00 00
+ 00 40 00 00 00 00 00 00 01 00 00 00 06 00 00 00
+ 10 77 de 03 00 00 00 00 10 f7 de 03 00 00 00 00
+ 10 f7 de 03 00 00 00 00 e0 70 00 00 00 00 00 00
+ 88 b8 01 00 00 00 00 00 00 40 00 00 00 00 00 00
+ 02 00 00 00 06 00 00 00 90 7f dc 03 00 00 00 00
+ 90 bf dc 03 00 00 00 00 90 bf dc 03 00 00 00 00
+ e0 01 00 00 00 00 00 00 e0 01 00 00 00 00 00 00
+ 08 00 00 00 00 00 00 00 52 e5 74 64 04 00 00 00
+ 30 c6 d3 03 00 00 00 00 30 06 d4 03 00 00 00 00
+ 30 06 d4 03 00 00 00 00 e0 b0 0a 00 00 00 00 00
+ d0 b9 0a 00 00 00 00 00 01 00 00 00 00 00 00 00
+ 50 e5 74 64 04 00 00 00 ec d4 4b 03 00 00 00 00
+ ec d4 4b 03 00 00 00 00 ec d4 4b 03 00 00 00 00
+ 44 a7 05 00 00 00 00 00 44 a7 05 00 00 00 00 00
+ 04 00 00 00 00 00 00 00 51 e5 74 64 06 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+*
+ 04 00 00 00 04 00 00 00 38 02 00 00 00 00 00 00
+ 38 02 00 00 00 00 00 00 38 02 00 00 00 00 00 00
+ bc 00 00 00 00 00 00 00 bc 00 00 00 00 00 00 00
+ 04 00 00 00 00 00 00 00 01 00 00 00 06 00 00 00
+ 00 00 df 03 00 00 00 00 00 b0 e0 03 00 00 00 00
+ 00 b0 e0 03 00 00 00 00 00 00 10 00 00 00 00 00
+ 00 00 10 00 00 00 00 00 00 10 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+*
+ 31 34 32 30 36 38 36 35 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+*
+ 04 00 00 00 14 00 00 00 03 00 00 00 47 4e 55 00
+ 24 fa d6 9c 7c 33 ca 66 fe 01 52 cd d3 64 f3 3f
+ 32 96 f4 1e 00 00 00 00 00 00 00 00 00 00 00 00
+== readelf
+readelf: Error: Not an ELF file - it has the wrong magic bytes at the start
+== objdump
+aarch64-linux-gnu-objdump: libbunimod.so: file format not recognized
+== objdump binary
+
+libbunimod.so:     file format binary
+
+
+Disassembly of section .data:
+
+000000000384bc90 <.data+0x189280>:
+ 384bc90:	5f534e45 	.inst	0x5f534e45 ; undefined
+ 384bc94:	6c6c6139 	ldnp	d25, d24, [x9, #-320]
+ 384bc98:	7461636f 	.inst	0x7461636f ; undefined
+ 384bc9c:	5349726f 	.inst	0x5349726f ; undefined
+ 384bca0:	45455f34 	usubwt	z20.h, z25.h, z5.b
+ 384bca4:	45767646 	subhnt	z6.b, z18.h, z22.h
+ 384bca8:	5f004545 	.inst	0x5f004545 ; undefined
+ 384bcac:	4e53545a 	.inst	0x4e53545a ; undefined
+ 384bcb0:	74754237 	.inst	0x74754237 ; undefined
+ 384bcb4:	736e6f74 	.inst	0x736e6f74 ; undefined
+ 384bcb8:	74756237 	.inst	0x74756237 ; undefined
+ 384bcbc:	736e6f74 	.inst	0x736e6f74 ; undefined
+ 384bcc0:	766c554d 	.inst	0x766c554d ; undefined
+ 384bcc4:	5f383545 	.inst	0x5f383545 ; undefined
+ 384bcc8:	5a5f0045 	.inst	0x5a5f0045 ; undefined
+ 384bccc:	534e4954 	.inst	0x534e4954 ; undefined
+ 384bcd0:	5f5f3674 	srsra	d20, d19, #33
+ 384bcd4:	316b646e 	adds	w14, w3, #0xad9, lsl #12
+ 384bcd8:	5f5f3031 	sqdmlal	s17, h1, v15.h[1]
+ 384bcdc:	636e7566 	.inst	0x636e7566 ; undefined
+ 384bce0:	6e6f6974 	.inst	0x6e6f6974 ; undefined
+ 384bce4:	665f5f36 	.inst	0x665f5f36 ; undefined
+ 384bce8:	49636e75 	.inst	0x49636e75 ; undefined
+ 384bcec:	7542374e 	cbhi	w14, #4, 0x384bbd4
+ 384bcf0:	6e6f7474 	uabd	v20.8h, v3.8h, v15.8h
+ 384bcf4:	75623773 	cblo	w19, #4, 0x384bbe0
+ 384bcf8:	6e6f7474 	uabd	v20.8h, v3.8h, v15.8h
+ 384bcfc:	6c554d73 	ldnp	d19, d19, [x11, #336]
+ 384bd00:	39354576 	strb	w22, [x11, #3409]
+ 384bd04:	534e455f 	.inst	0x534e455f ; undefined
+ 384bd08:	6c61395f 	ldnp	d31, d14, [x10, #-496]
+ 384bd0c:	61636f6c 	.inst	0x61636f6c ; undefined
+ 384bd10:	49726f74 	.inst	0x49726f74 ; undefined
+ 384bd14:	455f3453 	sabdlt	z19.h, z2.b, z31.b
+ 384bd18:	76764645 	.inst	0x76764645 ; undefined
+ 384bd1c:	00454545 	.inst	0x00454545 ; undefined
+ 384bd20:	53545a5f 	.inst	0x53545a5f ; undefined
+ 384bd24:	3674534e 	tbz	w14, #14, 0x384478c
+ 384bd28:	646e5f5f 	.inst	0x646e5f5f ; undefined
+ 384bd2c:	3031316b 	adr	x11, 0x38ae359
+ 384bd30:	75665f5f 	.inst	0x75665f5f ; undefined
+ 384bd34:	6974636e 	ldpsw	x14, x24, [x27, #-96]
+ 384bd38:	5f366e6f 	.inst	0x5f366e6f ; undefined
+ 384bd3c:	6e75665f 	umax	v31.8h, v18.8h, v21.8h
+ 384bd40:	374e4963 	tbnz	w3, #9, 0x384866c
+ 384bd44:	74747542 	.inst	0x74747542 ; undefined
+ 384bd48:	37736e6f 	tbnz	w15, #14, 0x3852b14
+ 384bd4c:	74747562 	.inst	0x74747562 ; undefined
+ 384bd50:	4d736e6f 	.inst	0x4d736e6f ; undefined
+ 384bd54:	45766c55 	raddhnt	z21.b, z2.h, z22.h
+ 384bd58:	455f3935 	uabdlb	z21.h, z9.b, z31.b
+ 384bd5c:	395f534e 	ldrb	w14, [x26, #2004]
+ 384bd60:	6f6c6c61 	.inst	0x6f6c6c61 ; undefined
+ 384bd64:	6f746163 	umlsl2	v3.4s, v11.8h, v4.h[3]
+ 384bd68:	34534972 	cbz	w18, 0x38f2694
+ 384bd6c:	4645455f 	.inst	0x4645455f ; undefined
+ 384bd70:	45457676 	smullt	z22.h, z19.b, z5.b
+ 384bd74:	5a5f0045 	.inst	0x5a5f0045 ; undefined
+ 384bd78:	374e5354 	tbnz	w20, #9, 0x38487e0
+ 384bd7c:	74747542 	.inst	0x74747542 ; undefined
+ 384bd80:	37736e6f 	tbnz	w15, #14, 0x3852b4c
+ 384bd84:	74747562 	.inst	0x74747562 ; undefined
+ 384bd88:	4d736e6f 	.inst	0x4d736e6f ; undefined
+ 384bd8c:	45766c55 	raddhnt	z21.b, z2.h, z22.h
+ 384bd90:	455f3935 	uabdlb	z21.h, z9.b, z31.b
+ 384bd94:	545a5f00 	b.eq	0x3900974  // b.none
+ 384bd98:	74534e49 	.inst	0x74534e49 ; undefined
+ 384bd9c:	6e5f5f36 	.inst	0x6e5f5f36 ; undefined
+ 384bda0:	31316b64 	adds	w4, w27, #0xc5a
+ 384bda4:	665f5f30 	.inst	0x665f5f30 ; undefined
+ 384bda8:	74636e75 	.inst	0x74636e75 ; undefined
+ 384bdac:	366e6f69 	tbz	w9, #13, 0x3848b98
+ 384bdb0:	75665f5f 	.inst	0x75665f5f ; undefined
