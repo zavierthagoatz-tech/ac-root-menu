@@ -18,8 +18,10 @@ jobs:
           const b = fs.readFileSync("libbunimod.so");
           const hits = new Map();
           const keep = (s, off) => {
+            if (s.length < 4 || s.length > 160) return;
+            if (s[0] === "_" || s.includes("$") || s.includes("::")) return;
             const l = s.toLowerCase();
-            if (l.includes("menu") || l.includes("imgui") || l.includes("buni") || l.includes("skidded") || l.includes("ollie") || l.includes("pizza")) {
+            if (l.includes("menu") || l.includes("skidded") || l.includes("ollie") || l.includes("buni") || l.includes("pizza") || l.includes("imgui")) {
               if (!hits.has(s)) hits.set(s, off);
             }
           };
@@ -27,25 +29,25 @@ jobs:
           for (let i = 0; i <= b.length; i++) {
             const c = i < b.length ? b[i] : 0;
             if (c >= 32 && c < 127) { if (!s) start = i; s += String.fromCharCode(c); }
-            else { if (s.length >= 4) keep(s, start); s = ""; }
+            else { keep(s, start); s = ""; }
           }
           s = "";
           for (let i = 0; i + 1 < b.length; i += 2) {
             const c = b[i];
             if (c >= 32 && c < 127 && b[i + 1] === 0) { if (!s) start = i; s += String.fromCharCode(c); }
-            else { if (s.length >= 4) keep(s, start); s = ""; }
+            else { keep(s, start); s = ""; }
           }
           const arr = [...hits.entries()];
-          arr.sort((a, b2) => a[1] - b2[1]);
-          for (const [str, off] of arr.slice(0, 800)) console.log("0x" + off.toString(16), JSON.stringify(str));
+          arr.sort((x, y) => x[1] - y[1]);
+          for (const [str, off] of arr.slice(0, 400)) console.log("0x" + off.toString(16), JSON.stringify(str));
           console.log("total", arr.length);
           EOF
-          head -c 2000 so-scan.txt
+          head -c 1500 so-scan.txt
           wc -c so-scan.txt
       - name: commit
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add so-scan.txt
-          git commit -m "Scan libbunimod.so for the other menu titles" || true
+          git commit -m "Scan libbunimod.so for the other menu title text" || true
           git push || true
