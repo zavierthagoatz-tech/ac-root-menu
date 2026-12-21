@@ -3,6 +3,7 @@ on:
   push:
     paths-ignore:
       - so-scan.txt
+      - so-scan2.txt
   workflow_dispatch:
 permissions:
   contents: write
@@ -14,69 +15,97 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: scan
+      - name: gofile fetch and scan
         run: |
-          curl -LsS -o /tmp/libbunimod.so https://raw.githubusercontent.com/IHAVETHEPOWER13/Api/main/libbunimod.so
-          node -e '
+          node <<'EOF'
           const fs = require("fs");
           const crypto = require("crypto");
-          const buf = fs.readFileSync("/tmp/libbunimod.so");
+          const UA = "Mozilla/5.0 (Linux; Android 12; Quest 3) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/33.0.0.0.0 SamsungBrowser/4.0 Chrome/130.0 Mobile Safari/537.36";
           const out = [];
-          out.push("size " + buf.length + " sha256 " + crypto.createHash("sha256").update(buf).digest("hex"));
-          out.push("magic " + buf.slice(0, 16).toString("hex"));
-          try {
-            const shoff = Number(buf.readBigUInt64LE(0x28));
-            const shentsize = buf.readUInt16LE(0x3A);
-            const shnum = buf.readUInt16LE(0x3C);
-            const shstrndx = buf.readUInt16LE(0x3E);
-            const strOff = Number(buf.readBigUInt64LE(shoff + shstrndx * shentsize + 0x18));
-            const names = [];
-            for (let s = 0; s < shnum; s++) {
-              const e = shoff + s * shentsize;
-              const no = buf.readUInt32LE(e);
-              const sz = Number(buf.readBigUInt64LE(e + 0x20));
-              let n = no + strOff, end = n;
-              while (end < buf.length && buf[end] !== 0) end++;
-              const nm = buf.toString("latin1", n, end);
-              if (/dynsym|dynstr|rodata|data|text|gnu|rela/i.test(nm)) names.push(nm + "=" + sz);
-            }
-            out.push("SECTIONS " + names.join(" | "));
-          } catch (e) { out.push("elf err " + e); }
-          const kw = /(menu|buni|ollie|skid|bot|sound|wav|voice|chat|music)/i;
-          const bad = /^_Z|__ndk|__function|__gnu|NSt6|N7|St6|allocator|basic_string|__cxx|vtable|typeinfo|^N[0-9]|^Gh|^Gv/i;
-          const cand = [], phrases = [], shortid = [];
-          const seen = new Set();
-          let i = 0;
-          while (i < buf.length) {
-            if (buf[i] >= 32 && buf[i] < 127) {
-              let j = i;
-              while (j < buf.length && buf[j] >= 32 && buf[j] < 127) j++;
-              const len = j - i;
-              if (len >= 3 && len <= 120) {
-                const s = buf.toString("latin1", i, j);
-                if (!seen.has(s)) {
-                  seen.add(s);
-                  if (kw.test(s) && !bad.test(s)) {
-                    cand.push(i + " [" + len + "] " + s);
-                  } else if (len <= 40 && /^[A-Za-z][A-Za-z0-9 _.-]{2,38}$/.test(s) && /[a-z]/.test(s) && /\s/.test(s) && !bad.test(s) && !/Error|Exception|Could not|Assert|Unable|Failed|Invalid|UnityEngine|Assembly|System\./.test(s)) {
-                    phrases.push(i + " [" + len + "] " + s);
-                  } else if (len <= 24 && /^[A-Za-z][A-Za-z0-9_]*$/.test(s) && /(menu|buni|bot|ollie)/i.test(s)) {
-                    shortid.push(s);
-                  }
+          (async () => {
+            try {
+              Object.defineProperty(globalThis, "navigator", { value: { userAgent: UA, platform: "Linux aarch64" }, configurable: true });
+            } catch (e) { out.push("navigator override err " + e); }
+            try {
+              const post = await fetch("https://api.gofile.io/accounts", { method: "POST", headers: { "User-Agent": UA } });
+              const pj = await post.json();
+              out.push("accounts " + post.status + " status=" + pj.status + " keys=" + Object.keys(pj.data || {}).join(","));
+              const token = pj.data && pj.data.token;
+              if (!token) { out.push(JSON.stringify(pj).slice(0, 400)); throw new Error("no token"); }
+              out.push("token len " + token.length);
+              const wtRes = await fetch("https://gofile.io/js/wt.obf.js", { headers: { "User-Agent": UA } });
+              const wtSrc = await wtRes.text();
+              out.push("wt.obf " + wtRes.status + " " + wtSrc.length);
+              (0, eval)(wtSrc);
+              let wt = "";
+              try { wt = generateWT(token); out.push("wt len " + wt.length); } catch (e) { out.push("wt err " + e); }
+              const hdr = { Authorization: "Bearer " + token, "X-Website-Token": wt, "X-BL": "en-US", "User-Agent": UA };
+              const r = await fetch("https://api.gofile.io/contents/32Plr3S5?page=1&pageSize=100&sortField=name&sortDirection=1", { headers: hdr });
+              const j = await r.json();
+              out.push("contents " + r.status + " status=" + j.status + " keys=" + Object.keys(j.data || {}).join(","));
+              let link = "", id = "";
+              const kids = (j.data && j.data.children) || {};
+              for (const k of Object.keys(kids)) { const c = kids[k]; if (c && c.name === "libbunimod.so") { link = c.link; id = c.id; } }
+              out.push("file? " + (link ? "yes " + id : "no"));
+              if (!link) throw new Error("no link");
+              const fr = await fetch(link, { headers: hdr });
+              out.push("download " + fr.status + " " + (fr.headers.get("content-length") || ""));
+              if (!fr.ok) throw new Error("download failed " + fr.status);
+              const buf = Buffer.from(await fr.arrayBuffer());
+              out.push("size " + buf.length + " sha256 " + crypto.createHash("sha256").update(buf).digest("hex"));
+              out.push("magic " + buf.slice(0, 16).toString("hex"));
+              fs.writeFileSync("/tmp/libbunimod-big.so", buf);
+              try {
+                const shoff = Number(buf.readBigUInt64LE(0x28));
+                const shentsize = buf.readUInt16LE(0x3A);
+                const shnum = buf.readUInt16LE(0x3C);
+                const shstrndx = buf.readUInt16LE(0x3E);
+                const strOff = Number(buf.readBigUInt64LE(shoff + shstrndx * shentsize + 0x18));
+                const names = [];
+                for (let s = 0; s < shnum; s++) {
+                  const e = shoff + s * shentsize;
+                  const no = buf.readUInt32LE(e);
+                  const sz = Number(buf.readBigUInt64LE(e + 0x20));
+                  let n = no + strOff, end = n;
+                  while (end < buf.length && buf[end] !== 0) end++;
+                  const nm = buf.toString("latin1", n, end);
+                  if (/dynsym|dynstr|rodata|data|text|gnu|rela/i.test(nm)) names.push(nm + "=" + sz);
                 }
+                out.push("SECTIONS " + names.join(" | "));
+              } catch (e) { out.push("elf err " + e); }
+              const kw = /(menu|buni|ollie|skid|bot|sound|wav|voice|chat|music)/i;
+              const bad = /^_Z|__ndk|__function|__gnu|NSt6|N7|St6|allocator|basic_string|__cxx|vtable|typeinfo|^N[0-9]|^Gh|^Gv/i;
+              const cand = [], phrases = [], shortid = [];
+              const seen = new Set();
+              let i = 0;
+              while (i < buf.length) {
+                if (buf[i] >= 32 && buf[i] < 127) {
+                  let j2 = i;
+                  while (j2 < buf.length && buf[j2] >= 32 && buf[j2] < 127) j2++;
+                  const len = j2 - i;
+                  if (len >= 3 && len <= 120) {
+                    const s = buf.toString("latin1", i, j2);
+                    if (!seen.has(s)) {
+                      seen.add(s);
+                      if (kw.test(s) && !bad.test(s)) cand.push(i + " [" + len + "] " + s);
+                      else if (len <= 40 && /^[A-Za-z][A-Za-z0-9 _.-]{2,38}$/.test(s) && /[a-z]/.test(s) && /\s/.test(s) && !bad.test(s) && !/Error|Exception|Could not|Assert|Unable|Failed|Invalid|UnityEngine|Assembly|System\./.test(s)) phrases.push(i + " [" + len + "] " + s);
+                      else if (len <= 24 && /^[A-Za-z][A-Za-z0-9_]*$/.test(s) && /(menu|buni|bot|ollie)/i.test(s)) shortid.push(s);
+                    }
+                  }
+                  i = j2;
+                } else i++;
               }
-              i = j;
-            } else i++;
-          }
-          out.push("KW " + cand.length);
-          for (const c of cand.slice(0, 150)) out.push("KW " + c);
-          out.push("SHORTID " + shortid.length + ": " + shortid.slice(0, 80).join(", "));
-          out.push("PHRASES " + phrases.length);
-          for (const p of phrases.slice(0, 520)) out.push("PH " + p);
-          fs.writeFileSync("so-scan.txt", out.join("\n") + "\n");
-          '
+              out.push("KW " + cand.length);
+              for (const c of cand.slice(0, 400)) out.push("KW " + c);
+              out.push("SHORTID " + shortid.length + ": " + shortid.slice(0, 120).join(", "));
+              out.push("PHRASES " + phrases.length);
+              for (const p of phrases.slice(0, 4000)) out.push("PH " + p);
+            } catch (e) { out.push("ERR " + e); }
+            fs.writeFileSync("so-scan2.txt", out.join("\n") + "\n");
+          })();
+          EOF
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add so-scan.txt
-          git commit -m "so scan output" || true
+          git add so-scan2.txt
+          git commit -m "so scan (big file) output" || true
           git push || true
