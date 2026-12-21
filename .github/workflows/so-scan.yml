@@ -11,56 +11,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: install aarch64 binutils
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq binutils-aarch64-linux-gnu
       - name: analyze
         run: |
-          node <<'EOF' > so-syms.txt 2>&1
-          const cp = require("child_process");
+          node <<'EOF' > so-strings.txt 2>&1
           const fs = require("fs");
-          const out = [];
-          const nm = cp.execSync("aarch64-linux-gnu-nm -D -n --defined-only libbunimod.so", {maxBuffer: 1e9}).toString().split("\n");
-          const syms = [];
-          for (const l of nm) {
-            const m = l.match(/^([0-9a-f]+)\s+([0-9a-f]*)\s*([A-Za-z])\s+(.*)$/);
-            if (m) syms.push({a: parseInt(m[1], 16), sz: parseInt(m[2]||"0",16), t: m[3], n: m[4]});
-          }
-          function near(addr) {
-            let best = null;
-            for (const s of syms) if (s.a <= addr && (!best || s.a > best.a)) best = s;
-            out.push("NEAR 0x"+addr.toString(16)+": " + (best ? best.n + " +0x"+(addr-best.a).toString(16) + " sz=0x"+best.sz.toString(16) : "none"));
-          }
-          for (const a of [0x38bd6f8, 0x38eda44, 0x36e8a3c]) near(a);
-          out.push("== Soundboard / VoiceChanger / Chat / player-rig symbols");
-          const kw = /Soundboard|VoiceChanger|Chat|Speech|Speak|RigMods|Clone|Cosmetic|NameTag|Nametag|Body|Instantiate|NetworkPlayer|PlayerView|GameObject|SetName|Rig\b/i;
-          for (const s of syms) if (kw.test(s.n) && !/ImGui|std::|St6__ndk1/.test(s.n) && s.t !== "U") out.push("0x"+s.a.toString(16)+" sz=0x"+s.sz.toString(16)+" "+s.t+" "+s.n);
-          out.push("== interesting strings");
           const buf = fs.readFileSync("libbunimod.so");
-          const rx = /[\x20-\x7e]{4,}/g;
-          const str = buf.toString("latin1");
-          let total = 0;
-          const hits = [];
+          const out = [];
+          const lo = 0x378000, hi = 0x3c0000;
+          const rx = /[\x20-\x7e]{3,}/g;
+          const str = buf.slice(lo, hi).toString("latin1");
           let m;
-          while ((m = rx.exec(str)) && total < 400000) {
-            total++;
+          const kws = [/http/i, /tts/i, /speech/i, /voice/i, /word/i, /phrase/i, /soundboard/i, /\.mp3/i, /reply/i, /hello|greet/i];
+          while ((m = rx.exec(str))) {
             const s = m[0];
-            if (/blue star|olliebox|reply|spoken|hear sound|soundboard|tts|speak|shut ?down|who are you|introduce/i.test(s) && s.length < 160) hits.push("0x"+m.index.toString(16)+": "+JSON.stringify(s));
+            for (const k of kws) if (k.test(s)) { out.push("0x"+(lo+m.index).toString(16)+": "+JSON.stringify(s)); break; }
           }
-          out.push("hits=" + hits.length);
-          for (const h of hits.slice(0, 300)) out.push(h);
           console.log(out.join("\n"));
+          console.log("total", out.length);
           EOF
-          {
-            echo "== reply function full"
-            aarch64-linux-gnu-objdump -d --start-address=0x391b480 --stop-address=0x391c120 libbunimod.so
-          } >> so-syms.txt 2>&1
-          wc -c so-syms.txt
+          wc -c so-strings.txt
       - name: commit
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add so-syms.txt
-          git commit -m "symbols output" || true
+          git add so-strings.txt
+          git commit -m "strings output" || true
           git push || true
