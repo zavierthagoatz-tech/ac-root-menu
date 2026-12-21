@@ -1,0 +1,73 @@
+name: so chat3
+on:
+  push:
+    paths-ignore:
+      - so-*.txt
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq binutils-aarch64-linux-gnu
+      - name: scan
+        run: |
+          node <<'EOF' > so-chat3.txt 2>&1
+          const fs = require("fs");
+          const cp = require("child_process");
+          const buf = fs.readFileSync("libbunimod.so");
+          const out = [];
+          const log = (...a) => { out.push(a.join(" ")); };
+          const H = (n) => "0x" + (n >>> 0).toString(16);
+          const TEXT0 = 0x36c2a10, TEXT1 = 0x3d07dd0;
+          function sx(v, bits) { const m = 1 << (bits - 1); return (v & m) ? v - (m << 1) : v; }
+          const U64 = (o) => buf.readBigUInt64LE(o);
+          try {
+            function findStr(kw) {
+              const b = Buffer.from(kw, "latin1");
+              const res = []; let i = 0;
+              while ((i = buf.indexOf(b, i)) >= 0) { res.push(i); i += 1; if (res.length > 120) break; }
+              return res;
+            }
+            function strAt(a) {
+              let e = a; while (e < buf.length && e < a + 100 && buf[e] !== 0 && buf[e] >= 32 && buf[e] < 127) e++;
+              return buf.toString("latin1", a, e);
+            }
+            for (const k of ["Chat", "chat", "SendChat", "ChatMessage", "ChatBox"]) {
+              const rr = findStr(k);
+              log("== find", k, rr.length);
+              for (const a of rr) {
+                if (a < 0x378d90 || a > 0x34bd4ec) continue;
+                log("  ", H(a), JSON.stringify(strAt(a).slice(0, 90)));
+              }
+            }
+            function disasm(a, b) {
+              const r = cp.spawnSync("aarch64-linux-gnu-objdump", ["-d", "--start-address=" + a, "--stop-address=" + b, "libbunimod.so"], { maxBuffer: 1 << 28 });
+              const lines = r.stdout.toString().split("\n");
+              let n = 0;
+              for (const l of lines) if (/^\s+[0-9a-f]+:/.test(l)) n++;
+              log("  [disasm", H(a), "..", H(b), "status", r.status, "insns", n, "]");
+              for (const l of lines) if (/^\s*[0-9a-f]+:|^[0-9a-f]{16} </.test(l)) log("  " + l);
+            }
+            log("== Hooks::new_Rtc_ProcessAudio 0x36e77cc");
+            disasm(0x36e77cc, 0x36e7dd0);
+            log("== Hooks::new_Rtc_SinkProcess 0x36e7f24");
+            disasm(0x36e7f24, 0x36e80b0);
+            log("== Hooks::new_PhMic_Read 0x36e86c8");
+            disasm(0x36e86c8, 0x36e8b00);
+          } catch (e) { log("ERR " + (e && e.stack ? e.stack : String(e))); }
+          console.log(out.join("\n"));
+          EOF
+          wc -c so-chat3.txt
+      - name: commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -m "chat scan 3 output" || true
+          git push || true
