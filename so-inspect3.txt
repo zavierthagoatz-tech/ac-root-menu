@@ -1,0 +1,18 @@
+SECS ,.note.android.ident,.note.gnu.build-id,.dynsym,.gnu.version,.gnu.version_r,.gnu.hash,.dynstr,.rela.dyn,.rela.plt,.gcc_except_table,.rodata,.eh_frame_hdr,.eh_frame,.text,__lcxx_override,.plt,.data.rel.ro,.fini_array,.init_array,.dynamic,.got,.got.plt,.relro_padding,.data,.bss,.comment,.shstrtab
+TEXT {"type":1,"addr":57420304,"off":57420304,"size":6575040} RODATA {"type":1,"addr":3640720,"off":3640720,"size":51660636}
+TARGETS Skidded Menu=3990057 Hdr=3760467 BlueStarReply=3647370 VoiceBotToggle=3660675 BlueStarSpace=4003789
+.rela.dyn0 off=64226864 info=1027 add=64226864
+.rela.dyn0 off=64227040 info=1027 add=3926572
+.rela.dyn0 off=64227048 info=1027 add=3722241
+.rela.dyn cnt=38988 hits=0 :: 
+.rela.plt0 off=64820088 info=4294968322 add=0
+.rela.plt0 off=64820096 info=8589935618 add=0
+.rela.plt0 off=64820104 info=12884902914 add=0
+.rela.plt cnt=13427 hits=0 :: 
+COUNTS adr=339 adrp=0 add=0 ldr=0
+NEAR 0 :: 
+PTR4 Skidded Menu x0 :: 
+PTR4 Hdr x0 :: 
+PTR4 BlueStarReply x0 :: 
+PTR4 VoiceBotToggle x0 :: 
+PTR4 BlueStarSpace x0 :: 
