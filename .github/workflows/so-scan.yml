@@ -1,4 +1,4 @@
-name: so syms
+name: so patch
 on:
   push:
     paths-ignore:
@@ -7,7 +7,7 @@ on:
 permissions:
   contents: write
 jobs:
-  syms:
+  patch:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,50 +15,82 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq binutils-aarch64-linux-gnu
-      - name: analyze
+      - name: patch
         run: |
-          node <<'EOF' > so-syms.txt 2>&1
+          node <<'EOF' > so-patch.txt 2>&1
           const fs = require("fs");
           const buf = fs.readFileSync("libbunimod.so");
           const out = [];
+          const log = (...a) => out.push(a.join(" "));
+          const NEWVA = 0x3e0b000, NEWOFF = 0x3df0000;
+          const INTRO = NEWVA + 0x80, SHUT = NEWVA + 0x100;
+          const ON_STUB = NEWVA + 0x200, OFF_STUB = NEWVA + 0x300;
+          const AFTER = 0x3956c40;
+          const CTOR = 0x36ca1d0, SETSTATUS_PLT = 0x3d1f6a0, DTOR_PLT = 0x3d07fd0;
+          const STR_CTOR = (va) => { let o = ""; for (let i = 0; i < 120 && buf[va - 0x1b000 + i]; i++) o += String.fromCharCode(buf[va - 0x1b000 + i]); return o; };
+          log("intro:", JSON.stringify(STR_CTOR(INTRO)));
+          log("shut:", JSON.stringify(STR_CTOR(SHUT)));
+          log("site c38:", buf.readUInt32LE(0x3956c38).toString(16), "site c3c:", buf.readUInt32LE(0x3956c3c).toString(16));
+          let zero = true;
+          for (let o = 0x3df0200; o < 0x3df0380; o++) if (buf[o] !== 0) zero = false;
+          log("stub area zero:", zero);
+          if (buf.readUInt32LE(0x3956c38) !== 0x14000001 || buf.readUInt32LE(0x3956c3c) !== 0x14000001 || !zero) { log("ABORT checks failed"); console.log(out.join("\n")); process.exit(1); }
           const sx = (v, bits) => { const m = 1 << (bits - 1); return (v & m) ? v - (m << 1) : v; };
-          function adrpTarget(pc, w) {
-            const immlo = (w >>> 29) & 3, immhi = (w >>> 5) & 0x7ffff;
-            const imm = sx((immhi << 2) | immlo, 21);
-            return (((pc & ~0xfff) + imm * 4096) >>> 0);
+          const B = (from, to) => ((0x14000000 | (((to - from) >> 2) & 0x03ffffff)) >>> 0);
+          const BL = (from, to) => ((0x94000000 | (((to - from) >> 2) & 0x03ffffff)) >>> 0);
+          const ADRP = (from, to, rd) => {
+            const imm = ((to & ~0xfff) - (from & ~0xfff)) >> 12;
+            const immlo = imm & 3, immhi = (imm >> 2) & 0x7ffff;
+            return ((0x90000000 | (immlo << 29) | (immhi << 5) | rd) >>> 0);
+          };
+          const ADD64 = (rd, rn, imm12) => ((0x91000000 | (imm12 << 10) | (rn << 5) | rd) >>> 0);
+          const SUB_SP = (imm) => ((0xd1000000 | (imm << 10) | (31 << 5) | 31) >>> 0);
+          const ADD_SP = (imm) => ((0x91000000 | (imm << 10) | (31 << 5) | 31) >>> 0);
+          function stub(baseVa, strVa) {
+            const ws = []; let pc = baseVa;
+            const put = (f) => { ws.push(f(pc) >>> 0); pc += 4; };
+            put(() => SUB_SP(0x40));
+            put(() => 0xa9027bfd);
+            put(() => 0x910003fd);
+            put((p) => ADRP(p, strVa, 1));
+            put(() => ADD64(1, 1, strVa & 0xfff));
+            put(() => 0x910003e0);
+            put((p) => BL(p, CTOR));
+            put(() => 0x910003e0);
+            put((p) => BL(p, SETSTATUS_PLT));
+            put(() => 0x910003e0);
+            put((p) => BL(p, DTOR_PLT));
+            put(() => 0xa9427bfd);
+            put(() => ADD_SP(0x40));
+            put((p) => B(p, AFTER));
+            return ws;
           }
-          const textStart = 0x36c2a10, textEnd = 0x3d07dd0;
-          const refs = [];
-          for (let pc = textStart; pc < textEnd; pc += 4) {
-            const w = buf.readUInt32LE(pc);
-            if (((w & 0x9f000000) >>> 0) !== 0x90000000) continue;
-            const page = adrpTarget(pc, w);
-            if (page !== 0x3df6000 && page !== 0x3dcc000) continue;
-            for (let j = 1; j <= 6 && pc + j * 4 < textEnd; j++) {
-              const w2 = buf.readUInt32LE(pc + j * 4);
-              if (((w2 & 0x9f000000) >>> 0) === 0x90000000) break;
-              if (((w2 & 0xff800000) >>> 0) === 0x91000000 && ((w2 >>> 10) & 0xfff) === 0xf80 && page === 0x3df6000) { refs.push("0x"+pc.toString(16)+" (add +"+j+") -> 0x3df6f80"); break; }
-              if (((w2 & 0xffc00000) >>> 0) === 0xf9400000 && ((w2 >>> 10) & 0xfff) === 0x6d8 && page === 0x3dcc000) { refs.push("0x"+pc.toString(16)+" (ldr +"+j+") -> GOT 0x3dcc6d8"); break; }
-              if (((w2 & 0xff800000) >>> 0) === 0xd1000000 && ((w2 >>> 10) & 0xfff) === 0xf80 && page === 0x3df6000) { refs.push("0x"+pc.toString(16)+" (sub +"+j+") -> 0x3df6f80"); break; }
-            }
-          }
-          out.push("== refs to enabled (0x3df6f80) / GOT slot 0x3dcc6d8");
-          for (const r of refs) out.push(r);
-          out.push("count=" + refs.length);
+          const onW = stub(ON_STUB, INTRO), offW = stub(OFF_STUB, SHUT);
+          for (let i = 0; i < onW.length; i++) buf.writeUInt32LE(onW[i], ON_STUB - 0x1b000 + i * 4);
+          for (let i = 0; i < offW.length; i++) buf.writeUInt32LE(offW[i], OFF_STUB - 0x1b000 + i * 4);
+          buf.writeUInt32LE(B(0x3956c38, ON_STUB), 0x3956c38);
+          buf.writeUInt32LE(B(0x3956c3c, OFF_STUB), 0x3956c3c);
+          log("on stub words:", onW.map(w => w.toString(16).padStart(8, "0")).join(" "));
+          log("off stub words:", offW.map(w => w.toString(16).padStart(8, "0")).join(" "));
+          log("site c38 ->", B(0x3956c38, ON_STUB).toString(16), "site c3c ->", B(0x3956c3c, OFF_STUB).toString(16));
+          fs.writeFileSync("libbunimod.so", buf);
+          log("written");
           console.log(out.join("\n"));
           EOF
+          cat so-patch.txt
+          dd if=libbunimod.so of=/tmp/stub.bin bs=1 skip=$((0x3df0200)) count=$((0x200)) 2>/dev/null
           {
-            echo "== setStatus / worker head / handle head"
-            aarch64-linux-gnu-objdump -d --start-address=0x3958b0c --stop-address=0x3958bc0 libbunimod.so
-            aarch64-linux-gnu-objdump -d --start-address=0x3957aec --stop-address=0x3957d00 libbunimod.so
-            echo "== rela.dyn entries for GOT 3dcc6d8"
-            aarch64-linux-gnu-readelf -r libbunimod.so | grep -i "3dcc6d8\|3dcc6d0\|3dcc6e0" || true
-          } >> so-syms.txt 2>&1
-          wc -c so-syms.txt
+            echo "== patched stubs"
+            aarch64-linux-gnu-objdump -D -b binary -m aarch64 --adjust-vma=0x3e0b200 /tmp/stub.bin
+            echo "== patched menu area"
+            aarch64-linux-gnu-objdump -d --start-address=0x3956c00 --stop-address=0x3956c50 libbunimod.so
+          } >> so-patch.txt 2>&1
+          sha256sum libbunimod.so >> so-patch.txt
+          wc -c so-patch.txt
       - name: commit
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add so-syms.txt
-          git commit -m "analysis output" || true
+          git add libbunimod.so so-patch.txt
+          git commit -m "OllieBox: bot toggle prints the intro and shutdown lines" || true
           git push || true
