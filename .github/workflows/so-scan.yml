@@ -9,6 +9,7 @@ on:
       - so-inspect2.txt
       - so-inspect3.txt
       - so-inspect4.txt
+      - so-inspect5.txt
   workflow_dispatch:
 permissions:
   contents: write
@@ -20,7 +21,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: gofile inspect 4
+      - name: gofile inspect 5
         run: |
           node <<'EOF'
           const fs = require("fs");
@@ -40,72 +41,19 @@ jobs:
               let link = "";
               for (const k of Object.keys((j.data && j.data.children) || {})) { const c = j.data.children[k]; if (c && c.name === "libbunimod.so") link = c.link; }
               const buf = Buffer.from(await (await fetch(link, { headers: hdr })).arrayBuffer());
-              const phoff = Number(buf.readBigUInt64LE(0x20)), phentsize = buf.readUInt16LE(0x36), phnum = buf.readUInt16LE(0x38);
-              const phdrs = [];
-              for (let i = 0; i < phnum; i++) {
-                const o = phoff + i * phentsize;
-                phdrs.push({ type: buf.readUInt32LE(o), off: Number(buf.readBigUInt64LE(o + 8)), vaddr: Number(buf.readBigUInt64LE(o + 16)), filesz: Number(buf.readBigUInt64LE(o + 32)) });
-              }
-              const vaddrOf = (fo) => { for (const p of phdrs) { if (p.type === 1 && fo >= p.off && fo < p.off + p.filesz) return p.vaddr + (fo - p.off); } return null; };
-              const foOf = (va) => { for (const p of phdrs) { if (p.type === 1 && va >= p.vaddr && va < p.vaddr + p.filesz) return p.off + (va - p.vaddr); } return -1; };
-              const shoff = Number(buf.readBigUInt64LE(0x28)), shentsize = buf.readUInt16LE(0x3A), shnum = buf.readUInt16LE(0x3C), shstrndx = buf.readUInt16LE(0x3E);
-              const strOff = Number(buf.readBigUInt64LE(shoff + shstrndx * shentsize + 0x18));
-              let text = null;
-              for (let s = 0; s < shnum; s++) {
-                const e = shoff + s * shentsize;
-                const no = buf.readUInt32LE(e);
-                let n = no + strOff, end = n; while (end < buf.length && buf[end] !== 0) end++;
-                const nm = buf.toString("latin1", n, end);
-                if (nm === ".text") text = { off: Number(buf.readBigUInt64LE(e + 0x18)), size: Number(buf.readBigUInt64LE(e + 0x20)) };
-              }
-              const targets = [];
-              for (const [name, fo] of [["Skidded Menu", 3990057], ["Hdr", 3760467], ["BlueStarReply", 3647370], ["VoiceBotToggle", 3660675], ["BlueStarSpace", 4003789]]) {
-                targets.push({ name, fo, va: vaddrOf(fo) });
-              }
-              let nAdr = 0, nAdrp = 0, nAdd = 0, nLdr = 0;
-              const refs = targets.map(t => ({ name: t.name, list: [] }));
-              for (let i = text.off; i + 16 <= text.off + text.size; i += 4) {
-                const w = buf.readUInt32LE(i);
-                if (((w & 0x9F000000) >>> 0) === 0x10000000) {
-                  nAdr++;
-                  const immlo = (w >>> 29) & 3, immhi = (w >>> 5) & 0x7FFFF;
-                  let imm = (immhi << 2) | immlo; if (imm & (1 << 20)) imm -= (1 << 21);
-                  const pc = vaddrOf(i);
-                  targets.forEach((t, ti) => { if (pc + imm === t.va) refs[ti].list.push("ADR@" + i + " rd=" + (w & 31)); });
-                  continue;
-                }
-                if (((w & 0x9F000000) >>> 0) !== 0x90000000) continue;
-                nAdrp++;
-                const rd = w & 31, immlo = (w >>> 29) & 3, immhi = (w >>> 5) & 0x7FFFF;
-                let imm = (immhi << 2) | immlo; if (imm & (1 << 20)) imm -= (1 << 21);
-                const pc = vaddrOf(i), page = (pc & ~0xFFF) + imm * 4096;
-                for (let d = 1; d <= 4 && i + d * 4 + 4 <= text.off + text.size; d++) {
-                  const w2 = buf.readUInt32LE(i + d * 4);
-                  const rn = (w2 >>> 5) & 31;
-                  if (rn !== rd) continue;
-                  const op = (w2 & 0xFF800000) >>> 0;
-                  if (op === 0x91000000 || op === 0x11000000) {
-                    nAdd++;
-                    const imm12 = (w2 >>> 10) & 0xFFF, sh = (w2 >>> 22) & 3;
-                    const a = page + (sh === 1 ? imm12 << 12 : imm12);
-                    targets.forEach((t, ti) => { if (a === t.va) refs[ti].list.push("ADRP+ADD@" + i + "+" + (d * 4) + " rd=" + rd); });
-                  } else if (((w2 & 0xFFC00000) >>> 0) === 0xF9400000) {
-                    nLdr++;
-                    const imm12 = (w2 >>> 10) & 0xFFF; const a = page + imm12 * 8;
-                    const f2 = foOf(a); let v = "?";
-                    try { if (f2 >= 0 && f2 + 8 <= buf.length) v = buf.readBigUInt64LE(f2).toString(16); } catch (e2) {}
-                    targets.forEach((t, ti) => { if (v !== "?" && parseInt(v, 16) === t.va) refs[ti].list.push("ADRP+LDR@" + i + "+" + (d * 4) + " got=" + a); });
-                  }
-                }
-              }
-              out.push("COUNTS adr=" + nAdr + " adrp=" + nAdrp + " add=" + nAdd + " ldr=" + nLdr);
-              for (const r of refs) out.push("REFS " + r.name + " x" + r.list.length + " :: " + r.list.slice(0, 30).join(" | "));
+              const dump = (a, b) => {
+                let line = "";
+                for (let k = a; k < b && k < buf.length; k++) { const v = buf[k]; line += v === 0 ? "." : (v >= 32 && v < 127 ? String.fromCharCode(v) : "[" + v.toString(16).padStart(2, "0") + "]"); }
+                out.push("D " + a + ".." + b + " :: " + line);
+              };
+              for (const p of [[3641400, 3641450], [3642020, 3642060], [3642385, 3642420], [3642510, 3642550], [3642780, 3642820], [4105520, 4105620], [4106090, 4106130], [4109895, 4109930], [4110070, 4110110], [4110280, 4110330], [4119075, 4119115], [4119285, 4119335], [4125005, 4125045], [4125215, 4125265], [4420815, 4420895], [4425250, 4425280], [4426090, 4426125]]) dump(p[0], p[1]);
+              for (const p of [[4432390, 4432445], [4433340, 4433400], [4433420, 4433470], [4433450, 4433500], [4561765, 4561800], [4609555, 4609590], [4624345, 4624405], [4624345 + 8900, 4624345 + 8975], [5230555, 5230615], [5230805, 5230850], [5233660, 5233730], [5252480, 5252530], [5252508, 5252660], [5252670, 5252720], [5252830, 5252890]]) dump(p[0], p[1]);
             } catch (e) { out.push("ERR " + (e && e.stack ? e.stack : e)); }
-            fs.writeFileSync("so-inspect4.txt", out.join("\n") + "\n");
+            fs.writeFileSync("so-inspect5.txt", out.join("\n") + "\n");
           })();
           EOF
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add so-inspect4.txt
-          git commit -m "so inspect 4 output" || true
+          git add so-inspect5.txt
+          git commit -m "so inspect 5 output" || true
           git push || true
