@@ -1,0 +1,67 @@
+name: so check
+on:
+  push:
+    paths-ignore:
+      - so-*.txt
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq binutils-aarch64-linux-gnu
+      - name: check
+        run: |
+          node <<'EOF' > so-check.txt 2>&1
+          const fs = require("fs");
+          const cp = require("child_process");
+          const buf = fs.readFileSync("libbunimod.so");
+          const out = [];
+          const log = (...a) => { out.push(a.join(" ")); };
+          const H = (n) => "0x" + (n >>> 0).toString(16);
+          function sx(v, bits) { const m = 1 << (bits - 1); return (v & m) ? v - (m << 1) : v; }
+          try {
+            log("magic", buf.slice(0, 4).toString("hex"), "size", buf.length);
+            log("phnum", buf.readUInt16LE(0x38), "shoff", "0x" + buf.readBigUInt64LE(0x28).toString(16));
+            function blat(site) {
+              const w = buf.readUInt32LE(site);
+              if (((w & 0xfc000000) >>> 0) !== 0x94000000) return "not bl " + w.toString(16);
+              return H((site + sx(w & 0x3ffffff, 26) * 4) >>> 0);
+            }
+            function btat(site) {
+              const w = buf.readUInt32LE(site);
+              if (((w & 0xfc000000) >>> 0) !== 0x14000000) return "not b " + w.toString(16);
+              return H((site + sx(w & 0x3ffffff, 26) * 4) >>> 0);
+            }
+            log("ui site 0x38d1b74 ->", blat(0x38d1b74));
+            log("tick site 0x38be9fc ->", btat(0x38be9fc));
+            log("tram 0x3e0b504 ->", blat(0x3e0b504), "tram ret 0x3e0b514 ->", btat(0x3e0b514));
+            log("parse hook 0x395ad48 ->", blat(0x395ad48), "0x395b25c ->", blat(0x395b25c));
+            log("on stub 0x3e0b204 ->", blat(0x3e0b204), "on b 0x3e0b20c ->", btat(0x3e0b20c));
+            log("off stub 0x3e0b304 ->", blat(0x3e0b304), "off b 0x3e0b30c ->", btat(0x3e0b30c));
+            for (const a of [0x3e0b000, 0x3e0b014, 0x3e0b060, 0x3e0b080, 0x3e0b100]) {
+              let e = a; while (e < a + 90 && buf[e]) e++;
+              log("str", H(a), JSON.stringify(buf.toString("latin1", a, e)));
+            }
+            log("blob head 0x3e0cc00:", buf.readUInt32LE(0x3df1c00).toString(16), buf.readUInt32LE(0x3df1c04).toString(16));
+            const rel = cp.spawnSync("aarch64-linux-gnu-objdump", ["-d", "--start-address=0x38d1b40", "--stop-address=0x38d1bb0", "libbunimod.so"], { maxBuffer: 1 << 28 });
+            log("objdump status", rel.status, "err", rel.stderr.toString().slice(0, 120));
+            log(rel.stdout.toString().split("\n").filter((l) => /^\s*[0-9a-f]+:/.test(l)).join("\n"));
+            const r2 = cp.spawnSync("aarch64-linux-gnu-readelf", ["-h", "libbunimod.so"], { maxBuffer: 1 << 28 });
+            log("readelf status", r2.status, r2.stdout.toString().split("\n").slice(0, 20).join("\n"), r2.stderr.toString().slice(0, 120));
+          } catch (e) { log("ERR " + (e && e.stack ? e.stack : String(e))); }
+          console.log(out.join("\n"));
+          EOF
+          wc -c so-check.txt
+      - name: commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -m "check output" || true
+          git push || true
