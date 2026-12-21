@@ -1,0 +1,83 @@
+name: so chat1
+on:
+  push:
+    paths-ignore:
+      - so-*.txt
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq binutils-aarch64-linux-gnu
+      - name: scan
+        run: |
+          node <<'EOF' > so-chat1.txt 2>&1
+          const fs = require("fs");
+          const cp = require("child_process");
+          const buf = fs.readFileSync("libbunimod.so");
+          const out = [];
+          const log = (...a) => { out.push(a.join(" ")); };
+          const H = (n) => "0x" + (n >>> 0).toString(16);
+          function sx(v, bits) { const m = 1 << (bits - 1); return (v & m) ? v - (m << 1) : v; }
+          const U64 = (o) => buf.readBigUInt64LE(o);
+          try {
+            const shoff = Number(U64(0x28)), shentsize = buf.readUInt16LE(0x3a), shnum = buf.readUInt16LE(0x3c);
+            const secs = [];
+            for (let i = 0; i < shnum; i++) {
+              const e = shoff + i * shentsize;
+              secs.push({ idx: i, type: buf.readUInt32LE(e + 4), flags: Number(U64(e + 8)), addr: Number(U64(e + 0x10)), off: Number(U64(e + 0x18)), size: Number(U64(e + 0x20)), link: buf.readUInt32LE(e + 0x28) });
+            }
+            const dynsymSec = secs.find(s => s.type === 11);
+            const strtab = secs[dynsymSec.link];
+            const dynCount = Math.floor(dynsymSec.size / 24);
+            const dynNames = [], dynVals = [], dynShndx = [];
+            for (let i = 0; i < dynCount; i++) {
+              const o = dynsymSec.off + i * 24;
+              const nameOff = buf.readUInt32LE(o);
+              let e = strtab.off + nameOff, s = e; while (s < buf.length && buf[s] !== 0) s++;
+              dynNames.push(buf.toString("latin1", e, s));
+              dynVals.push(Number(U64(o + 8)));
+              dynShndx.push(buf.readUInt16LE(o + 6));
+            }
+            const syms = [];
+            for (let i = 0; i < dynCount; i++) if (dynShndx[i] !== 0 && dynVals[i] !== 0) syms.push({ addr: dynVals[i], name: dynNames[i] });
+            syms.sort((a, b) => a.addr - b.addr);
+            function near(a) {
+              let lo = 0, hi = syms.length - 1, best = null;
+              while (lo <= hi) { const mid = (lo + hi) >> 1; if (syms[mid].addr <= a) { best = syms[mid]; lo = mid + 1; } else hi = mid - 1; }
+              return best;
+            }
+            function why(a) { const n = near(a); if (!n) return "?"; return n.name + "+0x" + (a - n.addr).toString(16); }
+            for (const t of [0x395ad48, 0x395b25c]) log("site", H(t), "->", why(t));
+            log("== symbols chat / recognise");
+            for (const s of syms) if (/chat|Chat|VoiceBot|Vosk|vosk|Recogn|Speech|Transcript|Phrase/i.test(s.name) && !/_ZN5ImGui/.test(s.name)) log("  ", H(s.addr), s.name);
+            function disasm(a, b) {
+              const r = cp.spawnSync("aarch64-linux-gnu-objdump", ["-d", "--start-address=" + a, "--stop-address=" + b, "libbunimod.so"], { maxBuffer: 1 << 28 });
+              const lines = r.stdout.toString().split("\n");
+              let n = 0;
+              for (const l of lines) if (/^\s+[0-9a-f]+:/.test(l)) n++;
+              log("  [disasm", H(a), "..", H(b), "status", r.status, "insns", n, "]");
+              if (n === 0) log("  stderr: " + r.stderr.toString().slice(0, 300));
+              for (const l of lines) if (/^\s*[0-9a-f]+:|^[0-9a-f]{16} </.test(l)) log("  " + l);
+            }
+            log("== disasm around parse call 1 (0x395ad48)");
+            disasm(0x395ac78, 0x395aec0);
+            log("== disasm around parse call 2 (0x395b25c)");
+            disasm(0x395b160, 0x395b3b4);
+          } catch (e) { log("ERR " + (e && e.stack ? e.stack : String(e))); }
+          console.log(out.join("\n"));
+          EOF
+          wc -c so-chat1.txt
+      - name: commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -m "chat scan 1 output" || true
+          git push || true
