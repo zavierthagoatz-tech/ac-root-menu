@@ -1,4 +1,12 @@
 source size 64942776 sha256 344e1fdca4ec6569fec03403f487a3ed7788fcca3d8a7236b32d6aec4237aaeb
-ERR Error: unexpected at 3660675: "Blue Star)##vb\u0000Loading re"
-    at [stdin]:31:28
-    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+strings verified
+ref menu title adrp=f0fe5c01 add=9108a421 rd=1
+ref menu header adrp=b0fe6601 add=91054c21 rd=1
+appended load off=64946176 va=65056768 (title at +0, header at +20)
+patched menu title: adrp=90002e01 add=91000021 imm12=0
+patched menu header: adrp=d00039a1 add=91005021 imm12=20
+renamed "Blue Star reply" -> "OllieBox reply" at 3647370
+renamed "Voice bot (Blue Star)##vb" -> "Voice bot (OllieBox)##vb" at 3660664
+renamed "Blue Star " -> "OllieBox " at 4003789
+check title="" header=""
+result size 64950272 sha256 cfd735fe366e8fab0a48721c0605a50e6cf6d47d7cbfcf43cce91a3cb45ff589
