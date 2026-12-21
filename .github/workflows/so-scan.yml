@@ -878,7 +878,8 @@ jobs:
           const newAudio = [];
           for (const k of newKeys) {
             const b = fs.readFileSync("/tmp/" + k + ".mp3");
-            if (b.length < 100 || b.slice(0, 3).toString("latin1") !== "ID3") { log("bad clip", k, b.length); process.exit(1); }
+            if (b.length < 300) { log("bad clip", k, b.length); process.exit(1); }
+            log("clip", k, b.length, b.slice(0, 4).toString("hex"));
             newAudio.push({ key: k, bytes: b });
           }
           // payload-resident existing clips (qa_shutdown, qa_busy)
