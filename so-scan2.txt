@@ -1,7 +1,0 @@
-accounts 200 status=ok keys=id,rootFolder,tier,token
-token len 32
-wt.obf 200 31829
-wt len 64
-contents 401 status=error-notPremium keys=
-file? no
-ERR Error: no link
