@@ -1,0 +1,53 @@
+-rw-r--r-- 1 runner runner 64962560 Dec 21 03:32 libbunimod.so
+00000238: 0100 0000 0400 0000 0000 df03 0000 0000  ................
+00000248: 00b0 e003 0000 0000 00b0 e003 0000 0000  ................
+00000258: 0040 0000 0000 0000 0040 0000 0000 0000  .@.......@......
+00000268: 0010 0000 0000 0000 0000 0000 0000 0000  ................
+
+Elf file type is DYN (Shared object file)
+Entry point 0x0
+There are 10 program headers, starting at offset 64
+
+Program Headers:
+  Type           Offset             VirtAddr           PhysAddr
+                 FileSiz            MemSiz              Flags  Align
+  PHDR           0x0000000000000040 0x0000000000000040 0x0000000000000040
+                 0x0000000000000230 0x0000000000000230  R      0x8
+  LOAD           0x0000000000000000 0x0000000000000000 0x0000000000000000
+                 0x0000000003d3c630 0x0000000003d3c630  R E    0x4000
+  LOAD           0x0000000003d3c630 0x0000000003d40630 0x0000000003d40630
+                 0x00000000000ab0e0 0x00000000000ab9d0  RW     0x4000
+  LOAD           0x0000000003de7710 0x0000000003def710 0x0000000003def710
+                 0x00000000000070e0 0x000000000001b888  RW     0x4000
+  DYNAMIC        0x0000000003dc7f90 0x0000000003dcbf90 0x0000000003dcbf90
+                 0x00000000000001e0 0x00000000000001e0  RW     0x8
+  GNU_RELRO      0x0000000003d3c630 0x0000000003d40630 0x0000000003d40630
+                 0x00000000000ab0e0 0x00000000000ab9d0  R      0x1
+  GNU_EH_FRAME   0x00000000034bd4ec 0x00000000034bd4ec 0x00000000034bd4ec
+                 0x000000000005a744 0x000000000005a744  R      0x4
+  GNU_STACK      0x0000000000000000 0x0000000000000000 0x0000000000000000
+                 0x0000000000000000 0x0000000000000000  RW     0x0
+  NOTE           0x0000000000000238 0x0000000000000238 0x0000000000000238
+                 0x00000000000000bc 0x00000000000000bc  R      0x4
+  LOAD           0x0000000003df0000 0x0000000003e0b000 0x0000000003e0b000
+                 0x0000000000004000 0x0000000000004000  R      0x1000
+
+ Section to Segment mapping:
+  Segment Sections...
+   00     
+   01     .note.android.ident .note.gnu.build-id .dynsym .gnu.version .gnu.version_r .gnu.hash .dynstr .rela.dyn .rela.plt .gcc_except_table .rodata .eh_frame_hdr .eh_frame .text __lcxx_override .plt 
+   02     .data.rel.ro .fini_array .init_array .dynamic .got .got.plt .relro_padding 
+03df0040: 3e3c 2f62 3e00 0000 0000 0000 0000 0000  ></b>...........
+03df0050: 0000 0000 0000 0000 0000 0000 0000 0000  ................
+03df0060: 4f6c 6c69 6542 6f78 0000 0000 0000 0000  OllieBox........
+03df0070: 0000 0000 0000 0000 0000 0000 0000 0000  ................
+03df0080: 4869 2120 4927 6d20 4f6c 6c69 6542 6f78  Hi! I'm OllieBox
+03df0090: 2e20 4920 6361 6e20 7370 6177 6e20 6974  . I can spawn it
+03df00a0: 656d 732c 2067 6976 6520 7468 696e 6773  ems, give things
+03df00b0: 2061 7761 7920 616e 6420 616e 7377 6572   away and answer
+03df00c0: 2071 7565 7374 696f 6e73 2e20 5768 6174   questions. What
+03df1000: 4001 00b4 fd7b bea9 0300 00b0 fd03 0091  @....{..........
+03df1010: 64e8 45f9 ff0f 00f9 e363 0091 8000 3fd6  d.E......c....?.
+03df1020: fd7b c2a8 c003 5fd6 c003 5fd6 fd7b bca9  .{...._..._..{..
+03df1030: fd03 0091 f353 01a9 1300 00b0 7302 2e91  .....S......s...
+d71b5ab157c37f20f6da9873be9b7c291f1a09ee449847e3c9d67c173814ac3f  libbunimod.so
