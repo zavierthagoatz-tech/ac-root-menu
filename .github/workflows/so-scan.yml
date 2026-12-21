@@ -51,7 +51,7 @@ jobs:
                 [3990057, "Skidded Menu"],
                 [3760467, "<b><color=#FF9000>Spell Skidded Menu</color></b>"],
                 [3647370, "Blue Star reply"],
-                [3660675, "Voice bot (Blue Star)##vb"],
+                [3660664, "Voice bot (Blue Star)##vb"],
                 [4003789, "Blue Star "],
               ];
               for (const [o, s] of expect) {
@@ -115,7 +115,7 @@ jobs:
                 out.push("renamed " + JSON.stringify(oldS) + " -> " + JSON.stringify(newS) + " at " + at);
               };
               rep(3647370, "Blue Star reply", "OllieBox reply");
-              rep(3660675, "Voice bot (Blue Star)##vb", "Voice bot (OllieBox)##vb");
+              rep(3660664, "Voice bot (Blue Star)##vb", "Voice bot (OllieBox)##vb");
               rep(4003789, "Blue Star ", "OllieBox ");
               const s3 = outBuf.toString("latin1", newVa, newVa + 20);
               const s4 = outBuf.toString("latin1", newVa + 20, newVa + 20 + 48);
