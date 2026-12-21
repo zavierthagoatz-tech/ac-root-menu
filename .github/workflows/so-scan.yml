@@ -26,7 +26,7 @@ jobs:
           const rx = /[\x20-\x7e]{4,}/g; let m;
           const s2 = buf.slice(0x378000, 0x3d0000).toString("latin1");
           const out = [];
-          while ((m = rx.exec(s2))) { const s = m[0]; if (/\.mp3|/voice|voice\/|phrases|Sounds|sounds|vosk|model|\.zip|folder|words/i.test(s) && s.length < 120) out.push("0x" + (0x378000 + m.index).toString(16) + ": " + JSON.stringify(s)); }
+          while ((m = rx.exec(s2))) { const s = m[0]; if (/\.mp3|\/voice|voice|phrases|Sounds|sounds|vosk|model|\.zip|folder|words/i.test(s) && s.length < 120) out.push("0x" + (0x378000 + m.index).toString(16) + ": " + JSON.stringify(s)); }
           console.log(out.slice(0, 120).join("\n"));
           console.log("count", out.length);
           EOF
