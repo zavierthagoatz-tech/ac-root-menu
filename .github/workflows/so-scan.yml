@@ -1,9 +1,12 @@
-name: so scan
+name: so inspect
 on:
   push:
     paths-ignore:
       - so-scan.txt
       - so-scan2.txt
+      - so-scan3.txt
+      - so-inspect.txt
+      - so-inspect2.txt
   workflow_dispatch:
 permissions:
   contents: write
@@ -15,116 +18,116 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: gofile fetch and scan
+      - name: gofile inspect
         run: |
           node <<'EOF'
           const fs = require("fs");
-          const crypto = require("crypto");
           const UA = "Mozilla/5.0 (Linux; Android 12; Quest 3) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/33.0.0.0.0 SamsungBrowser/4.0 Chrome/130.0 Mobile Safari/537.36";
           const out = [];
           (async () => {
             try {
               Object.defineProperty(globalThis, "navigator", { value: { userAgent: UA, language: "en-US", languages: ["en-US"], platform: "Linux aarch64" }, configurable: true });
-            } catch (e) { out.push("navigator override err " + e); }
-            try {
               const post = await fetch("https://api.gofile.io/accounts", { method: "POST", headers: { "User-Agent": UA } });
               const pj = await post.json();
-              out.push("accounts " + post.status + " status=" + pj.status + " keys=" + Object.keys(pj.data || {}).join(","));
               const token = pj.data && pj.data.token;
-              if (!token) { out.push(JSON.stringify(pj).slice(0, 400)); throw new Error("no token"); }
-              out.push("token len " + token.length);
-              const wtRes = await fetch("https://gofile.io/js/wt.obf.js", { headers: { "User-Agent": UA } });
-              const wtSrc = await wtRes.text();
-              out.push("wt.obf " + wtRes.status + " " + wtSrc.length);
+              if (!token) throw new Error("no token");
+              const wtSrc = await (await fetch("https://gofile.io/js/wt.obf.js", { headers: { "User-Agent": UA } })).text();
               (0, eval)(wtSrc);
-              let wt = "";
-              try { wt = generateWT(token); out.push("wt len " + wt.length); } catch (e) { out.push("wt err " + e); }
+              const wt = generateWT(token);
               const hdr = { Authorization: "Bearer " + token, "X-Website-Token": wt, "X-BL": "en-US", "User-Agent": UA };
-              const r = await fetch("https://api.gofile.io/contents/32Plr3S5?page=1&pageSize=100&sortField=name&sortDirection=1", { headers: hdr });
-              const j = await r.json();
-              out.push("contents " + r.status + " status=" + j.status + " keys=" + Object.keys(j.data || {}).join(","));
-              let link = "", id = "";
-              const kids = (j.data && j.data.children) || {};
-              for (const k of Object.keys(kids)) { const c = kids[k]; if (c && c.name === "libbunimod.so") { link = c.link; id = c.id; } }
-              out.push("file? " + (link ? "yes " + id : "no"));
+              const j = await (await fetch("https://api.gofile.io/contents/32Plr3S5?page=1&pageSize=100&sortField=name&sortDirection=1", { headers: hdr })).json();
+              let link = "";
+              for (const k of Object.keys((j.data && j.data.children) || {})) { const c = j.data.children[k]; if (c && c.name === "libbunimod.so") link = c.link; }
               if (!link) throw new Error("no link");
-              const fr = await fetch(link, { headers: hdr });
-              out.push("download " + fr.status + " " + (fr.headers.get("content-length") || ""));
-              if (!fr.ok) throw new Error("download failed " + fr.status);
-              const buf = Buffer.from(await fr.arrayBuffer());
-              out.push("size " + buf.length + " sha256 " + crypto.createHash("sha256").update(buf).digest("hex"));
-              out.push("magic " + buf.slice(0, 16).toString("hex"));
-              fs.writeFileSync("/tmp/libbunimod-big.so", buf);
-              try {
-                const shoff = Number(buf.readBigUInt64LE(0x28));
-                const shentsize = buf.readUInt16LE(0x3A);
-                const shnum = buf.readUInt16LE(0x3C);
-                const shstrndx = buf.readUInt16LE(0x3E);
-                const strOff = Number(buf.readBigUInt64LE(shoff + shstrndx * shentsize + 0x18));
-                const names = [];
-                for (let s = 0; s < shnum; s++) {
-                  const e = shoff + s * shentsize;
-                  const no = buf.readUInt32LE(e);
-                  const sz = Number(buf.readBigUInt64LE(e + 0x20));
-                  let n = no + strOff, end = n;
-                  while (end < buf.length && buf[end] !== 0) end++;
-                  const nm = buf.toString("latin1", n, end);
-                  if (/dynsym|dynstr|rodata|data|text|gnu|rela/i.test(nm)) names.push(nm + "=" + sz);
-                }
-                out.push("SECTIONS " + names.join(" | "));
-              } catch (e) { out.push("elf err " + e); }
-              const kw = /(menu|buni|ollie|skid|bot|sound|wav|voice|chat|music)/i;
-              const bad = /^_Z|__ndk|__function|__gnu|NSt6|N7|St6|allocator|basic_string|__cxx|vtable|typeinfo|^N[0-9]|^Gh|^Gv/i;
-              const cand = [], phrases = [], shortid = [];
-              const seen = new Set();
-              let i = 0;
-              while (i < buf.length) {
-                if (buf[i] >= 32 && buf[i] < 127) {
-                  let j2 = i;
-                  while (j2 < buf.length && buf[j2] >= 32 && buf[j2] < 127) j2++;
-                  const len = j2 - i;
-                  if (len >= 3 && len <= 120) {
-                    const s = buf.toString("latin1", i, j2);
-                    if (!seen.has(s)) {
-                      seen.add(s);
-                      if (kw.test(s) && !bad.test(s)) cand.push(i + " [" + len + "] " + s);
-                      else if (len <= 40 && /^[A-Za-z][A-Za-z0-9 _.-]{2,38}$/.test(s) && /[a-z]/.test(s) && /\s/.test(s) && !bad.test(s) && !/Error|Exception|Could not|Assert|Unable|Failed|Invalid|UnityEngine|Assembly|System\./.test(s)) phrases.push(i + " [" + len + "] " + s);
-                      else if (len <= 24 && /^[A-Za-z][A-Za-z0-9_]*$/.test(s) && /(menu|buni|bot|ollie)/i.test(s)) shortid.push(s);
+              const buf = Buffer.from(await (await fetch(link, { headers: hdr })).arrayBuffer());
+              out.push("size " + buf.length);
+              const phoff = Number(buf.readBigUInt64LE(0x20)), phentsize = buf.readUInt16LE(0x36), phnum = buf.readUInt16LE(0x38);
+              const phdrs = [];
+              for (let i = 0; i < phnum; i++) {
+                const o = phoff + i * phentsize;
+                phdrs.push({ type: buf.readUInt32LE(o), flags: buf.readUInt32LE(o + 4), off: Number(buf.readBigUInt64LE(o + 8)), vaddr: Number(buf.readBigUInt64LE(o + 16)), filesz: Number(buf.readBigUInt64LE(o + 32)), memsz: Number(buf.readBigUInt64LE(o + 40)) });
+              }
+              out.push("PHDRS " + phdrs.map(p => "t" + p.type + " f" + p.flags.toString(16) + " off=" + p.off + " va=" + p.vaddr + " fs=" + p.filesz).join(" | "));
+              const vaddrOf = (fo) => { for (const p of phdrs) { if (p.type === 1 && fo >= p.off && fo < p.off + p.filesz) return p.vaddr + (fo - p.off); } return null; };
+              const shoff = Number(buf.readBigUInt64LE(0x28)), shentsize = buf.readUInt16LE(0x3A), shnum = buf.readUInt16LE(0x3C), shstrndx = buf.readUInt16LE(0x3E);
+              const strOff = Number(buf.readBigUInt64LE(shoff + shstrndx * shentsize + 0x18));
+              let textOff = 0, textSize = 0, textVa = 0, roOff = 0, roSize = 0, roVa = 0;
+              for (let s = 0; s < shnum; s++) {
+                const e = shoff + s * shentsize;
+                const no = buf.readUInt32LE(e);
+                let n = no + strOff, end = n; while (end < buf.length && buf[end] !== 0) end++;
+                const nm = buf.toString("latin1", n, end);
+                const addr = Number(buf.readBigUInt64LE(e + 0x10)), off = Number(buf.readBigUInt64LE(e + 0x18)), size = Number(buf.readBigUInt64LE(e + 0x20));
+                if (nm === ".text") { textOff = off; textSize = size; textVa = addr; }
+                if (nm === ".rodata") { roOff = off; roSize = size; roVa = addr; }
+              }
+              out.push("TEXT off=" + textOff + " va=" + textVa + " size=" + textSize + " RODATA off=" + roOff + " va=" + roVa + " size=" + roSize);
+              const targets = [];
+              for (const [name, fo] of [["Skidded Menu", 3990057], ["SpellSkiddedMenuHdr", 3760467], ["BlueStarReply", 3647370], ["VoiceBotToggle", 3660675], ["BlueStarSpace", 4003789]]) {
+                const va = vaddrOf(fo);
+                targets.push({ name, fo, va });
+                out.push("TARGET " + name + " fo=" + fo + " va=" + va);
+              }
+              const findRefs = (tva) => {
+                const res = [];
+                for (let i = textOff; i + 8 <= textOff + textSize; i += 4) {
+                  const w = buf.readUInt32LE(i);
+                  // ADR
+                  if ((w & 0x9F000000) === 0x10000000) {
+                    const immlo = (w >>> 29) & 3, immhi = (w >>> 5) & 0x7FFFF;
+                    let imm = (immhi << 2) | immlo; if (imm & (1 << 20)) imm -= (1 << 21);
+                    const pc = vaddrOf(i); const a = pc + imm;
+                    if (a === tva) res.push("ADR@" + i + " (" + pc.toString(16) + ") rd=" + (w & 31));
+                    continue;
+                  }
+                  if ((w & 0x9F000000) !== 0x90000000) continue;
+                  const rd = w & 31, immlo = (w >>> 29) & 3, immhi = (w >>> 5) & 0x7FFFF;
+                  let imm = (immhi << 2) | immlo; if (imm & (1 << 20)) imm -= (1 << 21);
+                  const pc = vaddrOf(i), page = (pc & ~0xFFF) + imm * 4096;
+                  for (let d = 1; d <= 4 && i + d * 4 + 4 <= textOff + textSize; d++) {
+                    const w2 = buf.readUInt32LE(i + d * 4);
+                    const rn = (w2 >>> 5) & 31;
+                    if (rn !== rd) continue;
+                    const op = w2 & 0xFF800000;
+                    if (op === 0x91000000 || op === 0x11000000) {
+                      const imm12 = (w2 >>> 10) & 0xFFF, sh = (w2 >>> 22) & 3;
+                      const a = page + (sh === 1 ? imm12 << 12 : imm12);
+                      if (a === tva) res.push("ADRP+ADD@" + i + "+" + (d * 4) + " rd=" + rd + " page=" + page.toString(16));
+                    } else if ((w2 & 0xFFC00000) === 0xF9400000) {
+                      const imm12 = (w2 >>> 10) & 0xFFF; const a = page + imm12 * 8;
+                      const f = a - (roVa - roOff);
+                      res.push("ADRP+LDR@" + i + "+" + (d * 4) + " gotVa=" + a.toString(16) + " gotFo=" + (vaddrOf ? f : "") + " val8=" + (f >= 0 && f + 8 < buf.length ? buf.readBigUInt64LE(f).toString(16) : "?"));
                     }
                   }
-                  i = j2;
-                } else i++;
-              }
-              const dump = (start, len) => {
-                const s = Math.max(0, start - 40), e = Math.min(buf.length, start + (len || 0) + 40);
-                let line = "";
-                for (let k = s; k < e; k++) { const b2 = buf[k]; line += b2 === 0 ? "." : (b2 >= 32 && b2 < 127 ? String.fromCharCode(b2) : "[" + b2.toString(16).padStart(2, "0") + "]"); }
-                out.push("DUMP " + s + ".." + e + " :: " + line);
-              };
-              const findOcc = (needle) => {
-                const np = Buffer.from(needle, "latin1"); const res = []; let from = 0;
-                while (res.length < 80) { const idx = buf.indexOf(np, from); if (idx < 0) break; res.push(idx); from = idx + 1; }
+                }
                 return res;
               };
-              for (const needle of ["Skidded Menu", "Spell Skidded", "Blue Star", "Voice bot", "VoiceBot", "Bot reply", "Ollies", "OllieBox", "Moony Menu", "Spell "]) {
-                const occ = findOcc(needle);
-                out.push("OCC '" + needle + "' x" + occ.length + " :: " + occ.join(","));
-                for (const o of occ.slice(0, 12)) {
-                  const e0 = o + needle.length + 1; let k = e0, zeros = 0;
-                  while (k < buf.length && buf[k] === 0) { zeros++; k++; }
-                  let k2 = k; while (k2 < buf.length && k2 - k < 80 && buf[k2] >= 32 && buf[k2] < 127) k2++;
-                  const nextS = k2 > k ? buf.toString("latin1", k, k2) : "";
-                  out.push("AT " + o + " len=" + needle.length + " zerosAfter=" + zeros + " nextAt=" + k + " next='" + nextS + "'");
-                  dump(o, needle.length + 1 + Math.max(zeros, 24));
-                }
+              for (const t of targets) {
+                const refs = findRefs(t.va);
+                out.push("REFS " + t.name + " x" + refs.length + " :: " + refs.slice(0, 30).join(" | "));
               }
-              dump(3990057, 40); dump(3760467, 60); dump(3660664, 40); dump(3647370, 40); dump(4003789, 40);
-            } catch (e) { out.push("ERR " + e); }
-            fs.writeFileSync("so-inspect.txt", out.join("\n") + "\n");
+              // zero runs in .rodata
+              const zeros = [];
+              let run = 0, runStart = 0;
+              for (let k = roOff; k < roOff + roSize; k++) {
+                if (buf[k] === 0) { if (run === 0) runStart = k; run++; }
+                else { if (run >= 16) zeros.push(runStart + ":" + run); run = 0; }
+              }
+              if (run >= 16) zeros.push(runStart + ":" + run);
+              out.push("ZERORUNS " + zeros.length + " :: " + zeros.slice(0, 60).join(", "));
+              // pointer values in the file equal to target vaddr
+              for (const t of targets) {
+                const b8 = Buffer.alloc(8); b8.writeBigUInt64LE(BigInt(t.va));
+                const hits = []; let from = 0;
+                while (hits.length < 20) { const idx = buf.indexOf(b8, from); if (idx < 0) break; hits.push(idx); from = idx + 1; }
+                out.push("PTRHITS " + t.name + " x" + hits.length + " :: " + hits.join(","));
+              }
+            } catch (e) { out.push("ERR " + (e && e.stack ? e.stack : e)); }
+            fs.writeFileSync("so-inspect2.txt", out.join("\n") + "\n");
           })();
           EOF
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add so-inspect.txt
-          git commit -m "so inspect output" || true
+          git add so-inspect2.txt
+          git commit -m "so inspect 2 output" || true
           git push || true
