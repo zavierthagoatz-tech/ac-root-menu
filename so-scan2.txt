@@ -1,19 +1,1623 @@
-node:internal/buffer:92
-  throw new ERR_OUT_OF_RANGE(type || 'offset',
-  ^
+scan2 done 1622 lines
+0 filesz 3d3c630 memsz 3d3c630
+LOAD flags 6 off 3d3c630 va 3d40630 filesz ab0e0 memsz ab9d0
+LOAD flags 6 off 3de7710 va 3def710 filesz 70e0 memsz 1b888
+LOAD flags 7 off 3df0000 va 3e0b000 filesz 100000 memsz 100000
+---- styleNames 0x3df6a18 ----
+slot 0 = 0x0 ""
+slot 1 = 0x0 ""
+slot 2 = 0x0 ""
+---- menuStyle 0x3def740 ---- 3
+---- strings around the style names ----
+3ce229 "Ollies Menu"
+3ce38c "Ollie's Menu"
+3ac0db "Ollie Menu"
+3ac13e "OLLIE MENU ["
+39f947 "Ollie GUI"
 
-RangeError [ERR_OUT_OF_RANGE]: The value of "offset" is out of range. It must be >= 0 and <= 65994744. Received -1
-    at boundsError (node:internal/buffer:92:9)
-    at Buffer.readBigUInt64LE (node:internal/buffer:103:5)
-    at U64 ([stdin]:7:31)
-    at [stdin]:36:13
-    at runScriptInThisContext (node:internal/vm:219:10)
-    at node:internal/process/execution:451:12
-    at [stdin]-wrapper:6:24
-    at runScriptInContext (node:internal/process/execution:449:60)
-    at evalFunction (node:internal/process/execution:283:30)
-    at evalTypeScript (node:internal/process/execution:295:3) {
-  code: 'ERR_OUT_OF_RANGE'
-}
+=== BoolFeatureToString @ 0x388fb6c size 0x1c4 ===
+388fb6c d100c3ff sub	sp, sp, #0x30
+388fb70 a9027bfd stp	x29, x30, [sp, #32]
+388fb74 910083fd add	x29, sp, #0x20
+388fb78 f90007e8 str	x8, [sp, #8]
+388fb7c f81f83a8 stur	x8, [x29, #-8]
+388fb80 b81f43a0 stur	w0, [x29, #-12]
+388fb84 b85f43a8 ldur	w8, [x29, #-12]
+388fb88 b90013e8 str	w8, [sp, #16]
+388fb8c 34000548 cbz	w8, 388fc34 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0xc8>
+388fb90 14000001 b	388fb94 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x28>
+388fb94 b94013e8 ldr	w8, [sp, #16]
+388fb98 71000508 subs	w8, w8, #0x1
+388fb9c 54000560 b.eq	388fc48 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0xdc>  // b.none
+388fba0 14000001 b	388fba4 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x38>
+388fba4 b94013e8 ldr	w8, [sp, #16]
+388fba8 71000908 subs	w8, w8, #0x2
+388fbac 54000580 b.eq	388fc5c <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0xf0>  // b.none
+388fbb0 14000001 b	388fbb4 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x48>
+388fbb4 b94013e8 ldr	w8, [sp, #16]
+388fbb8 71000d08 subs	w8, w8, #0x3
+388fbbc 540005a0 b.eq	388fc70 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x104>  // b.none
+388fbc0 14000001 b	388fbc4 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x58>
+388fbc4 b94013e8 ldr	w8, [sp, #16]
+388fbc8 71001108 subs	w8, w8, #0x4
+388fbcc 540005c0 b.eq	388fc84 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x118>  // b.none
+388fbd0 14000001 b	388fbd4 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x68>
+388fbd4 b94013e8 ldr	w8, [sp, #16]
+388fbd8 71001508 subs	w8, w8, #0x5
+388fbdc 540005e0 b.eq	388fc98 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x12c>  // b.none
+388fbe0 14000001 b	388fbe4 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x78>
+388fbe4 b94013e8 ldr	w8, [sp, #16]
+388fbe8 71001908 subs	w8, w8, #0x6
+388fbec 54000600 b.eq	388fcac <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x140>  // b.none
+388fbf0 14000001 b	388fbf4 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x88>
+388fbf4 b94013e8 ldr	w8, [sp, #16]
+388fbf8 71001d08 subs	w8, w8, #0x7
+388fbfc 54000620 b.eq	388fcc0 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x154>  // b.none
+388fc00 14000001 b	388fc04 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x98>
+388fc04 b94013e8 ldr	w8, [sp, #16]
+388fc08 71002108 subs	w8, w8, #0x8
+388fc0c 54000640 b.eq	388fcd4 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x168>  // b.none
+388fc10 14000001 b	388fc14 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0xa8>
+388fc14 b94013e8 ldr	w8, [sp, #16]
+388fc18 71002508 subs	w8, w8, #0x9
+388fc1c 54000660 b.eq	388fce8 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x17c>  // b.none
+388fc20 14000001 b	388fc24 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0xb8>
+388fc24 b94013e8 ldr	w8, [sp, #16]
+388fc28 71002908 subs	w8, w8, #0xa
+388fc2c 54000680 b.eq	388fcfc <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x190>  // b.none
+388fc30 14000038 b	388fd10 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x1a4>
+388fc34 f94007e0 ldr	x0, [sp, #8]
+388fc38 b0fe58e1 adrp	x1, 3ac000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x31fa2>
+388fc3c 91042021 add	x1, x1, #0x108
+388fc40 97f8e964 bl	36ca1d0 <_ZN7httplib9SSLClientD2Ev@@Base+0x6210>
+388fc44 14000038 b	388fd24 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x1b8>
+388fc48 f94007e0 ldr	x0, [sp, #8]
+388fc4c b0fe59c1 adrp	x1, 3c8000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x15fa2>
+388fc50 9107a021 add	x1, x1, #0x1e8
+388fc54 97f8e95f bl	36ca1d0 <_ZN7httplib9SSLClientD2Ev@@Base+0x6210>
+388fc58 14000033 b	388fd24 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x1b8>
+388fc5c f94007e0 ldr	x0, [sp, #8]
+388fc60 b0fe5781 adrp	x1, 380000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x5dfa2>
+388fc64 9119a021 add	x1, x1, #0x668
+388fc68 97f8e95a bl	36ca1d0 <_ZN7httplib9SSLClientD2Ev@@Base+0x6210>
+388fc6c 1400002e b	388fd24 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x1b8>
+388fc70 f94007e0 ldr	x0, [sp, #8]
+388fc74 d0fe57c1 adrp	x1, 389000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x54fa2>
+388fc78 91397821 add	x1, x1, #0xe5e
+388fc7c 97f8e955 bl	36ca1d0 <_ZN7httplib9SSLClientD2Ev@@Base+0x6210>
+388fc80 14000029 b	388fd24 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x1b8>
+388fc84 f94007e0 ldr	x0, [sp, #8]
+388fc88 d0fe5761 adrp	x1, 37d000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x60fa2>
+388fc8c 911d5021 add	x1, x1, #0x754
+388fc90 97f8e950 bl	36ca1d0 <_ZN7httplib9SSLClientD2Ev@@Base+0x6210>
+388fc94 14000024 b	388fd24 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x1b8>
+388fc98 f94007e0 ldr	x0, [sp, #8]
+388fc9c 90fe57a1 adrp	x1, 383000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x5afa2>
+388fca0 912d9421 add	x1, x1, #0xb65
+388fca4 97f8e94b bl	36ca1d0 <_ZN7httplib9SSLClientD2Ev@@Base+0x6210>
+388fca8 1400001f b	388fd24 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x1b8>
+388fcac f94007e0 ldr	x0, [sp, #8]
+388fcb0 90fe57a1 adrp	x1, 383000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x5afa2>
+388fcb4 912dcc21 add	x1, x1, #0xb73
+388fcb8 97f8e946 bl	36ca1d0 <_ZN7httplib9SSLClientD2Ev@@Base+0x6210>
+388fcbc 1400001a b	388fd24 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x1b8>
+388fcc0 f94007e0 ldr	x0, [sp, #8]
+388fcc4 f0fe5821 adrp	x1, 396000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x47fa2>
+388fcc8 910f8c21 add	x1, x1, #0x3e3
+388fccc 97f8e941 bl	36ca1d0 <_ZN7httplib9SSLClientD2Ev@@Base+0x6210>
+388fcd0 14000015 b	388fd24 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x1b8>
+388fcd4 f94007e0 ldr	x0, [sp, #8]
+388fcd8 b0fe5941 adrp	x1, 3b8000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x25fa2>
+388fcdc 9125e021 add	x1, x1, #0x978
+388fce0 97f8e93c bl	36ca1d0 <_ZN7httplib9SSLClientD2Ev@@Base+0x6210>
+388fce4 14000010 b	388fd24 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x1b8>
+388fce8 f94007e0 ldr	x0, [sp, #8]
+388fcec d0fe58a1 adrp	x1, 3a5000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x38fa2>
+388fcf0 913e1021 add	x1, x1, #0xf84
+388fcf4 97f8e937 bl	36ca1d0 <_ZN7httplib9SSLClientD2Ev@@Base+0x6210>
+388fcf8 1400000b b	388fd24 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x1b8>
+388fcfc f94007e0 ldr	x0, [sp, #8]
+388fd00 90fe59e1 adrp	x1, 3cb000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x12fa2>
+388fd04 91009421 add	x1, x1, #0x25
+388fd08 97f8e932 bl	36ca1d0 <_ZN7httplib9SSLClientD2Ev@@Base+0x6210>
+388fd0c 14000006 b	388fd24 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x1b8>
+388fd10 f94007e0 ldr	x0, [sp, #8]
+388fd14 90fe5a41 adrp	x1, 3d7000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x6fa2>
+388fd18 912fa021 add	x1, x1, #0xbe8
+388fd1c 97f8e92d bl	36ca1d0 <_ZN7httplib9SSLClientD2Ev@@Base+0x6210>
+388fd20 14000001 b	388fd24 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@@Base+0x1b8>
+388fd24 a9427bfd ldp	x29, x30, [sp, #32]
+388fd28 9100c3ff add	sp, sp, #0x30
+388fd2c d65f03c0 ret
 
-Node.js v24.24.0
+=== GetBoolFeature @ 0x388f6c8 size 0x43c ===
+388f6c8 d10783ff sub	sp, sp, #0x1e0
+388f6cc a91c7bfd stp	x29, x30, [sp, #448]
+388f6d0 f900ebfc str	x28, [sp, #464]
+388f6d4 910703fd add	x29, sp, #0x1c0
+388f6d8 d10223a8 sub	x8, x29, #0x88
+388f6dc f9003fe8 str	x8, [sp, #120]
+388f6e0 d53bd048 mrs	x8, tpidr_el0
+388f6e4 f9401508 ldr	x8, [x8, #40]
+388f6e8 f81f83a8 stur	x8, [x29, #-8]
+388f6ec b9009be0 str	w0, [sp, #152]
+388f6f0 b90097e1 str	w1, [sp, #148]
+388f6f4 f0fe5981 adrp	x1, 3c2000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x1bfa2>
+388f6f8 91020821 add	x1, x1, #0x82
+388f6fc d10083a0 sub	x0, x29, #0x20
+388f700 97f964cf bl	36e8a3c <_ZN5Hooks14new_PhMic_ReadEPvS0_PKv@@Base+0x374>
+388f704 14000001 b	388f708 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x40>
+388f708 d0fe58a1 adrp	x1, 3a5000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x38fa2>
+388f70c 913ddc21 add	x1, x1, #0xf77
+388f710 d100c3a0 sub	x0, x29, #0x30
+388f714 97f964ca bl	36e8a3c <_ZN5Hooks14new_PhMic_ReadEPvS0_PKv@@Base+0x374>
+388f718 14000001 b	388f71c <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x54>
+388f71c d10043a0 sub	x0, x29, #0x10
+388f720 d10083a1 sub	x1, x29, #0x20
+388f724 d100c3a2 sub	x2, x29, #0x30
+388f728 9411eaa6 bl	3d0a1c0 <_ZN3BNM5ClassC1ERKNSt6__ndk117basic_string_viewIcNS1_11char_traitsIcEEEES7_@plt>
+388f72c 14000001 b	388f730 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x68>
+388f730 f9403fe8 ldr	x8, [sp, #120]
+388f734 f9403d08 ldr	x8, [x8, #120]
+388f738 90002a09 adrp	x9, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+388f73c f9433d29 ldr	x9, [x9, #1656]
+388f740 f9000128 str	x8, [x9]
+388f744 f0fe57a1 adrp	x1, 386000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x57fa2>
+388f748 912ec421 add	x1, x1, #0xbb1
+388f74c d101a3a0 sub	x0, x29, #0x68
+388f750 97f964bb bl	36e8a3c <_ZN5Hooks14new_PhMic_ReadEPvS0_PKv@@Base+0x374>
+388f754 14000001 b	388f758 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x90>
+388f758 90002a00 adrp	x0, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+388f75c f9433c00 ldr	x0, [x0, #1656]
+388f760 d1014ba8 sub	x8, x29, #0x52
+388f764 d101a3a1 sub	x1, x29, #0x68
+388f768 52800022 mov	w2, #0x1                   	// #1
+388f76c 9411ea9d bl	3d0a1e0 <_ZNK3BNM5Class9GetMethodERKNSt6__ndk117basic_string_viewIcNS1_11char_traitsIcEEEEi@plt>
+388f770 14000001 b	388f774 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0xac>
+388f774 d10107a0 sub	x0, x29, #0x41
+388f778 d1014ba1 sub	x1, x29, #0x52
+388f77c 94122f29 bl	3d1b420 <_ZN3BNM6MethodI11InputDeviceEC2ERKNS_10MethodBaseE@plt>
+388f780 14000001 b	388f784 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0xbc>
+388f784 d10107a0 sub	x0, x29, #0x41
+388f788 9411ea46 bl	3d0a0a0 <_ZNK3BNM10MethodBase7IsValidEv@plt>
+388f78c 360004a0 tbz	w0, #0, 388f820 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x158>
+388f790 14000001 b	388f794 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0xcc>
+388f794 d10107a0 sub	x0, x29, #0x41
+388f798 52800081 mov	w1, #0x4                   	// #4
+388f79c 94122f25 bl	3d1b430 <_ZNK3BNM6MethodI11InputDeviceEclIJiEEES1_DpT_@plt>
+388f7a0 f90037e1 str	x1, [sp, #104]
+388f7a4 f9003be0 str	x0, [sp, #112]
+388f7a8 14000001 b	388f7ac <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0xe4>
+388f7ac f9403fe9 ldr	x9, [sp, #120]
+388f7b0 f94037e8 ldr	x8, [sp, #104]
+388f7b4 f9403bea ldr	x10, [sp, #112]
+388f7b8 f900092a str	x10, [x9, #16]
+388f7bc f9000d28 str	x8, [x9, #24]
+388f7c0 90002a08 adrp	x8, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+388f7c4 f9434108 ldr	x8, [x8, #1664]
+388f7c8 3dc00520 ldr	q0, [x9, #16]
+388f7cc 3d800100 str	q0, [x8]
+388f7d0 d10107a0 sub	x0, x29, #0x41
+388f7d4 528000a1 mov	w1, #0x5                   	// #5
+388f7d8 94122f16 bl	3d1b430 <_ZNK3BNM6MethodI11InputDeviceEclIJiEEES1_DpT_@plt>
+388f7dc f9002fe1 str	x1, [sp, #88]
+388f7e0 f90033e0 str	x0, [sp, #96]
+388f7e4 14000001 b	388f7e8 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x120>
+388f7e8 f9403fe9 ldr	x9, [sp, #120]
+388f7ec f9402fe8 ldr	x8, [sp, #88]
+388f7f0 f94033ea ldr	x10, [sp, #96]
+388f7f4 f900012a str	x10, [x9]
+388f7f8 f9000528 str	x8, [x9, #8]
+388f7fc 90002a08 adrp	x8, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+388f800 f9434508 ldr	x8, [x8, #1672]
+388f804 3dc00120 ldr	q0, [x9]
+388f808 3d800100 str	q0, [x8]
+388f80c 14000005 b	388f820 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x158>
+388f810 f90047e0 str	x0, [sp, #136]
+388f814 2a0103e8 mov	w8, w1
+388f818 b90087e8 str	w8, [sp, #132]
+388f81c 1400009f b	388fa98 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x3d0>
+388f820 2a1f03e8 mov	w8, wzr
+388f824 381773a8 sturb	w8, [x29, #-137]
+388f828 b0fe59a1 adrp	x1, 3c4000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x19fa2>
+388f82c 913a9421 add	x1, x1, #0xea5
+388f830 d10303a0 sub	x0, x29, #0xc0
+388f834 97f96482 bl	36e8a3c <_ZN5Hooks14new_PhMic_ReadEPvS0_PKv@@Base+0x374>
+388f838 14000001 b	388f83c <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x174>
+388f83c 90002a00 adrp	x0, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+388f840 f9433c00 ldr	x0, [x0, #1656]
+388f844 d102afa8 sub	x8, x29, #0xab
+388f848 d10303a1 sub	x1, x29, #0xc0
+388f84c 52800062 mov	w2, #0x3                   	// #3
+388f850 9411ea64 bl	3d0a1e0 <_ZNK3BNM5Class9GetMethodERKNSt6__ndk117basic_string_viewIcNS1_11char_traitsIcEEEEi@plt>
+388f854 14000001 b	388f858 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x190>
+388f858 d1026ba0 sub	x0, x29, #0x9a
+388f85c d102afa1 sub	x1, x29, #0xab
+388f860 9411f360 bl	3d0c5e0 <_ZN3BNM6MethodIbEC2ERKNS_10MethodBaseE@plt>
+388f864 14000001 b	388f868 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x1a0>
+388f868 d1026ba0 sub	x0, x29, #0x9a
+388f86c 9411ea0d bl	3d0a0a0 <_ZNK3BNM10MethodBase7IsValidEv@plt>
+388f870 37000b60 tbnz	w0, #0, 388f9dc <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x314>
+388f874 14000001 b	388f878 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x1b0>
+388f878 90002b68 adrp	x8, 3dfb000 <_ZZN8Exploits24JetpackEffectsContinuousEvE3rng@@Base+0xf90>
+388f87c 91272108 add	x8, x8, #0x9c8
+388f880 08dffd08 ldarb	w8, [x8]
+388f884 370002e8 tbnz	w8, #0, 388f8e0 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x218>
+388f888 14000001 b	388f88c <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x1c4>
+388f88c 90002b60 adrp	x0, 3dfb000 <_ZZN8Exploits24JetpackEffectsContinuousEvE3rng@@Base+0xf90>
+388f890 91272000 add	x0, x0, #0x9c8
+388f894 9411e23b bl	3d08180 <__cxa_guard_acquire@plt>
+388f898 34000240 cbz	w0, 388f8e0 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x218>
+388f89c 14000001 b	388f8a0 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x1d8>
+388f8a0 b0fe58c1 adrp	x1, 3a8000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x35fa2>
+388f8a4 913bb421 add	x1, x1, #0xeed
+388f8a8 d10343a0 sub	x0, x29, #0xd0
+388f8ac 97f96464 bl	36e8a3c <_ZN5Hooks14new_PhMic_ReadEPvS0_PKv@@Base+0x374>
+388f8b0 14000001 b	388f8b4 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x1ec>
+388f8b4 d10343a0 sub	x0, x29, #0xd0
+388f8b8 9411edfe bl	3d0b0b0 <_ZN3BNM15GetExternMethodERKNSt6__ndk117basic_string_viewIcNS0_11char_traitsIcEEEE@plt>
+388f8bc f9002be0 str	x0, [sp, #80]
+388f8c0 14000001 b	388f8c4 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x1fc>
+388f8c4 f9402be8 ldr	x8, [sp, #80]
+388f8c8 90002b69 adrp	x9, 3dfb000 <_ZZN8Exploits24JetpackEffectsContinuousEvE3rng@@Base+0xf90>
+388f8cc f904e128 str	x8, [x9, #2496]
+388f8d0 90002b60 adrp	x0, 3dfb000 <_ZZN8Exploits24JetpackEffectsContinuousEvE3rng@@Base+0xf90>
+388f8d4 91272000 add	x0, x0, #0x9c8
+388f8d8 9411e22e bl	3d08190 <__cxa_guard_release@plt>
+388f8dc 14000001 b	388f8e0 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x218>
+388f8e0 90002b68 adrp	x8, 3dfb000 <_ZZN8Exploits24JetpackEffectsContinuousEvE3rng@@Base+0xf90>
+388f8e4 f944e108 ldr	x8, [x8, #2496]
+388f8e8 b4000788 cbz	x8, 388f9d8 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x310>
+388f8ec 14000001 b	388f8f0 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x228>
+388f8f0 90002b68 adrp	x8, 3dfb000 <_ZZN8Exploits24JetpackEffectsContinuousEvE3rng@@Base+0xf90>
+388f8f4 f944e108 ldr	x8, [x8, #2496]
+388f8f8 f90027e8 str	x8, [sp, #72]
+388f8fc b94097e8 ldr	w8, [sp, #148]
+388f900 350000c8 cbnz	w8, 388f918 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x250>
+388f904 14000001 b	388f908 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x240>
+388f908 90002a08 adrp	x8, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+388f90c f9434108 ldr	x8, [x8, #1664]
+388f910 f90023e8 str	x8, [sp, #64]
+388f914 14000005 b	388f928 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x260>
+388f918 90002a08 adrp	x8, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+388f91c f9434508 ldr	x8, [x8, #1672]
+388f920 f90023e8 str	x8, [sp, #64]
+388f924 14000001 b	388f928 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x260>
+388f928 f94023e8 ldr	x8, [sp, #64]
+388f92c f9400100 ldr	x0, [x8]
+388f930 f9001fe0 str	x0, [sp, #56]
+388f934 b9409be0 ldr	w0, [sp, #152]
+388f938 910323e8 add	x8, sp, #0xc8
+388f93c 94122ec1 bl	3d1b440 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@plt>
+388f940 14000001 b	388f944 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x27c>
+388f944 910323e0 add	x0, sp, #0xc8
+388f948 97f9ce97 bl	37033a4 <_Z12ResolveIcallPKc@@Base+0x410>
+388f94c f90077e1 str	x1, [sp, #232]
+388f950 f90073e0 str	x0, [sp, #224]
+388f954 910383e0 add	x0, sp, #0xe0
+388f958 94120922 bl	3d11de0 <_ZN3BNM16CreateMonoStringERKNSt6__ndk117basic_string_viewIcNS0_11char_traitsIcEEEE@plt>
+388f95c f9001be0 str	x0, [sp, #48]
+388f960 14000001 b	388f964 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x29c>
+388f964 f94027e8 ldr	x8, [sp, #72]
+388f968 f9401be1 ldr	x1, [sp, #48]
+388f96c f9401fe0 ldr	x0, [sp, #56]
+388f970 d10227a2 sub	x2, x29, #0x89
+388f974 d63f0100 blr	x8
+388f978 b9002fe0 str	w0, [sp, #44]
+388f97c 14000001 b	388f980 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x2b8>
+388f980 910323e0 add	x0, sp, #0xc8
+388f984 9411e193 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+388f988 b9402fe8 ldr	w8, [sp, #44]
+388f98c 37000248 tbnz	w8, #0, 388f9d4 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x30c>
+388f990 14000001 b	388f994 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x2cc>
+388f994 2a1f03e8 mov	w8, wzr
+388f998 39027fe8 strb	w8, [sp, #159]
+388f99c 1400004b b	388fac8 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x400>
+388f9a0 f90047e0 str	x0, [sp, #136]
+388f9a4 2a0103e8 mov	w8, w1
+388f9a8 b90087e8 str	w8, [sp, #132]
+388f9ac 90002b60 adrp	x0, 3dfb000 <_ZZN8Exploits24JetpackEffectsContinuousEvE3rng@@Base+0xf90>
+388f9b0 91272000 add	x0, x0, #0x9c8
+388f9b4 9411e1fb bl	3d081a0 <__cxa_guard_abort@plt>
+388f9b8 14000038 b	388fa98 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x3d0>
+388f9bc f90047e0 str	x0, [sp, #136]
+388f9c0 2a0103e8 mov	w8, w1
+388f9c4 b90087e8 str	w8, [sp, #132]
+388f9c8 910323e0 add	x0, sp, #0xc8
+388f9cc 9411e181 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+388f9d0 14000032 b	388fa98 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x3d0>
+388f9d4 14000001 b	388f9d8 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x310>
+388f9d8 14000038 b	388fab8 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x3f0>
+388f9dc b94097e8 ldr	w8, [sp, #148]
+388f9e0 350000c8 cbnz	w8, 388f9f8 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x330>
+388f9e4 14000001 b	388f9e8 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x320>
+388f9e8 90002a08 adrp	x8, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+388f9ec f9434108 ldr	x8, [x8, #1664]
+388f9f0 f90013e8 str	x8, [sp, #32]
+388f9f4 14000005 b	388fa08 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x340>
+388f9f8 90002a08 adrp	x8, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+388f9fc f9434508 ldr	x8, [x8, #1672]
+388fa00 f90013e8 str	x8, [sp, #32]
+388fa04 14000001 b	388fa08 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x340>
+388fa08 f94013e8 ldr	x8, [sp, #32]
+388fa0c f9400100 ldr	x0, [x8]
+388fa10 f9000fe0 str	x0, [sp, #24]
+388fa14 b9409be0 ldr	w0, [sp, #152]
+388fa18 910283e8 add	x8, sp, #0xa0
+388fa1c 94122e89 bl	3d1b440 <_ZN7XRInput19BoolFeatureToStringE11BoolFeature@plt>
+388fa20 14000001 b	388fa24 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x35c>
+388fa24 910283e0 add	x0, sp, #0xa0
+388fa28 97f9ce5f bl	37033a4 <_Z12ResolveIcallPKc@@Base+0x410>
+388fa2c f90063e1 str	x1, [sp, #192]
+388fa30 f9005fe0 str	x0, [sp, #184]
+388fa34 9102e3e0 add	x0, sp, #0xb8
+388fa38 941208ea bl	3d11de0 <_ZN3BNM16CreateMonoStringERKNSt6__ndk117basic_string_viewIcNS0_11char_traitsIcEEEE@plt>
+388fa3c f9000be0 str	x0, [sp, #16]
+388fa40 14000001 b	388fa44 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x37c>
+388fa44 f9400be2 ldr	x2, [sp, #16]
+388fa48 f9400fe1 ldr	x1, [sp, #24]
+388fa4c d1026ba0 sub	x0, x29, #0x9a
+388fa50 d10227a3 sub	x3, x29, #0x89
+388fa54 94122e7f bl	3d1b450 <_ZNK3BNM6MethodIbEclIJmPNS_10Structures4Mono6StringEPbEEEbDpT_@plt>
+388fa58 b9000fe0 str	w0, [sp, #12]
+388fa5c 14000001 b	388fa60 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x398>
+388fa60 910283e0 add	x0, sp, #0xa0
+388fa64 9411e15b bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+388fa68 b9400fe8 ldr	w8, [sp, #12]
+388fa6c 37000248 tbnz	w8, #0, 388fab4 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x3ec>
+388fa70 14000001 b	388fa74 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x3ac>
+388fa74 2a1f03e8 mov	w8, wzr
+388fa78 39027fe8 strb	w8, [sp, #159]
+388fa7c 14000013 b	388fac8 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x400>
+388fa80 f90047e0 str	x0, [sp, #136]
+388fa84 2a0103e8 mov	w8, w1
+388fa88 b90087e8 str	w8, [sp, #132]
+388fa8c 910283e0 add	x0, sp, #0xa0
+388fa90 9411e150 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+388fa94 14000001 b	388fa98 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x3d0>
+388fa98 f94047e0 ldr	x0, [sp, #136]
+388fa9c 9411e16d bl	3d08050 <__cxa_begin_catch@plt>
+388faa0 9411e9dc bl	3d0a210 <__cxa_end_catch@plt>
+388faa4 14000001 b	388faa8 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x3e0>
+388faa8 2a1f03e8 mov	w8, wzr
+388faac 39027fe8 strb	w8, [sp, #159]
+388fab0 14000006 b	388fac8 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x400>
+388fab4 14000001 b	388fab8 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x3f0>
+388fab8 385773a8 ldurb	w8, [x29, #-137]
+388fabc 12000108 and	w8, w8, #0x1
+388fac0 39027fe8 strb	w8, [sp, #159]
+388fac4 14000001 b	388fac8 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x400>
+388fac8 39427fe8 ldrb	w8, [sp, #159]
+388facc b9000be8 str	w8, [sp, #8]
+388fad0 d53bd048 mrs	x8, tpidr_el0
+388fad4 f9401508 ldr	x8, [x8, #40]
+388fad8 f85f83a9 ldur	x9, [x29, #-8]
+388fadc eb090108 subs	x8, x8, x9
+388fae0 54000101 b.ne	388fb00 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x438>  // b.any
+388fae4 14000001 b	388fae8 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@@Base+0x420>
+388fae8 b9400be8 ldr	w8, [sp, #8]
+388faec 12000100 and	w0, w8, #0x1
+388faf0 f940ebfc ldr	x28, [sp, #464]
+388faf4 a95c7bfd ldp	x29, x30, [sp, #448]
+388faf8 910783ff add	sp, sp, #0x1e0
+388fafc d65f03c0 ret
+388fb00 9411e10c bl	3d07f30 <__stack_chk_fail@plt>
+
+=== HoldableMenu::update tail @ 0x3896748 size 0x138 ===
+3896748 2a0103e8 mov	w8, w1
+389674c b81bc3a8 stur	w8, [x29, #-68]
+3896750 14000001 b	3896754 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x40c>
+3896754 f85c03a0 ldur	x0, [x29, #-64]
+3896758 9411c63e bl	3d08050 <__cxa_begin_catch@plt>
+389675c 9411cead bl	3d0a210 <__cxa_end_catch@plt>
+3896760 14000001 b	3896764 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x41c>
+3896764 14000001 b	3896768 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x420>
+3896768 14000001 b	389676c <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x424>
+389676c 1400002d b	3896820 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x4d8>
+3896770 b0002b28 adrp	x8, 3dfb000 <_ZZN8Exploits24JetpackEffectsContinuousEvE3rng@@Base+0xf90>
+3896774 39777108 ldrb	w8, [x8, #3548]
+3896778 37000328 tbnz	w8, #0, 38967dc <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x494>
+389677c 14000001 b	3896780 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x438>
+3896780 52800040 mov	w0, #0x2                   	// #2
+3896784 941214ab bl	3d1ba30 <_ZN12HoldableMenu9menuSoundEi@plt>
+3896788 14000001 b	389678c <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x444>
+389678c f00029a8 adrp	x8, 3dcd000 <_ZZN13AnimalCompany9NetPlayer11StaticClassEvE5clazz@@Base-0x2a9c8>
+3896790 f9445108 ldr	x8, [x8, #2208]
+3896794 39400108 ldrb	w8, [x8]
+3896798 360000e8 tbz	w8, #0, 38967b4 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x46c>
+389679c 14000001 b	38967a0 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x458>
+38967a0 941214b8 bl	3d1ba80 <_ZN12HoldableMenu12startExplodeEv@plt>
+38967a4 14000001 b	38967a8 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x460>
+38967a8 52800028 mov	w8, #0x1                   	// #1
+38967ac 381df3a8 sturb	w8, [x29, #-33]
+38967b0 14000026 b	3896848 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x500>
+38967b4 b0002b29 adrp	x9, 3dfb000 <_ZZN8Exploits24JetpackEffectsContinuousEvE3rng@@Base+0xf90>
+38967b8 52800028 mov	w8, #0x1                   	// #1
+38967bc 39377128 strb	w8, [x9, #3548]
+38967c0 d0002b28 adrp	x8, 3dfc000 <_ZN11RoundedMesh7g_cacheE@@Base+0x158>
+38967c4 bd44b500 ldr	s0, [x8, #1204]
+38967c8 941214b2 bl	3d1ba90 <_ZN12HoldableMenu7clamp01Ef@plt>
+38967cc 97f9bc2a bl	3705874 <_ZN12VoiceChanger6detail6designERNS_5StateEfi@@Base+0x2d0>
+38967d0 b0002b28 adrp	x8, 3dfb000 <_ZZN8Exploits24JetpackEffectsContinuousEvE3rng@@Base+0xf90>
+38967d4 bd0dd900 str	s0, [x8, #3544]
+38967d8 14000001 b	38967dc <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x494>
+38967dc bc5b43a0 ldur	s0, [x29, #-76]
+38967e0 b0002b28 adrp	x8, 3dfb000 <_ZZN8Exploits24JetpackEffectsContinuousEvE3rng@@Base+0xf90>
+38967e4 bd4dd902 ldr	s2, [x8, #3544]
+38967e8 1e311001 fmov	s1, #-3.000000000000000000e+00
+38967ec 1f010800 fmadd	s0, s0, s1, s2
+38967f0 bd0dd900 str	s0, [x8, #3544]
+38967f4 bd4dd900 ldr	s0, [x8, #3544]
+38967f8 1e202008 fcmp	s0, #0.0
+38967fc 54000108 b.hi	389681c <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x4d4>  // b.pmore
+3896800 14000001 b	3896804 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x4bc>
+3896804 f94027e0 ldr	x0, [sp, #72]
+3896808 94121436 bl	3d1b8e0 <_ZN12HoldableMenu10destroyAllEv@plt>
+389680c 14000001 b	3896810 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x4c8>
+3896810 52800028 mov	w8, #0x1                   	// #1
+3896814 381df3a8 sturb	w8, [x29, #-33]
+3896818 1400000c b	3896848 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x500>
+389681c 14000001 b	3896820 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x4d8>
+3896820 9412148c bl	3d1ba50 <_ZN12HoldableMenu12recenterMenuEv@plt>
+3896824 14000001 b	3896828 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x4e0>
+3896828 94121486 bl	3d1ba40 <_ZN12HoldableMenu14applyMenuScaleEv@plt>
+389682c 14000001 b	3896830 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x4e8>
+3896830 9412149c bl	3d1baa0 <_ZN12HoldableMenu7tickPopEv@plt>
+3896834 14000001 b	3896838 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x4f0>
+3896838 9412149e bl	3d1bab0 <_ZN12HoldableMenu11tickShimmerEv@plt>
+389683c 14000001 b	3896840 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x4f8>
+3896840 14000001 b	3896844 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x4fc>
+3896844 17fffefe b	389643c <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xf4>
+3896848 385df3a8 ldurb	w8, [x29, #-33]
+389684c b90007e8 str	w8, [sp, #4]
+3896850 d53bd048 mrs	x8, tpidr_el0
+3896854 f9401508 ldr	x8, [x8, #40]
+3896858 f85f83a9 ldur	x9, [x29, #-8]
+389685c eb090108 subs	x8, x8, x9
+3896860 540000e1 b.ne	389687c <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x534>  // b.any
+3896864 14000001 b	3896868 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x520>
+3896868 b94007e8 ldr	w8, [sp, #4]
+389686c 12000100 and	w0, w8, #0x1
+3896870 a94a7bfd ldp	x29, x30, [sp, #160]
+3896874 9102c3ff add	sp, sp, #0xb0
+3896878 d65f03c0 ret
+389687c 9411c5ad bl	3d07f30 <__stack_chk_fail@plt>
+
+=== ModGUI::Update @ 0x389406c size 0x11c4 ===
+389406c a9be7bfd stp	x29, x30, [sp, #-32]!
+3894070 f9000bfc str	x28, [sp, #16]
+3894074 910003fd mov	x29, sp
+3894078 d11343ff sub	sp, sp, #0x4d0
+389407c d53bd048 mrs	x8, tpidr_el0
+3894080 f9401508 ldr	x8, [x8, #40]
+3894084 f81f83a8 stur	x8, [x29, #-8]
+3894088 f9009be0 str	x0, [sp, #304]
+389408c 94121e05 bl	3d1b8a0 <_ZN14ItemSpawnColor4TickEv@plt>
+3894090 94121e08 bl	3d1b8b0 <_ZN12HollowPurple4TickEv@plt>
+3894094 94121e0b bl	3d1b8c0 <_ZN6Emotes4TickEv@plt>
+3894098 94121e0e bl	3d1b8d0 <_ZN10Soundboard4TickEv@plt>
+389409c 12000008 and	w8, w0, #0x1
+38940a0 3904bfe8 strb	w8, [sp, #303]
+38940a4 3944bfe8 ldrb	w8, [sp, #303]
+38940a8 36000248 tbz	w8, #0, 38940f0 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x84>
+38940ac 14000001 b	38940b0 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x44>
+38940b0 900029c8 adrp	x8, 3dcc000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE@@Base+0x3028>
+38940b4 f9419d08 ldr	x8, [x8, #824]
+38940b8 b9400108 ldr	w8, [x8]
+38940bc 71000908 subs	w8, w8, #0x2
+38940c0 54000181 b.ne	38940f0 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x84>  // b.any
+38940c4 14000001 b	38940c8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x5c>
+38940c8 b00029c8 adrp	x8, 3dcd000 <_ZZN13AnimalCompany9NetPlayer11StaticClassEvE5clazz@@Base-0x2a9c8>
+38940cc f9434908 ldr	x8, [x8, #1680]
+38940d0 b9400108 ldr	w8, [x8]
+38940d4 71003908 subs	w8, w8, #0xe
+38940d8 540000c1 b.ne	38940f0 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x84>  // b.any
+38940dc 14000001 b	38940e0 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x74>
+38940e0 f0002b20 adrp	x0, 3dfb000 <_ZZN8Exploits24JetpackEffectsContinuousEvE3rng@@Base+0xf90>
+38940e4 9133d000 add	x0, x0, #0xcf4
+38940e8 94121dfe bl	3d1b8e0 <_ZN12HoldableMenu10destroyAllEv@plt>
+38940ec 14000001 b	38940f0 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x84>
+38940f0 f00029c8 adrp	x8, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+38940f4 f9439d08 ldr	x8, [x8, #1848]
+38940f8 f9400108 ldr	x8, [x8]
+38940fc b5000068 cbnz	x8, 3894108 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x9c>
+3894100 14000001 b	3894104 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x98>
+3894104 14000430 b	38951c4 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x1158>
+3894108 94121de2 bl	3d1b890 <_ZN6ModGUI10HandleModsEv@plt>
+389410c 900029c8 adrp	x8, 3dcc000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE@@Base+0x3028>
+3894110 f9419d08 ldr	x8, [x8, #824]
+3894114 b9400108 ldr	w8, [x8]
+3894118 b9012be8 str	w8, [sp, #296]
+389411c b9412be8 ldr	w8, [sp, #296]
+3894120 71000d08 subs	w8, w8, #0x3
+3894124 540004e1 b.ne	38941c0 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x154>  // b.any
+3894128 14000001 b	389412c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xc0>
+389412c f0002b20 adrp	x0, 3dfb000 <_ZZN8Exploits24JetpackEffectsContinuousEvE3rng@@Base+0xf90>
+3894130 9133d000 add	x0, x0, #0xcf4
+3894134 94121deb bl	3d1b8e0 <_ZN12HoldableMenu10destroyAllEv@plt>
+3894138 f9409be0 ldr	x0, [sp, #304]
+389413c 94121ded bl	3d1b8f0 <_ZN7VRImGui6UpdateEPN13AnimalCompany17GorillaLocomotionE@plt>
+3894140 f00029c8 adrp	x8, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+3894144 f9439d08 ldr	x8, [x8, #1848]
+3894148 f9400108 ldr	x8, [x8]
+389414c b4000388 cbz	x8, 38941bc <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x150>
+3894150 14000001 b	3894154 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xe8>
+3894154 f00029c8 adrp	x8, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+3894158 f9439d08 ldr	x8, [x8, #1848]
+389415c f9400108 ldr	x8, [x8]
+3894160 f90063e8 str	x8, [sp, #192]
+3894164 f0fe57c1 adrp	x1, 38f000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x4efa2>
+3894168 913b9c21 add	x1, x1, #0xee7
+389416c d10083a0 sub	x0, x29, #0x20
+3894170 f90067e0 str	x0, [sp, #200]
+3894174 97f8d817 bl	36ca1d0 <_ZN7httplib9SSLClientD2Ev@@Base+0x6210>
+3894178 f94063e0 ldr	x0, [sp, #192]
+389417c f94067e1 ldr	x1, [sp, #200]
+3894180 94121de0 bl	3d1b900 <_ZN10GUIManager7SetTextERKNSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEE@plt>
+3894184 14000001 b	3894188 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x11c>
+3894188 d10083a0 sub	x0, x29, #0x20
+389418c 9411cf91 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894190 f00029c8 adrp	x8, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+3894194 f9439d08 ldr	x8, [x8, #1848]
+3894198 f9400100 ldr	x0, [x8]
+389419c 94121ddd bl	3d1b910 <_ZN10GUIManager14HidePointerDotEv@plt>
+38941a0 14000007 b	38941bc <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x150>
+38941a4 f90093e0 str	x0, [sp, #288]
+38941a8 2a0103e8 mov	w8, w1
+38941ac b9011fe8 str	w8, [sp, #284]
+38941b0 d10083a0 sub	x0, x29, #0x20
+38941b4 9411cf87 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+38941b8 14000413 b	3895204 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x1198>
+38941bc 14000402 b	38951c4 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x1158>
+38941c0 94121dd8 bl	3d1b920 <_ZN7VRImGui4HideEv@plt>
+38941c4 14000001 b	38941c8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x15c>
+38941c8 90fe57e1 adrp	x1, 390000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x4dfa2>
+38941cc 91048021 add	x1, x1, #0x120
+38941d0 d100e3a0 sub	x0, x29, #0x38
+38941d4 f9004fe0 str	x0, [sp, #152]
+38941d8 97f95219 bl	36e8a3c <_ZN5Hooks14new_PhMic_ReadEPvS0_PKv@@Base+0x374>
+38941dc b0fe5821 adrp	x1, 399000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x44fa2>
+38941e0 911a4821 add	x1, x1, #0x692
+38941e4 d10123a0 sub	x0, x29, #0x48
+38941e8 f90053e0 str	x0, [sp, #160]
+38941ec 97f95214 bl	36e8a3c <_ZN5Hooks14new_PhMic_ReadEPvS0_PKv@@Base+0x374>
+38941f0 f9404fe1 ldr	x1, [sp, #152]
+38941f4 f94053e2 ldr	x2, [sp, #160]
+38941f8 d100a3a0 sub	x0, x29, #0x28
+38941fc f90057e0 str	x0, [sp, #168]
+3894200 9411d7f0 bl	3d0a1c0 <_ZN3BNM5ClassC1ERKNSt6__ndk117basic_string_viewIcNS1_11char_traitsIcEEEES7_@plt>
+3894204 f0fe5761 adrp	x1, 383000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x5afa2>
+3894208 912df821 add	x1, x1, #0xb7e
+389420c d102c3a0 sub	x0, x29, #0xb0
+3894210 f9005be0 str	x0, [sp, #176]
+3894214 97f9520a bl	36e8a3c <_ZN5Hooks14new_PhMic_ReadEPvS0_PKv@@Base+0x374>
+3894218 f94057e0 ldr	x0, [sp, #168]
+389421c f9405be1 ldr	x1, [sp, #176]
+3894220 d1027ba8 sub	x8, x29, #0x9e
+3894224 f9005fe8 str	x8, [sp, #184]
+3894228 94120132 bl	3d146f0 <_ZNK3BNM5Class11GetPropertyERKNSt6__ndk117basic_string_viewIcNS1_11char_traitsIcEEEE@plt>
+389422c f9405fe1 ldr	x1, [sp, #184]
+3894230 d101cfa0 sub	x0, x29, #0x73
+3894234 94121dbf bl	3d1b930 <_ZN3BNM8PropertyIfEC2ERKNS_12PropertyBaseE@plt>
+3894238 b9412be8 ldr	w8, [sp, #296]
+389423c 71000908 subs	w8, w8, #0x2
+3894240 540004a1 b.ne	38942d4 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x268>  // b.any
+3894244 14000001 b	3894248 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x1dc>
+3894248 f00029c8 adrp	x8, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+389424c f9439d08 ldr	x8, [x8, #1848]
+3894250 f9400108 ldr	x8, [x8]
+3894254 f90047e8 str	x8, [sp, #136]
+3894258 f0fe57c1 adrp	x1, 38f000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x4efa2>
+389425c 913b9c21 add	x1, x1, #0xee7
+3894260 d10323a0 sub	x0, x29, #0xc8
+3894264 f9004be0 str	x0, [sp, #144]
+3894268 97f8d7da bl	36ca1d0 <_ZN7httplib9SSLClientD2Ev@@Base+0x6210>
+389426c f94047e0 ldr	x0, [sp, #136]
+3894270 f9404be1 ldr	x1, [sp, #144]
+3894274 94121da3 bl	3d1b900 <_ZN10GUIManager7SetTextERKNSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEE@plt>
+3894278 14000001 b	389427c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x210>
+389427c d10323a0 sub	x0, x29, #0xc8
+3894280 9411cf54 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894284 f00029c8 adrp	x8, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+3894288 f9439d08 ldr	x8, [x8, #1848]
+389428c f90043e8 str	x8, [sp, #128]
+3894290 f9400100 ldr	x0, [x8]
+3894294 94121d9f bl	3d1b910 <_ZN10GUIManager14HidePointerDotEv@plt>
+3894298 f94043e8 ldr	x8, [sp, #128]
+389429c f9400100 ldr	x0, [x8]
+38942a0 94121da8 bl	3d1b940 <_ZN10GUIManager7GetFontEv@plt>
+38942a4 94121dab bl	3d1b950 <_ZN12HoldableMenu7setFontEP4Font@plt>
+38942a8 f9409be1 ldr	x1, [sp, #304]
+38942ac f0002b20 adrp	x0, 3dfb000 <_ZZN8Exploits24JetpackEffectsContinuousEvE3rng@@Base+0xf90>
+38942b0 9133d000 add	x0, x0, #0xcf4
+38942b4 94121dab bl	3d1b960 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@plt>
+38942b8 140003c3 b	38951c4 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x1158>
+38942bc f90093e0 str	x0, [sp, #288]
+38942c0 2a0103e8 mov	w8, w1
+38942c4 b9011fe8 str	w8, [sp, #284]
+38942c8 d10323a0 sub	x0, x29, #0xc8
+38942cc 9411cf41 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+38942d0 140003cd b	3895204 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x1198>
+38942d4 f0002b20 adrp	x0, 3dfb000 <_ZZN8Exploits24JetpackEffectsContinuousEvE3rng@@Base+0xf90>
+38942d8 9133d000 add	x0, x0, #0xcf4
+38942dc 94121d81 bl	3d1b8e0 <_ZN12HoldableMenu10destroyAllEv@plt>
+38942e0 2a1f03e8 mov	w8, wzr
+38942e4 b90077e8 str	w8, [sp, #116]
+38942e8 39046fe8 strb	w8, [sp, #283]
+38942ec f00029c8 adrp	x8, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+38942f0 f9439d08 ldr	x8, [x8, #1848]
+38942f4 f9400100 ldr	x0, [x8]
+38942f8 94121d86 bl	3d1b910 <_ZN10GUIManager14HidePointerDotEv@plt>
+38942fc b94077e1 ldr	w1, [sp, #116]
+3894300 528000e0 mov	w0, #0x7                   	// #7
+3894304 9411f60b bl	3d11b30 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@plt>
+3894308 2a0003e8 mov	w8, w0
+389430c b94077e0 ldr	w0, [sp, #116]
+3894310 12000108 and	w8, w8, #0x1
+3894314 39046fe8 strb	w8, [sp, #283]
+3894318 52800021 mov	w1, #0x1                   	// #1
+389431c b90073e1 str	w1, [sp, #112]
+3894320 9411f604 bl	3d11b30 <_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller@plt>
+3894324 b94073e1 ldr	w1, [sp, #112]
+3894328 2a0003e8 mov	w8, w0
+389432c b94077e0 ldr	w0, [sp, #116]
+3894330 12000108 and	w8, w8, #0x1
+3894334 39046be8 strb	w8, [sp, #282]
+3894338 9411f58e bl	3d11970 <_ZN7XRInput17GetVector2FeatureE14Vector2Feature10Controller@plt>
+389433c bd0117e1 str	s1, [sp, #276]
+3894340 bd0113e0 str	s0, [sp, #272]
+3894344 d10383a0 sub	x0, x29, #0xe0
+3894348 9400094e bl	3896880 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x538>
+389434c b94077e8 ldr	w8, [sp, #116]
+3894350 b00029c9 adrp	x9, 3dcd000 <_ZZN13AnimalCompany9NetPlayer11StaticClassEvE5clazz@@Base-0x2a9c8>
+3894354 f9434d29 ldr	x9, [x9, #1688]
+3894358 b9400129 ldr	w9, [x9]
+389435c 531d7129 lsl	w9, w9, #3
+3894360 b9010fe9 str	w9, [sp, #268]
+3894364 b9410fe9 ldr	w9, [sp, #268]
+3894368 11002129 add	w9, w9, #0x8
+389436c b811c3a9 stur	w9, [x29, #-228]
+3894370 b81183a8 stur	w8, [x29, #-232]
+3894374 b00029c8 adrp	x8, 3dcd000 <_ZZN13AnimalCompany9NetPlayer11StaticClassEvE5clazz@@Base-0x2a9c8>
+3894378 f9434908 ldr	x8, [x8, #1680]
+389437c b9800101 ldrsw	x1, [x8]
+3894380 900029c0 adrp	x0, 3dcc000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE@@Base+0x3028>
+3894384 f9419400 ldr	x0, [x0, #808]
+3894388 97fbe717 bl	378dfe4 <_ZNK7Buttons7buttonsMUlvE13_clEv@@Base+0x144>
+389438c 97f9abf6 bl	36ff364 <_ZNSt6__ndk116allocator_traitsINS_9allocatorI6ButtonEEE7destroyB8ne210000IS2_vTnNS_9enable_ifIXntsr13__has_destroyIS3_PT_EE5valueEiE4typeELi0EEEvRS3_S8_@@Base+0x2c0>
+3894390 2a0003e8 mov	w8, w0
+3894394 b81143a8 stur	w8, [x29, #-236]
+3894398 39441be5 ldrb	w5, [sp, #262]
+389439c 39441fe4 ldrb	w4, [sp, #263]
+38943a0 f00029c0 adrp	x0, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+38943a4 f943a400 ldr	x0, [x0, #1864]
+38943a8 d10393a1 sub	x1, x29, #0xe4
+38943ac d103a3a2 sub	x2, x29, #0xe8
+38943b0 d103b3a3 sub	x3, x29, #0xec
+38943b4 94000940 bl	38968b4 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x56c>
+38943b8 f9003fe0 str	x0, [sp, #120]
+38943bc 14000001 b	38943c0 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x354>
+38943c0 f9403fe8 ldr	x8, [sp, #120]
+38943c4 b9400108 ldr	w8, [x8]
+38943c8 b9010be8 str	w8, [sp, #264]
+38943cc b9410fe8 ldr	w8, [sp, #268]
+38943d0 b90103e8 str	w8, [sp, #256]
+38943d4 14000001 b	38943d8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x36c>
+38943d8 b94103e8 ldr	w8, [sp, #256]
+38943dc b9410be9 ldr	w9, [sp, #264]
+38943e0 6b090108 subs	w8, w8, w9
+38943e4 5400030a b.ge	3894444 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x3d8>  // b.tcont
+38943e8 14000001 b	38943ec <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x380>
+38943ec b00029c8 adrp	x8, 3dcd000 <_ZZN13AnimalCompany9NetPlayer11StaticClassEvE5clazz@@Base-0x2a9c8>
+38943f0 f9434908 ldr	x8, [x8, #1680]
+38943f4 b9800101 ldrsw	x1, [x8]
+38943f8 900029c0 adrp	x0, 3dcc000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE@@Base+0x3028>
+38943fc f9419400 ldr	x0, [x0, #808]
+3894400 97fbe6f9 bl	378dfe4 <_ZNK7Buttons7buttonsMUlvE13_clEv@@Base+0x144>
+3894404 b98103e1 ldrsw	x1, [sp, #256]
+3894408 97fbe702 bl	378e010 <_ZNK7Buttons7buttonsMUlvE13_clEv@@Base+0x170>
+389440c f81083a0 stur	x0, [x29, #-248]
+3894410 d10383a0 sub	x0, x29, #0xe0
+3894414 d103e3a1 sub	x1, x29, #0xf8
+3894418 94000963 bl	38969a4 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x65c>
+389441c 14000001 b	3894420 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x3b4>
+3894420 14000001 b	3894424 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x3b8>
+3894424 b94103e8 ldr	w8, [sp, #256]
+3894428 11000508 add	w8, w8, #0x1
+389442c b90103e8 str	w8, [sp, #256]
+3894430 17ffffea b	38943d8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x36c>
+3894434 f90093e0 str	x0, [sp, #288]
+3894438 2a0103e8 mov	w8, w1
+389443c b9011fe8 str	w8, [sp, #284]
+3894440 1400036e b	38951f8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x118c>
+3894444 b00029c8 adrp	x8, 3dcd000 <_ZZN13AnimalCompany9NetPlayer11StaticClassEvE5clazz@@Base-0x2a9c8>
+3894448 f9434908 ldr	x8, [x8, #1680]
+389444c b9400108 ldr	w8, [x8]
+3894450 34000448 cbz	w8, 38944d8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x46c>
+3894454 14000001 b	3894458 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x3ec>
+3894458 b00029c8 adrp	x8, 3dcd000 <_ZZN13AnimalCompany9NetPlayer11StaticClassEvE5clazz@@Base-0x2a9c8>
+389445c f9434d08 ldr	x8, [x8, #1688]
+3894460 b9400108 ldr	w8, [x8]
+3894464 71000508 subs	w8, w8, #0x1
+3894468 5400014b b.lt	3894490 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x424>  // b.tstop
+389446c 14000001 b	3894470 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x404>
+3894470 900029c8 adrp	x8, 3dcc000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE@@Base+0x3028>
+3894474 f946fd08 ldr	x8, [x8, #3576]
+3894478 f81003a8 stur	x8, [x29, #-256]
+389447c d10383a0 sub	x0, x29, #0xe0
+3894480 d10403a1 sub	x1, x29, #0x100
+3894484 94000948 bl	38969a4 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x65c>
+3894488 14000001 b	389448c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x420>
+389448c 14000001 b	3894490 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x424>
+3894490 b00029c8 adrp	x8, 3dcd000 <_ZZN13AnimalCompany9NetPlayer11StaticClassEvE5clazz@@Base-0x2a9c8>
+3894494 f9434d08 ldr	x8, [x8, #1688]
+3894498 b9400108 ldr	w8, [x8]
+389449c f00029c9 adrp	x9, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+38944a0 f943a129 ldr	x9, [x9, #1856]
+38944a4 b9400129 ldr	w9, [x9]
+38944a8 6b090108 subs	w8, w8, w9
+38944ac 5400014a b.ge	38944d4 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x468>  // b.tcont
+38944b0 14000001 b	38944b4 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x448>
+38944b4 900029c8 adrp	x8, 3dcc000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE@@Base+0x3028>
+38944b8 f9470508 ldr	x8, [x8, #3592]
+38944bc f901e7e8 str	x8, [sp, #968]
+38944c0 d10383a0 sub	x0, x29, #0xe0
+38944c4 910f23e1 add	x1, sp, #0x3c8
+38944c8 94000937 bl	38969a4 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x65c>
+38944cc 14000001 b	38944d0 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x464>
+38944d0 14000001 b	38944d4 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x468>
+38944d4 14000001 b	38944d8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x46c>
+38944d8 52866668 mov	w8, #0x3333                	// #13107
+38944dc 72a7e668 movk	w8, #0x3f33, lsl #16
+38944e0 b900ffe8 str	w8, [sp, #252]
+38944e4 bd4117e0 ldr	s0, [sp, #276]
+38944e8 bd40ffe1 ldr	s1, [sp, #252]
+38944ec 1e212000 fcmp	s0, s1
+38944f0 1a9fb7e8 cset	w8, ge	// ge = tcont
+38944f4 3903efe8 strb	w8, [sp, #251]
+38944f8 bd4117e0 ldr	s0, [sp, #276]
+38944fc bd40ffe1 ldr	s1, [sp, #252]
+3894500 1e214021 fneg	s1, s1
+3894504 1e212000 fcmp	s0, s1
+3894508 1a9f87e8 cset	w8, ls	// ls = plast
+389450c 3903ebe8 strb	w8, [sp, #250]
+3894510 bd4113e0 ldr	s0, [sp, #272]
+3894514 bd40ffe1 ldr	s1, [sp, #252]
+3894518 1e214021 fneg	s1, s1
+389451c 1e212000 fcmp	s0, s1
+3894520 1a9f87e8 cset	w8, ls	// ls = plast
+3894524 3903e7e8 strb	w8, [sp, #249]
+3894528 bd4113e0 ldr	s0, [sp, #272]
+389452c bd40ffe1 ldr	s1, [sp, #252]
+3894530 1e212000 fcmp	s0, s1
+3894534 1a9fb7e8 cset	w8, ge	// ge = tcont
+3894538 3903e3e8 strb	w8, [sp, #248]
+389453c d10383a0 sub	x0, x29, #0xe0
+3894540 94121cd0 bl	3d1b880 <_ZN6ModGUI15CorrectIndexLOLEPNSt6__ndk16vectorIP6ButtonNS0_9allocatorIS3_EEEE@plt>
+3894544 14000001 b	3894548 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x4dc>
+3894548 b00029c8 adrp	x8, 3dcd000 <_ZZN13AnimalCompany9NetPlayer11StaticClassEvE5clazz@@Base-0x2a9c8>
+389454c f9435108 ldr	x8, [x8, #1696]
+3894550 b9800101 ldrsw	x1, [x8]
+3894554 d10383a0 sub	x0, x29, #0xe0
+3894558 9400091e bl	38969d0 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x688>
+389455c f9400008 ldr	x8, [x0]
+3894560 f9007be8 str	x8, [sp, #240]
+3894564 39446fe8 ldrb	w8, [sp, #283]
+3894568 36001a28 tbz	w8, #0, 38948ac <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x840>
+389456c 14000001 b	3894570 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x504>
+3894570 39446be8 ldrb	w8, [sp, #282]
+3894574 36000908 tbz	w8, #0, 3894694 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x628>
+3894578 14000001 b	389457c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x510>
+389457c f00029c8 adrp	x8, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+3894580 f943a908 ldr	x8, [x8, #1872]
+3894584 39400108 ldrb	w8, [x8]
+3894588 37000868 tbnz	w8, #0, 3894694 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x628>
+389458c 14000001 b	3894590 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x524>
+3894590 f9407be8 ldr	x8, [sp, #240]
+3894594 9102c100 add	x0, x8, #0xb0
+3894598 f0fe5a01 adrp	x1, 3d7000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x6fa2>
+389459c 91243021 add	x1, x1, #0x90c
+38945a0 97fa1c0b bl	371b5cc <_ZNK3BNM5FieldIPNS_6IL2CPP12Il2CppObjectEEclEv@@Base+0x24>
+38945a4 36000480 tbz	w0, #0, 3894634 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x5c8>
+38945a8 14000001 b	38945ac <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x540>
+38945ac f9407be9 ldr	x9, [sp, #240]
+38945b0 3943a12a ldrb	w10, [x9, #232]
+38945b4 52800028 mov	w8, #0x1                   	// #1
+38945b8 0a2a0108 bic	w8, w8, w10
+38945bc 3903a128 strb	w8, [x9, #232]
+38945c0 f9407be8 ldr	x8, [sp, #240]
+38945c4 3943a108 ldrb	w8, [x8, #232]
+38945c8 36000188 tbz	w8, #0, 38945f8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x58c>
+38945cc 14000001 b	38945d0 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x564>
+38945d0 f9407be8 ldr	x8, [sp, #240]
+38945d4 91014100 add	x0, x8, #0x50
+38945d8 97fffe9b bl	3894044 <_ZN6ModGUI10HandleModsEv@@Base+0x124>
+38945dc 360000e0 tbz	w0, #0, 38945f8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x58c>
+38945e0 14000001 b	38945e4 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x578>
+38945e4 f9407be8 ldr	x8, [sp, #240]
+38945e8 91014100 add	x0, x8, #0x50
+38945ec 97fba0e3 bl	377c978 <_ZZN7httplib6detail13create_socketIZNS0_20create_client_socketERKNSt6__ndk112basic_stringIcNS2_11char_traitsIcEENS2_9allocatorIcEEEESA_iibbNS2_8functionIFviEEEllllllSA_RNS_5ErrorEEUliR8addrinfoRbE_EEiSA_SA_iiibbSD_T_ENKUlvE_clEv@@Base+0x108>
+38945f0 14000001 b	38945f4 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x588>
+38945f4 14000001 b	38945f8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x58c>
+38945f8 f9407be8 ldr	x8, [sp, #240]
+38945fc 3943a108 ldrb	w8, [x8, #232]
+3894600 37000188 tbnz	w8, #0, 3894630 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x5c4>
+3894604 14000001 b	3894608 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x59c>
+3894608 f9407be8 ldr	x8, [sp, #240]
+389460c 91020100 add	x0, x8, #0x80
+3894610 97fffe8d bl	3894044 <_ZN6ModGUI10HandleModsEv@@Base+0x124>
+3894614 360000e0 tbz	w0, #0, 3894630 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x5c4>
+3894618 14000001 b	389461c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x5b0>
+389461c f9407be8 ldr	x8, [sp, #240]
+3894620 91020100 add	x0, x8, #0x80
+3894624 97fba0d5 bl	377c978 <_ZZN7httplib6detail13create_socketIZNS0_20create_client_socketERKNSt6__ndk112basic_stringIcNS2_11char_traitsIcEENS2_9allocatorIcEEEESA_iibbNS2_8functionIFviEEEllllllSA_RNS_5ErrorEEUliR8addrinfoRbE_EEiSA_SA_iiibbSD_T_ENKUlvE_clEv@@Base+0x108>
+3894628 14000001 b	389462c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x5c0>
+389462c 14000001 b	3894630 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x5c4>
+3894630 14000014 b	3894680 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x614>
+3894634 f9407be8 ldr	x8, [sp, #240]
+3894638 9102c100 add	x0, x8, #0xb0
+389463c f0fe58c1 adrp	x1, 3af000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x2efa2>
+3894640 91042821 add	x1, x1, #0x10a
+3894644 97fa1be2 bl	371b5cc <_ZNK3BNM5FieldIPNS_6IL2CPP12Il2CppObjectEEclEv@@Base+0x24>
+3894648 360001a0 tbz	w0, #0, 389467c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x610>
+389464c 14000001 b	3894650 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x5e4>
+3894650 f9407be8 ldr	x8, [sp, #240]
+3894654 91008100 add	x0, x8, #0x20
+3894658 97fffe7b bl	3894044 <_ZN6ModGUI10HandleModsEv@@Base+0x124>
+389465c 360000e0 tbz	w0, #0, 3894678 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x60c>
+3894660 14000001 b	3894664 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x5f8>
+3894664 f9407be8 ldr	x8, [sp, #240]
+3894668 91008100 add	x0, x8, #0x20
+389466c 97fba0c3 bl	377c978 <_ZZN7httplib6detail13create_socketIZNS0_20create_client_socketERKNSt6__ndk112basic_stringIcNS2_11char_traitsIcEENS2_9allocatorIcEEEESA_iibbNS2_8functionIFviEEEllllllSA_RNS_5ErrorEEUliR8addrinfoRbE_EEiSA_SA_iiibbSD_T_ENKUlvE_clEv@@Base+0x108>
+3894670 14000001 b	3894674 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x608>
+3894674 14000001 b	3894678 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x60c>
+3894678 14000001 b	389467c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x610>
+389467c 14000001 b	3894680 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x614>
+3894680 f00029c9 adrp	x9, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+3894684 f943a929 ldr	x9, [x9, #1872]
+3894688 52800028 mov	w8, #0x1                   	// #1
+389468c 39000128 strb	w8, [x9]
+3894690 14000001 b	3894694 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x628>
+3894694 d101cfa0 sub	x0, x29, #0x73
+3894698 94121cb6 bl	3d1b970 <_ZNK3BNM8PropertyIfEcvfEv@plt>
+389469c bd006fe0 str	s0, [sp, #108]
+38946a0 14000001 b	38946a4 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x638>
+38946a4 bd406fe0 ldr	s0, [sp, #108]
+38946a8 f00029c8 adrp	x8, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+38946ac f943ad08 ldr	x8, [x8, #1880]
+38946b0 bd400101 ldr	s1, [x8]
+38946b4 1e212000 fcmp	s0, s1
+38946b8 54000f8d b.le	38948a8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x83c>
+38946bc 14000001 b	38946c0 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x654>
+38946c0 3943efe8 ldrb	w8, [sp, #251]
+38946c4 36000248 tbz	w8, #0, 389470c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x6a0>
+38946c8 14000001 b	38946cc <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x660>
+38946cc b00029c9 adrp	x9, 3dcd000 <_ZZN13AnimalCompany9NetPlayer11StaticClassEvE5clazz@@Base-0x2a9c8>
+38946d0 f9435129 ldr	x9, [x9, #1696]
+38946d4 b9400128 ldr	w8, [x9]
+38946d8 71000508 subs	w8, w8, #0x1
+38946dc b9000128 str	w8, [x9]
+38946e0 d101cfa0 sub	x0, x29, #0x73
+38946e4 94121ca3 bl	3d1b970 <_ZNK3BNM8PropertyIfEcvfEv@plt>
+38946e8 bd006be0 str	s0, [sp, #104]
+38946ec 14000001 b	38946f0 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x684>
+38946f0 bd406be0 ldr	s0, [sp, #104]
+38946f4 1e2a1001 fmov	s1, #2.500000000000000000e-01
+38946f8 1e212800 fadd	s0, s0, s1
+38946fc f00029c8 adrp	x8, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+3894700 f943ad08 ldr	x8, [x8, #1880]
+3894704 bd000100 str	s0, [x8]
+3894708 14000067 b	38948a4 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x838>
+389470c 3943ebe8 ldrb	w8, [sp, #250]
+3894710 36000248 tbz	w8, #0, 3894758 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x6ec>
+3894714 14000001 b	3894718 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x6ac>
+3894718 b00029c9 adrp	x9, 3dcd000 <_ZZN13AnimalCompany9NetPlayer11StaticClassEvE5clazz@@Base-0x2a9c8>
+389471c f9435129 ldr	x9, [x9, #1696]
+3894720 b9400128 ldr	w8, [x9]
+3894724 11000508 add	w8, w8, #0x1
+3894728 b9000128 str	w8, [x9]
+389472c d101cfa0 sub	x0, x29, #0x73
+3894730 94121c90 bl	3d1b970 <_ZNK3BNM8PropertyIfEcvfEv@plt>
+3894734 bd0067e0 str	s0, [sp, #100]
+3894738 14000001 b	389473c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x6d0>
+389473c bd4067e0 ldr	s0, [sp, #100]
+3894740 1e2a1001 fmov	s1, #2.500000000000000000e-01
+3894744 1e212800 fadd	s0, s0, s1
+3894748 f00029c8 adrp	x8, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+389474c f943ad08 ldr	x8, [x8, #1880]
+3894750 bd000100 str	s0, [x8]
+3894754 14000053 b	38948a0 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x834>
+3894758 3943e3e8 ldrb	w8, [sp, #248]
+389475c 360004e8 tbz	w8, #0, 38947f8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x78c>
+3894760 14000001 b	3894764 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x6f8>
+3894764 f9407be8 ldr	x8, [sp, #240]
+3894768 9102c100 add	x0, x8, #0xb0
+389476c b0fe5821 adrp	x1, 399000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x44fa2>
+3894770 911a5c21 add	x1, x1, #0x697
+3894774 97fa1b96 bl	371b5cc <_ZNK3BNM5FieldIPNS_6IL2CPP12Il2CppObjectEEclEv@@Base+0x24>
+3894778 360002a0 tbz	w0, #0, 38947cc <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x760>
+389477c 14000001 b	3894780 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x714>
+3894780 f9407be9 ldr	x9, [sp, #240]
+3894784 b940e128 ldr	w8, [x9, #224]
+3894788 11000508 add	w8, w8, #0x1
+389478c b900e128 str	w8, [x9, #224]
+3894790 f9407be8 ldr	x8, [sp, #240]
+3894794 91038100 add	x0, x8, #0xe0
+3894798 2a1f03e8 mov	w8, wzr
+389479c b903c7e8 str	w8, [sp, #964]
+38947a0 f9407be8 ldr	x8, [sp, #240]
+38947a4 91039102 add	x2, x8, #0xe4
+38947a8 910f13e1 add	x1, sp, #0x3c4
+38947ac 97fd37c3 bl	37e26b8 <_ZN14ItemSpawnColor5QueueEPN3BNM6IL2CPP12Il2CppObjectENS_9SelectionE@@Base+0x1e4>
+38947b0 f9002fe0 str	x0, [sp, #88]
+38947b4 14000001 b	38947b8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x74c>
+38947b8 f9402fe8 ldr	x8, [sp, #88]
+38947bc b9400108 ldr	w8, [x8]
+38947c0 f9407be9 ldr	x9, [sp, #240]
+38947c4 b900e128 str	w8, [x9, #224]
+38947c8 14000001 b	38947cc <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x760>
+38947cc d101cfa0 sub	x0, x29, #0x73
+38947d0 94121c68 bl	3d1b970 <_ZNK3BNM8PropertyIfEcvfEv@plt>
+38947d4 bd0057e0 str	s0, [sp, #84]
+38947d8 14000001 b	38947dc <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x770>
+38947dc bd4057e0 ldr	s0, [sp, #84]
+38947e0 1e2a1001 fmov	s1, #2.500000000000000000e-01
+38947e4 1e212800 fadd	s0, s0, s1
+38947e8 f00029c8 adrp	x8, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+38947ec f943ad08 ldr	x8, [x8, #1880]
+38947f0 bd000100 str	s0, [x8]
+38947f4 1400002a b	389489c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x830>
+38947f8 3943e7e8 ldrb	w8, [sp, #249]
+38947fc 360004e8 tbz	w8, #0, 3894898 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x82c>
+3894800 14000001 b	3894804 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x798>
+3894804 f9407be8 ldr	x8, [sp, #240]
+3894808 9102c100 add	x0, x8, #0xb0
+389480c b0fe5821 adrp	x1, 399000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x44fa2>
+3894810 911a5c21 add	x1, x1, #0x697
+3894814 97fa1b6e bl	371b5cc <_ZNK3BNM5FieldIPNS_6IL2CPP12Il2CppObjectEEclEv@@Base+0x24>
+3894818 360002a0 tbz	w0, #0, 389486c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x800>
+389481c 14000001 b	3894820 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x7b4>
+3894820 f9407be9 ldr	x9, [sp, #240]
+3894824 b940e128 ldr	w8, [x9, #224]
+3894828 71000508 subs	w8, w8, #0x1
+389482c b900e128 str	w8, [x9, #224]
+3894830 f9407be8 ldr	x8, [sp, #240]
+3894834 91038100 add	x0, x8, #0xe0
+3894838 2a1f03e8 mov	w8, wzr
+389483c b903c3e8 str	w8, [sp, #960]
+3894840 f9407be8 ldr	x8, [sp, #240]
+3894844 91039102 add	x2, x8, #0xe4
+3894848 910f03e1 add	x1, sp, #0x3c0
+389484c 97fd379b bl	37e26b8 <_ZN14ItemSpawnColor5QueueEPN3BNM6IL2CPP12Il2CppObjectENS_9SelectionE@@Base+0x1e4>
+3894850 f90027e0 str	x0, [sp, #72]
+3894854 14000001 b	3894858 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x7ec>
+3894858 f94027e8 ldr	x8, [sp, #72]
+389485c b9400108 ldr	w8, [x8]
+3894860 f9407be9 ldr	x9, [sp, #240]
+3894864 b900e128 str	w8, [x9, #224]
+3894868 14000001 b	389486c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x800>
+389486c d101cfa0 sub	x0, x29, #0x73
+3894870 94121c40 bl	3d1b970 <_ZNK3BNM8PropertyIfEcvfEv@plt>
+3894874 bd0047e0 str	s0, [sp, #68]
+3894878 14000001 b	389487c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x810>
+389487c bd4047e0 ldr	s0, [sp, #68]
+3894880 1e2a1001 fmov	s1, #2.500000000000000000e-01
+3894884 1e212800 fadd	s0, s0, s1
+3894888 f00029c8 adrp	x8, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+389488c f943ad08 ldr	x8, [x8, #1880]
+3894890 bd000100 str	s0, [x8]
+3894894 14000001 b	3894898 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x82c>
+3894898 14000001 b	389489c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x830>
+389489c 14000001 b	38948a0 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x834>
+38948a0 14000001 b	38948a4 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x838>
+38948a4 14000001 b	38948a8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x83c>
+38948a8 14000001 b	38948ac <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x840>
+38948ac 39446be8 ldrb	w8, [sp, #282]
+38948b0 370000e8 tbnz	w8, #0, 38948cc <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x860>
+38948b4 14000001 b	38948b8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x84c>
+38948b8 f00029c9 adrp	x9, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+38948bc f943a929 ldr	x9, [x9, #1872]
+38948c0 2a1f03e8 mov	w8, wzr
+38948c4 39000128 strb	w8, [x9]
+38948c8 14000001 b	38948cc <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x860>
+38948cc d10383a0 sub	x0, x29, #0xe0
+38948d0 94121bec bl	3d1b880 <_ZN6ModGUI15CorrectIndexLOLEPNSt6__ndk16vectorIP6ButtonNS0_9allocatorIS3_EEEE@plt>
+38948d4 14000001 b	38948d8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x86c>
+38948d8 f0fe57c1 adrp	x1, 38f000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x4efa2>
+38948dc 913b9c21 add	x1, x1, #0xee7
+38948e0 910ea3e0 add	x0, sp, #0x3a8
+38948e4 97f8d63b bl	36ca1d0 <_ZN7httplib9SSLClientD2Ev@@Base+0x6210>
+38948e8 14000001 b	38948ec <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x880>
+38948ec 900029c8 adrp	x8, 3dcc000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE@@Base+0x3028>
+38948f0 f9419d08 ldr	x8, [x8, #824]
+38948f4 b9400108 ldr	w8, [x8]
+38948f8 71000508 subs	w8, w8, #0x1
+38948fc 54001961 b.ne	3894c28 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xbbc>  // b.any
+3894900 14000001 b	3894904 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x898>
+3894904 b0fe5820 adrp	x0, 399000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x44fa2>
+3894908 911a7800 add	x0, x0, #0x69e
+389490c 900029c1 adrp	x1, 3dcc000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE@@Base+0x3028>
+3894910 f9411021 ldr	x1, [x1, #544]
+3894914 910de3e8 add	x8, sp, #0x378
+3894918 9411ce7a bl	3d08300 <_ZNSt6__ndk1plIcNS_11char_traitsIcEENS_9allocatorIcEEEENS_12basic_stringIT_T0_T1_EEPKS6_RKS9_@plt>
+389491c 14000001 b	3894920 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x8b4>
+3894920 90fe58c1 adrp	x1, 3ac000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x31fa2>
+3894924 91045821 add	x1, x1, #0x116
+3894928 910e43e8 add	x8, sp, #0x390
+389492c 910de3e0 add	x0, sp, #0x378
+3894930 97f92ce6 bl	36dfcc8 <_ZNSt6__ndk18functionIFvvEEC2IN7Buttons7buttonsMUlvE12_EvEET_@@Base+0x58>
+3894934 14000001 b	3894938 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x8cc>
+3894938 910ea3e0 add	x0, sp, #0x3a8
+389493c 910e43e1 add	x1, sp, #0x390
+3894940 f9001fe1 str	x1, [sp, #56]
+3894944 97f95c92 bl	36ebb8c <_ZN11MagicTricks10SlotItemIDEPv@@Base+0x298>
+3894948 f9401fe0 ldr	x0, [sp, #56]
+389494c 9411cda1 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894950 910de3e0 add	x0, sp, #0x378
+3894954 9411cd9f bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894958 aa1f03e8 mov	x8, xzr
+389495c f90077e8 str	x8, [sp, #232]
+3894960 14000001 b	3894964 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x8f8>
+3894964 f94077e8 ldr	x8, [sp, #232]
+3894968 f9001be8 str	x8, [sp, #48]
+389496c d10383a0 sub	x0, x29, #0xe0
+3894970 97fffd17 bl	3893dcc <_ZN6ModGUI15CorrectIndexLOLEPNSt6__ndk16vectorIP6ButtonNS0_9allocatorIS3_EEEE@@Base+0x178>
+3894974 f9401be8 ldr	x8, [sp, #48]
+3894978 eb000108 subs	x8, x8, x0
+389497c 54001542 b.cs	3894c24 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xbb8>  // b.hs, b.nlast
+3894980 14000001 b	3894984 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x918>
+3894984 b00029c8 adrp	x8, 3dcd000 <_ZZN13AnimalCompany9NetPlayer11StaticClassEvE5clazz@@Base-0x2a9c8>
+3894988 f9435108 ldr	x8, [x8, #1696]
+389498c b9400108 ldr	w8, [x8]
+3894990 b940ebe9 ldr	w9, [sp, #232]
+3894994 6b090108 subs	w8, w8, w9
+3894998 1a9f17e8 cset	w8, eq	// eq = none
+389499c 39039fe8 strb	w8, [sp, #231]
+38949a0 39439fe8 ldrb	w8, [sp, #231]
+38949a4 360000c8 tbz	w8, #0, 38949bc <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x950>
+38949a8 14000001 b	38949ac <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x940>
+38949ac b0fe5820 adrp	x0, 399000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x44fa2>
+38949b0 911b5400 add	x0, x0, #0x6d5
+38949b4 f90017e0 str	x0, [sp, #40]
+38949b8 14000005 b	38949cc <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x960>
+38949bc d0fe5940 adrp	x0, 3be000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x1ffa2>
+38949c0 913bd000 add	x0, x0, #0xef4
+38949c4 f90017e0 str	x0, [sp, #40]
+38949c8 14000001 b	38949cc <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x960>
+38949cc f94017e1 ldr	x1, [sp, #40]
+38949d0 910d83e0 add	x0, sp, #0x360
+38949d4 97f8d5ff bl	36ca1d0 <_ZN7httplib9SSLClientD2Ev@@Base+0x6210>
+38949d8 14000001 b	38949dc <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x970>
+38949dc f94077e1 ldr	x1, [sp, #232]
+38949e0 d10383a0 sub	x0, x29, #0xe0
+38949e4 940007fb bl	38969d0 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x688>
+38949e8 f9400000 ldr	x0, [x0]
+38949ec 910cc3e8 add	x8, sp, #0x330
+38949f0 94121be4 bl	3d1b980 <_ZN6Button11getFullNameEv@plt>
+38949f4 14000001 b	38949f8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x98c>
+38949f8 910d23e8 add	x8, sp, #0x348
+38949fc 910cc3e0 add	x0, sp, #0x330
+3894a00 94000806 bl	3896a18 <_ZNK3BNM8PropertyIfEcvfEv@@Base+0x24>
+3894a04 14000001 b	3894a08 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x99c>
+3894a08 910cc3e0 add	x0, sp, #0x330
+3894a0c 9411cd71 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894a10 90fe5a01 adrp	x1, 3d4000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x9fa2>
+3894a14 91240021 add	x1, x1, #0x900
+3894a18 910d23e0 add	x0, sp, #0x348
+3894a1c 97fa1aec bl	371b5cc <_ZNK3BNM5FieldIPNS_6IL2CPP12Il2CppObjectEEclEv@@Base+0x24>
+3894a20 36000400 tbz	w0, #0, 3894aa0 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xa34>
+3894a24 14000001 b	3894a28 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x9bc>
+3894a28 d0fe59c1 adrp	x1, 3ce000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0xffa2>
+3894a2c 9109b021 add	x1, x1, #0x26c
+3894a30 910d23e0 add	x0, sp, #0x348
+3894a34 97fa2413 bl	371da80 <_ZN7httplib6detail15get_ip_and_portERK16sockaddr_storagejRNSt6__ndk112basic_stringIcNS4_11char_traitsIcEENS4_9allocatorIcEEEERi@@Base+0x1a0>
+3894a38 14000001 b	3894a3c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x9d0>
+3894a3c 14000019 b	3894aa0 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xa34>
+3894a40 f90093e0 str	x0, [sp, #288]
+3894a44 2a0103e8 mov	w8, w1
+3894a48 b9011fe8 str	w8, [sp, #284]
+3894a4c 140001e8 b	38951ec <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x1180>
+3894a50 f90093e0 str	x0, [sp, #288]
+3894a54 2a0103e8 mov	w8, w1
+3894a58 b9011fe8 str	w8, [sp, #284]
+3894a5c 910de3e0 add	x0, sp, #0x378
+3894a60 9411cd5c bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894a64 140001e2 b	38951ec <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x1180>
+3894a68 f90093e0 str	x0, [sp, #288]
+3894a6c 2a0103e8 mov	w8, w1
+3894a70 b9011fe8 str	w8, [sp, #284]
+3894a74 14000069 b	3894c18 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xbac>
+3894a78 f90093e0 str	x0, [sp, #288]
+3894a7c 2a0103e8 mov	w8, w1
+3894a80 b9011fe8 str	w8, [sp, #284]
+3894a84 910cc3e0 add	x0, sp, #0x330
+3894a88 9411cd52 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894a8c 14000063 b	3894c18 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xbac>
+3894a90 f90093e0 str	x0, [sp, #288]
+3894a94 2a0103e8 mov	w8, w1
+3894a98 b9011fe8 str	w8, [sp, #284]
+3894a9c 1400005c b	3894c0c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xba0>
+3894aa0 90fe5981 adrp	x1, 3c4000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x19fa2>
+3894aa4 913b1421 add	x1, x1, #0xec5
+3894aa8 910ba3e8 add	x8, sp, #0x2e8
+3894aac 910d83e0 add	x0, sp, #0x360
+3894ab0 97faab8b bl	373f8dc <_ZN7httplib6detail7str_lenILm4EEEmRAT__Kc@@Base+0xa8>
+3894ab4 14000001 b	3894ab8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xa4c>
+3894ab8 910c03e8 add	x8, sp, #0x300
+3894abc 910ba3e0 add	x0, sp, #0x2e8
+3894ac0 910d23e1 add	x1, sp, #0x348
+3894ac4 97fa9fa0 bl	373c944 <_ZNSt6__ndk18functionIFbPKcmEEC2IZZN7httplib6detail21write_content_chunkedIZNS6_6Server27write_content_with_providerERNS6_6StreamERKNS6_7RequestERNS6_8ResponseERKNS_12basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEESO_EUlvE_NS7_10compressorEEEbSB_RKNS0_IFbmmRNS6_8DataSinkEEEERKT_RT0_RNS6_5ErrorEENKUlS2_mE_clES2_mEUlS2_mE_vEESX_@@Base+0x58>
+3894ac8 14000001 b	3894acc <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xa60>
+3894acc 90fe5981 adrp	x1, 3c4000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x19fa2>
+3894ad0 913b5421 add	x1, x1, #0xed5
+3894ad4 910c63e8 add	x8, sp, #0x318
+3894ad8 910c03e0 add	x0, sp, #0x300
+3894adc 97f92c7b bl	36dfcc8 <_ZNSt6__ndk18functionIFvvEEC2IN7Buttons7buttonsMUlvE12_EvEET_@@Base+0x58>
+3894ae0 14000001 b	3894ae4 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xa78>
+3894ae4 910ea3e0 add	x0, sp, #0x3a8
+3894ae8 910c63e1 add	x1, sp, #0x318
+3894aec 97f9b492 bl	3701d34 <_ZN3BNM5ClassC2EPKNS_6IL2CPP11Il2CppClassE@@Base+0x6c>
+3894af0 14000001 b	3894af4 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xa88>
+3894af4 910c63e0 add	x0, sp, #0x318
+3894af8 9411cd36 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894afc 910c03e0 add	x0, sp, #0x300
+3894b00 9411cd34 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894b04 910ba3e0 add	x0, sp, #0x2e8
+3894b08 9411cd32 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894b0c f94077e1 ldr	x1, [sp, #232]
+3894b10 d10383a0 sub	x0, x29, #0xe0
+3894b14 940007af bl	38969d0 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x688>
+3894b18 f9400008 ldr	x8, [x0]
+3894b1c 9102c100 add	x0, x8, #0xb0
+3894b20 f0fe5a01 adrp	x1, 3d7000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x6fa2>
+3894b24 91243021 add	x1, x1, #0x90c
+3894b28 97fa1aa9 bl	371b5cc <_ZNK3BNM5FieldIPNS_6IL2CPP12Il2CppObjectEEclEv@@Base+0x24>
+3894b2c 36000540 tbz	w0, #0, 3894bd4 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xb68>
+3894b30 14000001 b	3894b34 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xac8>
+3894b34 f94077e1 ldr	x1, [sp, #232]
+3894b38 d10383a0 sub	x0, x29, #0xe0
+3894b3c 940007a5 bl	38969d0 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x688>
+3894b40 f9400008 ldr	x8, [x0]
+3894b44 3943a108 ldrb	w8, [x8, #232]
+3894b48 36000388 tbz	w8, #0, 3894bb8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xb4c>
+3894b4c 14000001 b	3894b50 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xae4>
+3894b50 f0fe59a1 adrp	x1, 3cb000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x12fa2>
+3894b54 91013c21 add	x1, x1, #0x4f
+3894b58 910ea3e0 add	x0, sp, #0x3a8
+3894b5c 97f9b48e bl	3701d94 <_ZN3BNM5ClassC2EPKNS_6IL2CPP11Il2CppClassE@@Base+0xcc>
+3894b60 14000001 b	3894b64 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xaf8>
+3894b64 1400001b b	3894bd0 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xb64>
+3894b68 f90093e0 str	x0, [sp, #288]
+3894b6c 2a0103e8 mov	w8, w1
+3894b70 b9011fe8 str	w8, [sp, #284]
+3894b74 1400000e b	3894bac <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xb40>
+3894b78 f90093e0 str	x0, [sp, #288]
+3894b7c 2a0103e8 mov	w8, w1
+3894b80 b9011fe8 str	w8, [sp, #284]
+3894b84 14000007 b	3894ba0 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xb34>
+3894b88 f90093e0 str	x0, [sp, #288]
+3894b8c 2a0103e8 mov	w8, w1
+3894b90 b9011fe8 str	w8, [sp, #284]
+3894b94 910c63e0 add	x0, sp, #0x318
+3894b98 9411cd0e bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894b9c 14000001 b	3894ba0 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xb34>
+3894ba0 910c03e0 add	x0, sp, #0x300
+3894ba4 9411cd0b bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894ba8 14000001 b	3894bac <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xb40>
+3894bac 910ba3e0 add	x0, sp, #0x2e8
+3894bb0 9411cd08 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894bb4 14000016 b	3894c0c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xba0>
+3894bb8 d0fe5801 adrp	x1, 396000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x47fa2>
+3894bbc 910fd821 add	x1, x1, #0x3f6
+3894bc0 910ea3e0 add	x0, sp, #0x3a8
+3894bc4 97f9b474 bl	3701d94 <_ZN3BNM5ClassC2EPKNS_6IL2CPP11Il2CppClassE@@Base+0xcc>
+3894bc8 14000001 b	3894bcc <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xb60>
+3894bcc 14000001 b	3894bd0 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xb64>
+3894bd0 14000001 b	3894bd4 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xb68>
+3894bd4 90fe5921 adrp	x1, 3b8000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x25fa2>
+3894bd8 91262c21 add	x1, x1, #0x98b
+3894bdc 910ea3e0 add	x0, sp, #0x3a8
+3894be0 97f9b46d bl	3701d94 <_ZN3BNM5ClassC2EPKNS_6IL2CPP11Il2CppClassE@@Base+0xcc>
+3894be4 14000001 b	3894be8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xb7c>
+3894be8 910d23e0 add	x0, sp, #0x348
+3894bec 9411ccf9 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894bf0 910d83e0 add	x0, sp, #0x360
+3894bf4 9411ccf7 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894bf8 14000001 b	3894bfc <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xb90>
+3894bfc f94077e8 ldr	x8, [sp, #232]
+3894c00 91000508 add	x8, x8, #0x1
+3894c04 f90077e8 str	x8, [sp, #232]
+3894c08 17ffff57 b	3894964 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x8f8>
+3894c0c 910d23e0 add	x0, sp, #0x348
+3894c10 9411ccf0 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894c14 14000001 b	3894c18 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xbac>
+3894c18 910d83e0 add	x0, sp, #0x360
+3894c1c 9411cced bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894c20 14000173 b	38951ec <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x1180>
+3894c24 14000154 b	3895174 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x1108>
+3894c28 f0fe5761 adrp	x1, 383000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x5afa2>
+3894c2c 912e0c21 add	x1, x1, #0xb83
+3894c30 910b43e0 add	x0, sp, #0x2d0
+3894c34 97f8d567 bl	36ca1d0 <_ZN7httplib9SSLClientD2Ev@@Base+0x6210>
+3894c38 14000001 b	3894c3c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xbd0>
+3894c3c f0fe59a1 adrp	x1, 3cb000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x12fa2>
+3894c40 9101b021 add	x1, x1, #0x6c
+3894c44 910963e8 add	x8, sp, #0x258
+3894c48 910b43e0 add	x0, sp, #0x2d0
+3894c4c 97faab24 bl	373f8dc <_ZN7httplib6detail7str_lenILm4EEEmRAT__Kc@@Base+0xa8>
+3894c50 14000001 b	3894c54 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xbe8>
+3894c54 b00029c8 adrp	x8, 3dcd000 <_ZZN13AnimalCompany9NetPlayer11StaticClassEvE5clazz@@Base-0x2a9c8>
+3894c58 f9434d08 ldr	x8, [x8, #1688]
+3894c5c b9400108 ldr	w8, [x8]
+3894c60 11000500 add	w0, w8, #0x1
+3894c64 910903e8 add	x8, sp, #0x240
+3894c68 9411ce96 bl	3d086c0 <_ZNSt6__ndk19to_stringEi@plt>
+3894c6c 14000001 b	3894c70 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xc04>
+3894c70 9109c3e8 add	x8, sp, #0x270
+3894c74 910963e0 add	x0, sp, #0x258
+3894c78 910903e1 add	x1, sp, #0x240
+3894c7c 97f9b318 bl	37018dc <_ZN3BNM11IsAllocatedIPNS_6IL2CPP12Il2CppObjectENSt6__ndk19enable_ifILb1EvEEEEbT_@@Base+0xb0>
+3894c80 14000001 b	3894c84 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xc18>
+3894c84 b0fe57c1 adrp	x1, 38d000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x50fa2>
+3894c88 91014c21 add	x1, x1, #0x53
+3894c8c 910a23e8 add	x8, sp, #0x288
+3894c90 9109c3e0 add	x0, sp, #0x270
+3894c94 97f92c0d bl	36dfcc8 <_ZNSt6__ndk18functionIFvvEEC2IN7Buttons7buttonsMUlvE12_EvEET_@@Base+0x58>
+3894c98 14000001 b	3894c9c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xc30>
+3894c9c f00029c8 adrp	x8, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+3894ca0 f943a108 ldr	x8, [x8, #1856]
+3894ca4 b9400108 ldr	w8, [x8]
+3894ca8 11000500 add	w0, w8, #0x1
+3894cac 9108a3e8 add	x8, sp, #0x228
+3894cb0 9411ce84 bl	3d086c0 <_ZNSt6__ndk19to_stringEi@plt>
+3894cb4 14000001 b	3894cb8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xc4c>
+3894cb8 910a83e8 add	x8, sp, #0x2a0
+3894cbc 910a23e0 add	x0, sp, #0x288
+3894cc0 9108a3e1 add	x1, sp, #0x228
+3894cc4 97f9b306 bl	37018dc <_ZN3BNM11IsAllocatedIPNS_6IL2CPP12Il2CppObjectENSt6__ndk19enable_ifILb1EvEEEEbT_@@Base+0xb0>
+3894cc8 14000001 b	3894ccc <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xc60>
+3894ccc 90fe5841 adrp	x1, 39c000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x41fa2>
+3894cd0 912bac21 add	x1, x1, #0xaeb
+3894cd4 910ae3e8 add	x8, sp, #0x2b8
+3894cd8 910a83e0 add	x0, sp, #0x2a0
+3894cdc 97f92bfb bl	36dfcc8 <_ZNSt6__ndk18functionIFvvEEC2IN7Buttons7buttonsMUlvE12_EvEET_@@Base+0x58>
+3894ce0 14000001 b	3894ce4 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xc78>
+3894ce4 910ea3e0 add	x0, sp, #0x3a8
+3894ce8 910ae3e1 add	x1, sp, #0x2b8
+3894cec f90013e1 str	x1, [sp, #32]
+3894cf0 97f95ba7 bl	36ebb8c <_ZN11MagicTricks10SlotItemIDEPv@@Base+0x298>
+3894cf4 f94013e0 ldr	x0, [sp, #32]
+3894cf8 9411ccb6 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894cfc 910a83e0 add	x0, sp, #0x2a0
+3894d00 9411ccb4 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894d04 9108a3e0 add	x0, sp, #0x228
+3894d08 9411ccb2 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894d0c 910a23e0 add	x0, sp, #0x288
+3894d10 9411ccb0 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894d14 9109c3e0 add	x0, sp, #0x270
+3894d18 9411ccae bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894d1c 910903e0 add	x0, sp, #0x240
+3894d20 9411ccac bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894d24 910963e0 add	x0, sp, #0x258
+3894d28 9411ccaa bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894d2c aa1f03e8 mov	x8, xzr
+3894d30 f9006fe8 str	x8, [sp, #216]
+3894d34 14000001 b	3894d38 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xccc>
+3894d38 f9406fe8 ldr	x8, [sp, #216]
+3894d3c f9000fe8 str	x8, [sp, #24]
+3894d40 d10383a0 sub	x0, x29, #0xe0
+3894d44 97fffc22 bl	3893dcc <_ZN6ModGUI15CorrectIndexLOLEPNSt6__ndk16vectorIP6ButtonNS0_9allocatorIS3_EEEE@@Base+0x178>
+3894d48 f9400fe8 ldr	x8, [sp, #24]
+3894d4c eb000108 subs	x8, x8, x0
+3894d50 54002062 b.cs	389515c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x10f0>  // b.hs, b.nlast
+3894d54 14000001 b	3894d58 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xcec>
+3894d58 f9406fe1 ldr	x1, [sp, #216]
+3894d5c d10383a0 sub	x0, x29, #0xe0
+3894d60 9400071c bl	38969d0 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x688>
+3894d64 f9400000 ldr	x0, [x0]
+3894d68 910843e8 add	x8, sp, #0x210
+3894d6c 94121b05 bl	3d1b980 <_ZN6Button11getFullNameEv@plt>
+3894d70 14000001 b	3894d74 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xd08>
+3894d74 b00029c8 adrp	x8, 3dcd000 <_ZZN13AnimalCompany9NetPlayer11StaticClassEvE5clazz@@Base-0x2a9c8>
+3894d78 f9434908 ldr	x8, [x8, #1680]
+3894d7c b9400108 ldr	w8, [x8]
+3894d80 71003908 subs	w8, w8, #0xe
+3894d84 54001241 b.ne	3894fcc <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xf60>  // b.any
+3894d88 14000001 b	3894d8c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xd20>
+3894d8c 394363e8 ldrb	w8, [sp, #216]
+3894d90 370000c8 tbnz	w8, #0, 3894da8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xd3c>
+3894d94 14000001 b	3894d98 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xd2c>
+3894d98 b0fe5888 adrp	x8, 3a5000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x38fa2>
+3894d9c 913e6508 add	x8, x8, #0xf99
+3894da0 f9000be8 str	x8, [sp, #16]
+3894da4 14000005 b	3894db8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xd4c>
+3894da8 b0fe5828 adrp	x8, 399000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x44fa2>
+3894dac 911b6108 add	x8, x8, #0x6d8
+3894db0 f9000be8 str	x8, [sp, #16]
+3894db4 14000001 b	3894db8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xd4c>
+3894db8 f9400be8 ldr	x8, [sp, #16]
+3894dbc f9006be8 str	x8, [sp, #208]
+3894dc0 f0fe5761 adrp	x1, 383000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x5afa2>
+3894dc4 91312021 add	x1, x1, #0xc48
+3894dc8 910663e0 add	x0, sp, #0x198
+3894dcc 97f8d501 bl	36ca1d0 <_ZN7httplib9SSLClientD2Ev@@Base+0x6210>
+3894dd0 14000001 b	3894dd4 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xd68>
+3894dd4 f9406be1 ldr	x1, [sp, #208]
+3894dd8 9106c3e8 add	x8, sp, #0x1b0
+3894ddc 910663e0 add	x0, sp, #0x198
+3894de0 97f92bba bl	36dfcc8 <_ZNSt6__ndk18functionIFvvEEC2IN7Buttons7buttonsMUlvE12_EvEET_@@Base+0x58>
+3894de4 14000001 b	3894de8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xd7c>
+3894de8 90fe57e1 adrp	x1, 390000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x4dfa2>
+3894dec 9109c821 add	x1, x1, #0x272
+3894df0 910723e8 add	x8, sp, #0x1c8
+3894df4 9106c3e0 add	x0, sp, #0x1b0
+3894df8 97f92bb4 bl	36dfcc8 <_ZNSt6__ndk18functionIFvvEEC2IN7Buttons7buttonsMUlvE12_EvEET_@@Base+0x58>
+3894dfc 14000001 b	3894e00 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xd94>
+3894e00 910603e8 add	x8, sp, #0x180
+3894e04 910843e0 add	x0, sp, #0x210
+3894e08 94000704 bl	3896a18 <_ZNK3BNM8PropertyIfEcvfEv@@Base+0x24>
+3894e0c 14000001 b	3894e10 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xda4>
+3894e10 910783e8 add	x8, sp, #0x1e0
+3894e14 910723e0 add	x0, sp, #0x1c8
+3894e18 910603e1 add	x1, sp, #0x180
+3894e1c 97f9b2b0 bl	37018dc <_ZN3BNM11IsAllocatedIPNS_6IL2CPP12Il2CppObjectENSt6__ndk19enable_ifILb1EvEEEEbT_@@Base+0xb0>
+3894e20 14000001 b	3894e24 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xdb8>
+3894e24 f0fe5921 adrp	x1, 3bb000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x22fa2>
+3894e28 9131f421 add	x1, x1, #0xc7d
+3894e2c 9107e3e8 add	x8, sp, #0x1f8
+3894e30 910783e0 add	x0, sp, #0x1e0
+3894e34 97f92ba5 bl	36dfcc8 <_ZNSt6__ndk18functionIFvvEEC2IN7Buttons7buttonsMUlvE12_EvEET_@@Base+0x58>
+3894e38 14000001 b	3894e3c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xdd0>
+3894e3c 910843e0 add	x0, sp, #0x210
+3894e40 9107e3e1 add	x1, sp, #0x1f8
+3894e44 f90007e1 str	x1, [sp, #8]
+3894e48 97f95b51 bl	36ebb8c <_ZN11MagicTricks10SlotItemIDEPv@@Base+0x298>
+3894e4c f94007e0 ldr	x0, [sp, #8]
+3894e50 9411cc60 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894e54 910783e0 add	x0, sp, #0x1e0
+3894e58 9411cc5e bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894e5c 910603e0 add	x0, sp, #0x180
+3894e60 9411cc5c bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894e64 910723e0 add	x0, sp, #0x1c8
+3894e68 9411cc5a bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894e6c 9106c3e0 add	x0, sp, #0x1b0
+3894e70 9411cc58 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894e74 910663e0 add	x0, sp, #0x198
+3894e78 9411cc56 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894e7c 14000054 b	3894fcc <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xf60>
+3894e80 f90093e0 str	x0, [sp, #288]
+3894e84 2a0103e8 mov	w8, w1
+3894e88 b9011fe8 str	w8, [sp, #284]
+3894e8c 140000b7 b	3895168 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x10fc>
+3894e90 f90093e0 str	x0, [sp, #288]
+3894e94 2a0103e8 mov	w8, w1
+3894e98 b9011fe8 str	w8, [sp, #284]
+3894e9c 14000023 b	3894f28 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xebc>
+3894ea0 f90093e0 str	x0, [sp, #288]
+3894ea4 2a0103e8 mov	w8, w1
+3894ea8 b9011fe8 str	w8, [sp, #284]
+3894eac 1400001c b	3894f1c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xeb0>
+3894eb0 f90093e0 str	x0, [sp, #288]
+3894eb4 2a0103e8 mov	w8, w1
+3894eb8 b9011fe8 str	w8, [sp, #284]
+3894ebc 14000015 b	3894f10 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xea4>
+3894ec0 f90093e0 str	x0, [sp, #288]
+3894ec4 2a0103e8 mov	w8, w1
+3894ec8 b9011fe8 str	w8, [sp, #284]
+3894ecc 1400000e b	3894f04 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xe98>
+3894ed0 f90093e0 str	x0, [sp, #288]
+3894ed4 2a0103e8 mov	w8, w1
+3894ed8 b9011fe8 str	w8, [sp, #284]
+3894edc 14000007 b	3894ef8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xe8c>
+3894ee0 f90093e0 str	x0, [sp, #288]
+3894ee4 2a0103e8 mov	w8, w1
+3894ee8 b9011fe8 str	w8, [sp, #284]
+3894eec 910a83e0 add	x0, sp, #0x2a0
+3894ef0 9411cc38 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894ef4 14000001 b	3894ef8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xe8c>
+3894ef8 9108a3e0 add	x0, sp, #0x228
+3894efc 9411cc35 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894f00 14000001 b	3894f04 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xe98>
+3894f04 910a23e0 add	x0, sp, #0x288
+3894f08 9411cc32 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894f0c 14000001 b	3894f10 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xea4>
+3894f10 9109c3e0 add	x0, sp, #0x270
+3894f14 9411cc2f bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894f18 14000001 b	3894f1c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xeb0>
+3894f1c 910903e0 add	x0, sp, #0x240
+3894f20 9411cc2c bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894f24 14000001 b	3894f28 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xebc>
+3894f28 910963e0 add	x0, sp, #0x258
+3894f2c 9411cc29 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894f30 1400008e b	3895168 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x10fc>
+3894f34 f90093e0 str	x0, [sp, #288]
+3894f38 2a0103e8 mov	w8, w1
+3894f3c b9011fe8 str	w8, [sp, #284]
+3894f40 14000084 b	3895150 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x10e4>
+3894f44 f90093e0 str	x0, [sp, #288]
+3894f48 2a0103e8 mov	w8, w1
+3894f4c b9011fe8 str	w8, [sp, #284]
+3894f50 1400001c b	3894fc0 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xf54>
+3894f54 f90093e0 str	x0, [sp, #288]
+3894f58 2a0103e8 mov	w8, w1
+3894f5c b9011fe8 str	w8, [sp, #284]
+3894f60 14000015 b	3894fb4 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xf48>
+3894f64 f90093e0 str	x0, [sp, #288]
+3894f68 2a0103e8 mov	w8, w1
+3894f6c b9011fe8 str	w8, [sp, #284]
+3894f70 1400000e b	3894fa8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xf3c>
+3894f74 f90093e0 str	x0, [sp, #288]
+3894f78 2a0103e8 mov	w8, w1
+3894f7c b9011fe8 str	w8, [sp, #284]
+3894f80 14000007 b	3894f9c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xf30>
+3894f84 f90093e0 str	x0, [sp, #288]
+3894f88 2a0103e8 mov	w8, w1
+3894f8c b9011fe8 str	w8, [sp, #284]
+3894f90 910783e0 add	x0, sp, #0x1e0
+3894f94 9411cc0f bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894f98 14000001 b	3894f9c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xf30>
+3894f9c 910603e0 add	x0, sp, #0x180
+3894fa0 9411cc0c bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894fa4 14000001 b	3894fa8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xf3c>
+3894fa8 910723e0 add	x0, sp, #0x1c8
+3894fac 9411cc09 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894fb0 14000001 b	3894fb4 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xf48>
+3894fb4 9106c3e0 add	x0, sp, #0x1b0
+3894fb8 9411cc06 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894fbc 14000001 b	3894fc0 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xf54>
+3894fc0 910663e0 add	x0, sp, #0x198
+3894fc4 9411cc03 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3894fc8 14000062 b	3895150 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x10e4>
+3894fcc b00029c8 adrp	x8, 3dcd000 <_ZZN13AnimalCompany9NetPlayer11StaticClassEvE5clazz@@Base-0x2a9c8>
+3894fd0 f9435108 ldr	x8, [x8, #1696]
+3894fd4 b940010a ldr	w10, [x8]
+3894fd8 b940dbeb ldr	w11, [sp, #216]
+3894fdc f0fe57c9 adrp	x9, 38f000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x4efa2>
+3894fe0 913b9d29 add	x9, x9, #0xee7
+3894fe4 b0fe57c8 adrp	x8, 38d000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x50fa2>
+3894fe8 9104d908 add	x8, x8, #0x136
+3894fec 6b0b014a subs	w10, w10, w11
+3894ff0 9a890100 csel	x0, x8, x9, eq	// eq = none
+3894ff4 9105a3e8 add	x8, sp, #0x168
+3894ff8 910843e1 add	x1, sp, #0x210
+3894ffc 9411ccc1 bl	3d08300 <_ZNSt6__ndk1plIcNS_11char_traitsIcEENS_9allocatorIcEEEENS_12basic_stringIT_T0_T1_EEPKS6_RKS9_@plt>
+3895000 14000001 b	3895004 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xf98>
+3895004 910ea3e0 add	x0, sp, #0x3a8
+3895008 9105a3e1 add	x1, sp, #0x168
+389500c 97f9b34a bl	3701d34 <_ZN3BNM5ClassC2EPKNS_6IL2CPP11Il2CppClassE@@Base+0x6c>
+3895010 14000001 b	3895014 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xfa8>
+3895014 9105a3e0 add	x0, sp, #0x168
+3895018 9411cbee bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+389501c f9406fe1 ldr	x1, [sp, #216]
+3895020 d10383a0 sub	x0, x29, #0xe0
+3895024 9400066b bl	38969d0 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x688>
+3895028 f9400008 ldr	x8, [x0]
+389502c 9102c100 add	x0, x8, #0xb0
+3895030 d0fe5a01 adrp	x1, 3d7000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x6fa2>
+3895034 91243021 add	x1, x1, #0x90c
+3895038 97fa1965 bl	371b5cc <_ZNK3BNM5FieldIPNS_6IL2CPP12Il2CppObjectEEclEv@@Base+0x24>
+389503c 36000720 tbz	w0, #0, 3895120 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x10b4>
+3895040 14000001 b	3895044 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xfd8>
+3895044 910543e0 add	x0, sp, #0x150
+3895048 97f959bc bl	36eb738 <_ZN5Hooks20new_Crossbow_ReleaseEPvS0_N3BNM10Structures5Unity7Vector3EbPKv@@Base+0x21c>
+389504c f9406fe1 ldr	x1, [sp, #216]
+3895050 d10383a0 sub	x0, x29, #0xe0
+3895054 9400065f bl	38969d0 <_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x688>
+3895058 f9400008 ldr	x8, [x0]
+389505c 3943a108 ldrb	w8, [x8, #232]
+3895060 36000248 tbz	w8, #0, 38950a8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x103c>
+3895064 14000001 b	3895068 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xffc>
+3895068 b0fe5721 adrp	x1, 37a000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x63fa2>
+389506c 9115c421 add	x1, x1, #0x571
+3895070 910543e0 add	x0, sp, #0x150
+3895074 97fa2283 bl	371da80 <_ZN7httplib6detail15get_ip_and_portERK16sockaddr_storagejRNSt6__ndk112basic_stringIcNS4_11char_traitsIcEENS4_9allocatorIcEEEERi@@Base+0x1a0>
+3895078 14000001 b	389507c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x1010>
+389507c 14000011 b	38950c0 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x1054>
+3895080 f90093e0 str	x0, [sp, #288]
+3895084 2a0103e8 mov	w8, w1
+3895088 b9011fe8 str	w8, [sp, #284]
+389508c 9105a3e0 add	x0, sp, #0x168
+3895090 9411cbd0 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3895094 1400002f b	3895150 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x10e4>
+3895098 f90093e0 str	x0, [sp, #288]
+389509c 2a0103e8 mov	w8, w1
+38950a0 b9011fe8 str	w8, [sp, #284]
+38950a4 1400001c b	3895114 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x10a8>
+38950a8 d0fe5761 adrp	x1, 383000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x5afa2>
+38950ac 91314c21 add	x1, x1, #0xc53
+38950b0 910543e0 add	x0, sp, #0x150
+38950b4 97fa2273 bl	371da80 <_ZN7httplib6detail15get_ip_and_portERK16sockaddr_storagejRNSt6__ndk112basic_stringIcNS4_11char_traitsIcEENS4_9allocatorIcEEEERi@@Base+0x1a0>
+38950b8 14000001 b	38950bc <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x1050>
+38950bc 14000001 b	38950c0 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x1054>
+38950c0 f0fe5740 adrp	x0, 380000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x5dfa2>
+38950c4 91147400 add	x0, x0, #0x51d
+38950c8 9104e3e8 add	x8, sp, #0x138
+38950cc 910543e1 add	x1, sp, #0x150
+38950d0 9411cc8c bl	3d08300 <_ZNSt6__ndk1plIcNS_11char_traitsIcEENS_9allocatorIcEEEENS_12basic_stringIT_T0_T1_EEPKS6_RKS9_@plt>
+38950d4 14000001 b	38950d8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x106c>
+38950d8 910ea3e0 add	x0, sp, #0x3a8
+38950dc 9104e3e1 add	x1, sp, #0x138
+38950e0 97f9b315 bl	3701d34 <_ZN3BNM5ClassC2EPKNS_6IL2CPP11Il2CppClassE@@Base+0x6c>
+38950e4 14000001 b	38950e8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x107c>
+38950e8 9104e3e0 add	x0, sp, #0x138
+38950ec 9411cbb9 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+38950f0 910543e0 add	x0, sp, #0x150
+38950f4 9411cbb7 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+38950f8 1400000a b	3895120 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x10b4>
+38950fc f90093e0 str	x0, [sp, #288]
+3895100 2a0103e8 mov	w8, w1
+3895104 b9011fe8 str	w8, [sp, #284]
+3895108 9104e3e0 add	x0, sp, #0x138
+389510c 9411cbb1 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3895110 14000001 b	3895114 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x10a8>
+3895114 910543e0 add	x0, sp, #0x150
+3895118 9411cbae bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+389511c 1400000d b	3895150 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x10e4>
+3895120 f0fe5901 adrp	x1, 3b8000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x25fa2>
+3895124 91262c21 add	x1, x1, #0x98b
+3895128 910ea3e0 add	x0, sp, #0x3a8
+389512c 97f9b31a bl	3701d94 <_ZN3BNM5ClassC2EPKNS_6IL2CPP11Il2CppClassE@@Base+0xcc>
+3895130 14000001 b	3895134 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x10c8>
+3895134 910843e0 add	x0, sp, #0x210
+3895138 9411cba6 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+389513c 14000001 b	3895140 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x10d4>
+3895140 f9406fe8 ldr	x8, [sp, #216]
+3895144 91000508 add	x8, x8, #0x1
+3895148 f9006fe8 str	x8, [sp, #216]
+389514c 17fffefb b	3894d38 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0xccc>
+3895150 910843e0 add	x0, sp, #0x210
+3895154 9411cb9f bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3895158 14000004 b	3895168 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x10fc>
+389515c 910b43e0 add	x0, sp, #0x2d0
+3895160 9411cb9c bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3895164 14000004 b	3895174 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x1108>
+3895168 910b43e0 add	x0, sp, #0x2d0
+389516c 9411cb99 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+3895170 1400001f b	38951ec <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x1180>
+3895174 d00029c8 adrp	x8, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+3895178 f9439d08 ldr	x8, [x8, #1848]
+389517c f9400100 ldr	x0, [x8]
+3895180 f00029a8 adrp	x8, 3dcc000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE@@Base+0x3028>
+3895184 f9419d08 ldr	x8, [x8, #824]
+3895188 b9400101 ldr	w1, [x8]
+389518c f9409be2 ldr	x2, [sp, #304]
+3895190 94121a00 bl	3d1b990 <_ZN10GUIManager21UpdatePositionAndDockEiPN13AnimalCompany17GorillaLocomotionE@plt>
+3895194 14000001 b	3895198 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x112c>
+3895198 d00029c8 adrp	x8, 3dcf000 <_ZN8Exploits11blindTargetE@@Base-0x2c4d8>
+389519c f9439d08 ldr	x8, [x8, #1848]
+38951a0 f9400100 ldr	x0, [x8]
+38951a4 910ea3e1 add	x1, sp, #0x3a8
+38951a8 941219d6 bl	3d1b900 <_ZN10GUIManager7SetTextERKNSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEE@plt>
+38951ac 14000001 b	38951b0 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x1144>
+38951b0 910ea3e0 add	x0, sp, #0x3a8
+38951b4 9411cb87 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+38951b8 d10383a0 sub	x0, x29, #0xe0
+38951bc 94000996 bl	3897814 <_ZN10GUIManager21UpdatePositionAndDockEiPN13AnimalCompany17GorillaLocomotionE@@Base+0x988>
+38951c0 14000001 b	38951c4 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x1158>
+38951c4 d53bd048 mrs	x8, tpidr_el0
+38951c8 f9401508 ldr	x8, [x8, #40]
+38951cc f85f83a9 ldur	x9, [x29, #-8]
+38951d0 eb090108 subs	x8, x8, x9
+38951d4 540002c1 b.ne	389522c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x11c0>  // b.any
+38951d8 14000001 b	38951dc <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x1170>
+38951dc 911343ff add	sp, sp, #0x4d0
+38951e0 f9400bfc ldr	x28, [sp, #16]
+38951e4 a8c27bfd ldp	x29, x30, [sp], #32
+38951e8 d65f03c0 ret
+38951ec 910ea3e0 add	x0, sp, #0x3a8
+38951f0 9411cb78 bl	3d07fd0 <_ZNSt6__ndk112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev@plt>
+38951f4 14000001 b	38951f8 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x118c>
+38951f8 d10383a0 sub	x0, x29, #0xe0
+38951fc 94000986 bl	3897814 <_ZN10GUIManager21UpdatePositionAndDockEiPN13AnimalCompany17GorillaLocomotionE@@Base+0x988>
+3895200 14000001 b	3895204 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x1198>
+3895204 f94093e0 ldr	x0, [sp, #288]
+3895208 f90003e0 str	x0, [sp]
+389520c d53bd048 mrs	x8, tpidr_el0
+3895210 f9401508 ldr	x8, [x8, #40]
+3895214 f85f83a9 ldur	x9, [x29, #-8]
+3895218 eb090108 subs	x8, x8, x9
+389521c 54000081 b.ne	389522c <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x11c0>  // b.any
+3895220 14000001 b	3895224 <_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE@@Base+0x11b8>
+3895224 f94003e0 ldr	x0, [sp]
+3895228 9411ba32 bl	3d03af0 <__emutls_get_address@@Base+0xd20>
+389522c 9411cb41 bl	3d07f30 <__stack_chk_fail@plt>
