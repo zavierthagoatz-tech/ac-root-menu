@@ -35,63 +35,8 @@ jobs:
               if (U32(buf, o) === 1) loads.push({ off: U64(buf, o + 8), va: U64(buf, o + 16), fs: U64(buf, o + 32) });
             }
           }
+          const va2off = (va) => { for (const l of loads) if (va >= l.va && va < l.va + l.fs) return l.off + (va - l.va); return va; };
           const off2va = (off) => { for (const l of loads) if (off >= l.off && off < l.off + l.fs) return l.va + (off - l.off); return off; };
-          function dump(tag, b, off, len) {
-            for (let i = 0; i < len; i += 16) {
-              const row = [];
-              for (let k = 0; k < 16 && i + k < len; k++) row.push(b[off + i + k].toString(16).padStart(2, "0"));
-              say(tag, "0x" + (off + i).toString(16).padStart(8, "0"), row.join(" "));
-            }
-          }
-          function pageStrings(tag, b, off, len) {
-            let i = off;
-            while (i < off + len) {
-              if (b[i] >= 0x20 && b[i] < 0x7f) {
-                const s = i;
-                while (i < off + len && b[i] >= 0x20 && b[i] < 0x7f) i++;
-                if (i - s >= 3) say(tag, "0x" + s.toString(16), JSON.stringify(b.toString("latin1", s, i)));
-              } else i++;
-            }
-          }
-          say("== the last original page (file 0x3df0000, va 0x3e0b000)");
-          say("current bytes there:");
-          dump("cur", buf, 0x3df0000, 0x1000);
-          say("== original");
-          try {
-            execSync("rm -rf /tmp/hist && git clone --filter=blob:none --no-checkout --quiet https://github.com/zavierthagoatz-tech/ac-root-menu.git /tmp/hist", { stdio: "inherit" });
-            const first = execSync("cd /tmp/hist && git log --reverse --format=%H -- libbunimod.so | head -1").toString().trim();
-            execSync("cd /tmp/hist && git cat-file -p " + first + ":libbunimod.so > /tmp/orig.so");
-            const ob = fs.readFileSync("/tmp/orig.so");
-            say("orig size 0x" + ob.length.toString(16));
-            dump("orig", ob, 0x3df0000, 0x1000);
-            pageStrings("origstr", ob, 0x3df0000, 0x1000);
-          } catch (e) { say("orig fetch failed", String(e).slice(0, 300)); }
-
-          say("");
-          say("== symbols of interest");
-          let sym = "";
-          try { sym = execSync("readelf -sW libbunimod.so", { maxBuffer: 1 << 30 }).toString(); } catch (e) { say("readelf failed", String(e).slice(0, 300)); }
-          const funcs = [];
-          for (const line of sym.split("\n")) {
-            const m = line.match(/^\s*\d+:\s+([0-9a-f]+)\s+(\d+)\s+FUNC\s+\S+\s+\S+\s+(\S+)\s+(.+)$/);
-            if (m) funcs.push({ va: parseInt(m[1], 16), size: parseInt(m[2], 10), name: m[4].trim() });
-          }
-          funcs.sort((a, b) => a.va - b.va);
-          const want = /(HoldableMenu|VRImGui|Menu|Panel|Keyboard|Latch|Hotkey|Keybind|Open|Close|Toggle|Wrist|Held|Hand)/i;
-          const bad = /(__ndk|allocator|__function|__hash|__tree|__vector|basic_string|vector|unique_ptr|allocator_traits|__value_func|__invoke|__compressed|__construct|__destroy|__init|__add|__realloc|__insert|__emplace|__rehash|__do_rehash|__bucket|__node|max_size|construct|destroy|select_on|operator|D2Ev|D0Ev|C2Ev|C1Ev|pair|tuple|iterator|__copy|__move|__fill|__uninitialized|__split|__lower_bound|__upper_bound|__equal|__sort)/;
-          let n2 = 0;
-          for (const f of funcs) {
-            if (!want.test(f.name)) continue;
-            if (bad.test(f.name)) continue;
-            say("sym", "0x" + f.va.toString(16), "size 0x" + f.size.toString(16), f.name);
-            if (++n2 > 400) { say("... cut"); break; }
-          }
-          say("");
-          say("== menu-ish symbols, full");
-          for (const f of funcs) if (/HoldableMenu|VRImGui/.test(f.name)) say("sym2", "0x" + f.va.toString(16), "size 0x" + f.size.toString(16), f.name);
-
-          say("");
-          say("== references");
           let tOff = 0, tSize = 0;
           {
             const shoff = U64(buf, 0x28), shentsize = U16(buf, 0x3a), shnum = U16(buf, 0x3c), shstrndx = U16(buf, 0x3e);
@@ -104,45 +49,53 @@ jobs:
               if (buf.toString("latin1", s, e) === ".text") { tOff = U64(buf, o + 0x18); tSize = U64(buf, o + 0x20); }
             }
           }
-          function refsTo(targetVa) {
-            const tpage = targetVa - (targetVa % 0x1000);
-            const toff = targetVa % 0x1000;
-            const hits = [];
-            for (let off = tOff; off + 16 <= tOff + tSize; off += 4) {
-              const w = buf.readUInt32LE(off);
-              if (((w & 0x9f000000) >>> 0) !== 0x90000000) continue;
-              const rd = w & 31;
-              const immlo = (w >>> 29) & 3;
-              let imm = (((w >>> 5) & 0x7ffff) << 2) | immlo;
-              if (imm & 0x100000) imm -= 0x200000;
-              const pcVa = off2va(off);
-              const page = pcVa - (pcVa % 0x1000) + imm * 0x1000;
-              if (page !== tpage) continue;
-              for (let k = 1; k <= 3; k++) {
-                const w2 = buf.readUInt32LE(off + k * 4);
-                if (((w2 & 0xffc00000) >>> 0) !== 0x91000000) continue;
-                if ((w2 & 31) === rd && ((w2 >>> 5) & 31) === rd && ((w2 >>> 10) & 0xfff) === toff) { hits.push(pcVa); break; }
-              }
-            }
-            return hits;
-          }
           function window(va, before, after) {
             const s = Math.max(0, va - before), e = va + after;
             try { say(execSync("aarch64-linux-gnu-objdump -d --start-address=0x" + s.toString(16) + " --stop-address=0x" + e.toString(16) + " libbunimod.so", { maxBuffer: 1 << 28 }).toString()); }
             catch (err) { say("objdump failed", String(err).slice(0, 200)); }
           }
-          for (const s of [0x399711, 0x3b8b72, 0x3902c1, 0x3bc04b, 0x3bf3d1, 0x3c256f, 0x3af585]) {
-            const h = refsTo(s);
-            say("");
-            say("refs to 0x" + s.toString(16), JSON.stringify(buf.toString("latin1", s, s + 60).split("\u0000")[0]), h.length, h.slice(0, 6).map((x) => "0x" + x.toString(16)).join(","));
-            for (const va of h.slice(0, 3)) window(va, 0x1c0, 0x20);
+          function blTargets(fromVa, toVa) {
+            const hits = [];
+            for (let va = fromVa; va < toVa; va += 4) {
+              const off = va2off(va);
+              const w = buf.readUInt32LE(off);
+              if (((w & 0xfc000000) >>> 0) !== 0x94000000) continue;
+              let imm = w & 0x03ffffff;
+              if (imm & 0x02000000) imm |= 0xfc000000;
+              hits.push({ va, target: (va + (imm << 2)) >>> 0 });
+            }
+            return hits;
           }
+          const textVa = off2va(tOff);
+          const calls = blTargets(textVa, textVa + tSize);
+          const callersOf = (target) => calls.filter((c) => c.target === target).map((c) => c.va);
+
+          say("== callers of HoldableMenu::update 0x3896348:", callersOf(0x3896348).map((x) => "0x" + x.toString(16)).join(","));
+          say("== callers of HoldableMenu::toggle 0x389b7ec:", callersOf(0x389b7ec).map((x) => "0x" + x.toString(16)).join(","));
+          say("== callers of HoldableMenu::createMenu 0x38a4ca0:", callersOf(0x38a4ca0).map((x) => "0x" + x.toString(16)).join(","));
+          say("== callers of HoldableMenu::recenterMenu 0x38a5c4c:", callersOf(0x38a5c4c).map((x) => "0x" + x.toString(16)).join(","));
+          say("== callers of HoldableMenu::holdableHome 0x389c168:", callersOf(0x389c168).map((x) => "0x" + x.toString(16)).join(","));
+          say("== callers of VRImGui::Update 0x38c0810:", callersOf(0x38c0810).map((x) => "0x" + x.toString(16)).join(","));
+          say("== callers of XRInput::GetBoolFeature plt 0x3d11b30:", calls.filter((c) => c.target === 0x3d11b30).map((c) => "0x" + c.va.toString(16)).join(","));
+
           say("");
-          say("== VRImGui::Update entry");
-          window(0x38c0810, 0, 0x140);
+          say("== HoldableMenu::update");
+          window(0x3896348, 0, 0x540);
+          say("");
+          say("== HoldableMenu::toggle + HoldableMenu_Toggle");
+          window(0x389b7c8, 0, 0x550);
+          say("");
+          say("== HoldableMenu::createMenu start");
+          window(0x38a4ca0, 0, 0x180);
+          say("");
+          say("== XRInput::GetBoolFeature call sites");
+          for (const c of calls.filter((x) => x.target === 0x3d11b30).slice(0, 12)) {
+            say("-- call at 0x" + c.va.toString(16));
+            window(c.va, 0x40, 0x10);
+          }
           process.stdout.write(out.join("\n") + "\n");
           EOF
-          cat so-scan.txt | head -40
+          cat so-scan.txt | head -30
           if [ "$rc" != "0" ]; then exit 1; fi
           wc -l so-scan.txt
       - name: commit
@@ -150,5 +103,5 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add so-scan.txt
-          git commit -m "Scan the last page and the menu open logic of libbunimod.so" || true
+          git commit -m "Scan the holdable menu update and toggle in libbunimod.so" || true
           git push || true
