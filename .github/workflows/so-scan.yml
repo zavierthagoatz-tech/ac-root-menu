@@ -1,4 +1,4 @@
-name: so scan
+name: so scan2
 on:
   push:
     paths-ignore:
@@ -15,61 +15,76 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq binutils-aarch64-linux-gnu
-      - name: scan symbols and menu code
+      - name: dump the update gate and the feature names
         run: |
           set +e
-          node <<'EOF' > so-scan.txt 2>&1
+          node <<'EOF' > so-scan2.txt 2>&1
           const { execSync } = require("child_process");
           const fs = require("fs");
           const out = [];
           const say = (...a) => out.push(a.join(" "));
-          const symsTxt = execSync("aarch64-linux-gnu-readelf -sW libbunimod.so", { maxBuffer: 1 << 30 }).toString();
-          const rows = [];
-          for (const l of symsTxt.split("\n")) {
-            const t = l.trim().split(/\s+/);
-            if (t.length < 8) continue;
-            if (!/^[0-9a-f]+$/.test(t[1]) || !/^\d+$/.test(t[2])) continue;
-            if (t[3] !== "FUNC" && t[3] !== "OBJECT") continue;
-            rows.push({ addr: parseInt(t[1], 16), size: parseInt(t[2], 10), type: t[3], name: t[7] });
+          const buf = fs.readFileSync("libbunimod.so");
+          const U32 = (o) => buf.readUInt32LE(o);
+          const U64 = (o) => Number(buf.readBigUInt64LE(o));
+          // ELF program headers: translate a virtual address to a file offset
+          const phoff = Number(buf.readBigUInt64LE(0x20));
+          const phentsize = buf.readUInt16LE(0x36);
+          const phnum = buf.readUInt16LE(0x38);
+          const segs = [];
+          for (let i = 0; i < phnum; i++) {
+            const e = phoff + i * phentsize;
+            const type = buf.readUInt32LE(e);
+            const flags = buf.readUInt32LE(e + 4);
+            const off = Number(buf.readBigUInt64LE(e + 8));
+            const va = Number(buf.readBigUInt64LE(e + 16));
+            const filesz = Number(buf.readBigUInt64LE(e + 32));
+            const memsz = Number(buf.readBigUInt64LE(e + 40));
+            segs.push({ type, flags, off, va, filesz, memsz });
+            if (type === 1) say("LOAD", "flags", flags, "off", off.toString(16), "va", va.toString(16), "filesz", filesz.toString(16), "memsz", memsz.toString(16));
           }
-          say("total symbols", rows.length);
-          say("---- menu/input symbols ----");
-          const interesting = rows.filter(r => /ModGUI|Holdable|XRInput|GetBoolFeature|GUISettings|XRLayer|VRImGui|Soundboard|BuniMod/.test(r.name));
-          for (const r of interesting) say(r.type, r.addr.toString(16), r.size, r.name);
-          say("---- disassembly ----");
-          const targets = rows.filter(r => r.type === "FUNC"
-            && /ModGUI|HoldableMenu|GetBoolFeature|XRInput/.test(r.name)
-            && r.size > 0 && r.size < 0x2200);
-          const seen = new Set();
-          for (const r of targets) {
-            if (seen.has(r.name)) continue;
-            seen.add(r.name);
+          function toFile(va) {
+            for (const s of segs) if (s.type === 1 && va >= s.va && va < s.va + s.filesz) return s.off + (va - s.va);
+            return -1;
+          }
+          function readStr(va) {
+            const f = toFile(va);
+            if (f < 0) return "<unmapped>";
+            let e = f; while (e < f + 200 && buf[e]) e++;
+            return buf.toString("latin1", f, e);
+          }
+          say("---- styleNames 0x3df6a18 ----");
+          for (let i = 0; i < 3; i++) {
+            const p = U64(toFile(0x3df6a18) + i * 8);
+            say("slot", i, "= 0x" + p.toString(16), JSON.stringify(p ? readStr(p) : ""));
+          }
+          say("---- menuStyle 0x3def740 ----", U32(toFile(0x3def740)), "| categoryIndex", U32(toFile(0x3df7d9c)), "| pageIndex", U32(toFile(0x3df7d9c + 4)));
+          say("---- strings around the style names ----");
+          for (const va of [0x3ce229, 0x3ce38c, 0x3ac0db, 0x3ac13e, 0x39f947]) {
+            say(va.toString(16), JSON.stringify(readStr(va).slice(0, 40)));
+          }
+          function dump(name, addr, size) {
             say("");
-            say("=== " + r.name + " @ 0x" + r.addr.toString(16) + " size 0x" + r.size.toString(16) + " ===");
+            say("=== " + name + " @ 0x" + addr.toString(16) + " size 0x" + size.toString(16) + " ===");
             try {
-              const dis = execSync(`aarch64-linux-gnu-objdump -d --start-address=0x${r.addr.toString(16)} --stop-address=0x${(r.addr + r.size).toString(16)} libbunimod.so`, { maxBuffer: 1 << 28 }).toString();
+              const dis = execSync(`aarch64-linux-gnu-objdump -d --start-address=0x${addr.toString(16)} --stop-address=0x${(addr + size).toString(16)} libbunimod.so`, { maxBuffer: 1 << 28 }).toString();
               for (const l of dis.split("\n")) {
                 const m = l.match(/^\s+([0-9a-f]+):\s+(\S+)\s*(.*)$/);
                 if (m) say(m[1], m[2], m[3]);
               }
             } catch (e) { say("disasm failed " + e.message); }
           }
-          say("");
-          say("---- objects near the settings addresses ----");
-          for (const target of [0x3def740, 0x3dfbdb8, 0x3e003a0, 0x3e004e0]) {
-            say("== near 0x" + target.toString(16) + " ==");
-            const near = rows.filter(r => r.type === "OBJECT" && Math.abs(r.addr - target) < 0x400);
-            for (const r of near) say(" ", r.addr.toString(16), r.size, r.name);
-          }
-          fs.writeFileSync("so-scan.txt", out.join("\n") + "\n");
-          console.log("scan done", out.length, "lines");
+          dump("BoolFeatureToString", 0x388fb6c, 0x1c4);
+          dump("GetBoolFeature", 0x388f6c8, 0x43c);
+          dump("HoldableMenu::update tail", 0x3896748, 0x138);
+          dump("ModGUI::Update", 0x389406c, 0x11c4);
+          fs.writeFileSync("so-scan2.txt", out.join("\n") + "\n");
+          console.log("scan2 done", out.length, "lines");
           EOF
-          cat so-scan.txt | head -5
-          wc -c so-scan.txt
+          wc -c so-scan2.txt
       - name: commit
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add so-scan.txt
-          git commit -m "Scan the menu code and the settings fields" || true
+          git add so-scan2.txt
+          git commit -m "Scan the update gate and the feature names" || true
           git push || true
