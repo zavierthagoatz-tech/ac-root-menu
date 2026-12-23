@@ -23,60 +23,66 @@ jobs:
           const fs = require("fs");
           const out = [];
           const say = (...a) => out.push(a.join(" "));
-          const buf = fs.readFileSync("libbunimod.so");
-          const U32 = (o) => buf.readUInt32LE(o);
-          const U64 = (o) => Number(buf.readBigUInt64LE(o));
-          // ELF program headers: translate a virtual address to a file offset
-          const phoff = Number(buf.readBigUInt64LE(0x20));
-          const phentsize = buf.readUInt16LE(0x36);
-          const phnum = buf.readUInt16LE(0x38);
-          const segs = [];
-          for (let i = 0; i < phnum; i++) {
-            const e = phoff + i * phentsize;
-            const type = buf.readUInt32LE(e);
-            const flags = buf.readUInt32LE(e + 4);
-            const off = Number(buf.readBigUInt64LE(e + 8));
-            const va = Number(buf.readBigUInt64LE(e + 16));
-            const filesz = Number(buf.readBigUInt64LE(e + 32));
-            const memsz = Number(buf.readBigUInt64LE(e + 40));
-            segs.push({ type, flags, off, va, filesz, memsz });
-            if (type === 1) say("LOAD", "flags", flags, "off", off.toString(16), "va", va.toString(16), "filesz", filesz.toString(16), "memsz", memsz.toString(16));
+          try {
+            const buf = fs.readFileSync("libbunimod.so");
+            const U32 = (o) => buf.readUInt32LE(o);
+            const U64 = (o) => Number(buf.readBigUInt64LE(o));
+            const phoff = Number(buf.readBigUInt64LE(0x20));
+            const phentsize = buf.readUInt16LE(0x36);
+            const phnum = buf.readUInt16LE(0x38);
+            const segs = [];
+            for (let i = 0; i < phnum; i++) {
+              const e = phoff + i * phentsize;
+              const type = buf.readUInt32LE(e);
+              const flags = buf.readUInt32LE(e + 4);
+              const off = Number(buf.readBigUInt64LE(e + 8));
+              const va = Number(buf.readBigUInt64LE(e + 16));
+              const filesz = Number(buf.readBigUInt64LE(e + 32));
+              const memsz = Number(buf.readBigUInt64LE(e + 40));
+              segs.push({ type, flags, off, va, filesz, memsz });
+              if (type === 1) say("LOAD", "flags", flags, "off", off.toString(16), "va", va.toString(16), "filesz", filesz.toString(16), "memsz", memsz.toString(16));
+            }
+            function toFile(va) {
+              for (const s of segs) if (s.type === 1 && va >= s.va && va < s.va + s.filesz) return s.off + (va - s.va);
+              return -1;
+            }
+            function readStr(va) {
+              const f = toFile(va);
+              if (f < 0) return "<bss/unmapped>";
+              let e = f; while (e < f + 200 && buf[e]) e++;
+              return buf.toString("latin1", f, e);
+            }
+            function at(va) { const f = toFile(va); return f < 0 ? null : f; }
+            say("---- styleNames 0x3df6a18 ----");
+            for (let i = 0; i < 3; i++) {
+              const f = at(0x3df6a18 + i * 8);
+              const p = f == null ? 0 : U64(f);
+              say("slot", i, "= 0x" + p.toString(16), JSON.stringify(p ? readStr(p) : ""));
+            }
+            const mf = at(0x3def740);
+            say("---- menuStyle 0x3def740 ----", mf == null ? "<bss>" : U32(mf));
+            say("---- strings around the style names ----");
+            for (const va of [0x3ce229, 0x3ce38c, 0x3ac0db, 0x3ac13e, 0x39f947]) {
+              say(va.toString(16), JSON.stringify(readStr(va).slice(0, 40)));
+            }
+            function dump(name, addr, size) {
+              say("");
+              say("=== " + name + " @ 0x" + addr.toString(16) + " size 0x" + size.toString(16) + " ===");
+              try {
+                const dis = execSync(`aarch64-linux-gnu-objdump -d --start-address=0x${addr.toString(16)} --stop-address=0x${(addr + size).toString(16)} libbunimod.so`, { maxBuffer: 1 << 28 }).toString();
+                for (const l of dis.split("\n")) {
+                  const m = l.match(/^\s+([0-9a-f]+):\s+(\S+)\s*(.*)$/);
+                  if (m) say(m[1], m[2], m[3]);
+                }
+              } catch (e) { say("disasm failed " + e.message); }
+            }
+            dump("BoolFeatureToString", 0x388fb6c, 0x1c4);
+            dump("GetBoolFeature", 0x388f6c8, 0x43c);
+            dump("HoldableMenu::update tail", 0x3896748, 0x138);
+            dump("ModGUI::Update", 0x389406c, 0x11c4);
+          } catch (e) {
+            say("ERROR " + e.stack);
           }
-          function toFile(va) {
-            for (const s of segs) if (s.type === 1 && va >= s.va && va < s.va + s.filesz) return s.off + (va - s.va);
-            return -1;
-          }
-          function readStr(va) {
-            const f = toFile(va);
-            if (f < 0) return "<unmapped>";
-            let e = f; while (e < f + 200 && buf[e]) e++;
-            return buf.toString("latin1", f, e);
-          }
-          say("---- styleNames 0x3df6a18 ----");
-          for (let i = 0; i < 3; i++) {
-            const p = U64(toFile(0x3df6a18) + i * 8);
-            say("slot", i, "= 0x" + p.toString(16), JSON.stringify(p ? readStr(p) : ""));
-          }
-          say("---- menuStyle 0x3def740 ----", U32(toFile(0x3def740)), "| categoryIndex", U32(toFile(0x3df7d9c)), "| pageIndex", U32(toFile(0x3df7d9c + 4)));
-          say("---- strings around the style names ----");
-          for (const va of [0x3ce229, 0x3ce38c, 0x3ac0db, 0x3ac13e, 0x39f947]) {
-            say(va.toString(16), JSON.stringify(readStr(va).slice(0, 40)));
-          }
-          function dump(name, addr, size) {
-            say("");
-            say("=== " + name + " @ 0x" + addr.toString(16) + " size 0x" + size.toString(16) + " ===");
-            try {
-              const dis = execSync(`aarch64-linux-gnu-objdump -d --start-address=0x${addr.toString(16)} --stop-address=0x${(addr + size).toString(16)} libbunimod.so`, { maxBuffer: 1 << 28 }).toString();
-              for (const l of dis.split("\n")) {
-                const m = l.match(/^\s+([0-9a-f]+):\s+(\S+)\s*(.*)$/);
-                if (m) say(m[1], m[2], m[3]);
-              }
-            } catch (e) { say("disasm failed " + e.message); }
-          }
-          dump("BoolFeatureToString", 0x388fb6c, 0x1c4);
-          dump("GetBoolFeature", 0x388f6c8, 0x43c);
-          dump("HoldableMenu::update tail", 0x3896748, 0x138);
-          dump("ModGUI::Update", 0x389406c, 0x11c4);
           fs.writeFileSync("so-scan2.txt", out.join("\n") + "\n");
           console.log("scan2 done", out.length, "lines");
           EOF
