@@ -34,34 +34,118 @@ jobs:
             if (U32(buf, o) === 1) loads.push({ off: U64(buf, o + 8), va: U64(buf, o + 16), fs: U64(buf, o + 32) });
           }
           const va2off = (va) => { for (const l of loads) if (va >= l.va && va < l.va + l.fs) return l.off + (va - l.va); return va; };
-          function window(va, before, after) {
-            const s = Math.max(0, va - before), e = va + after;
-            try { say(execSync("aarch64-linux-gnu-objdump -d --start-address=0x" + s.toString(16) + " --stop-address=0x" + e.toString(16) + " libbunimod.so", { maxBuffer: 1 << 28 }).toString()); }
-            catch (err) { say("objdump failed", String(err).slice(0, 200)); }
+          const shoff = U64(buf, 0x28), shentsize = U16(buf, 0x3a), shnum = U16(buf, 0x3c), shstrndx = U16(buf, 0x3e);
+          const so = shoff + shstrndx * shentsize, stroff = U64(buf, so + 0x18);
+          const secs = {};
+          for (let k = 0; k < shnum; k++) {
+            const o = shoff + k * shentsize;
+            const s = stroff + U32(buf, o);
+            let e = s;
+            while (buf[e] !== 0) e++;
+            secs[buf.toString("latin1", s, e)] = { type: U32(buf, o + 4), va: U64(buf, o + 0x10), off: U64(buf, o + 0x18), size: U64(buf, o + 0x20), link: U32(buf, o + 0x28) };
           }
-          let symtab = "";
-          symtab = execSync("readelf -sW libbunimod.so", { maxBuffer: 1 << 30 }).toString();
+          const ds = secs[".dynsym"], dst = secs[".dynstr"];
+          const symAt = (i) => { const o = ds.off + i * 24; const no = U32(buf, o); let s = dst.off + no, e = s; while (buf[e] !== 0) e++; return { name: buf.toString("latin1", s, e), value: U64(buf, o + 8), size: U64(buf, o + 16) }; };
+          // resolve a GOT slot via .rela.dyn (RELATIVE addend or GLOB_DAT symbol)
+          const rd = secs[".rela.dyn"];
+          const gotTarget = (va) => {
+            for (let o = rd.off; o + 24 <= rd.off + rd.size; o += 24) {
+              if (U64(buf, o) !== va) continue;
+              const info = U64(buf, o + 8);
+              const type = info % 4294967296;
+              const symIdx = Math.floor(info / 4294967296);
+              const addend = U64(buf, o + 16);
+              if (type === 1027) return { kind: "RELATIVE", va: addend };
+              const sym = symAt(symIdx);
+              return { kind: "type" + type, sym: sym.name, va: sym.value || addend, addend };
+            }
+            return null;
+          };
+          const slots = { mode: 0x3dcc338, gui: 0x3dcf738, other: 0x3dcd690, hand: 0x3dcc4b8 };
+          for (const k of Object.keys(slots)) {
+            const t = gotTarget(slots[k]);
+            say("got", k, "0x" + slots[k].toString(16), "->", t ? JSON.stringify(t) : "none");
+            slots[k] = t;
+          }
+          // find adrp/add references to a VA and whether followed by ldr/str
+          const text = secs[".text"];
+          function refsTo(va, wantStore) {
+            const tpage = va - (va % 0x1000), toff = va % 0x1000;
+            const hits = [];
+            for (let p = text.va; p < text.va + text.size; p += 4) {
+              const w = buf.readUInt32LE(va2off(p));
+              if (((w & 0x9f000000) >>> 0) !== 0x90000000) continue;
+              const rd_ = w & 31;
+              const immlo = (w >>> 29) & 3;
+              let imm = (((w >>> 5) & 0x7ffff) << 2) | immlo;
+              if (imm & 0x100000) imm -= 0x200000;
+              const page = p - (p % 0x1000) + imm * 0x1000;
+              if (page !== tpage) continue;
+              for (let k = 1; k <= 3; k++) {
+                const w2 = buf.readUInt32LE(va2off(p + k * 4));
+                if (((w2 & 0xffc00000) >>> 0) !== 0x91000000) continue;
+                if ((w2 & 31) !== rd_ || ((w2 >>> 5) & 31) !== rd_) continue;
+                if (((w2 >>> 10) & 0xfff) !== toff) continue;
+                // look at next instruction after the add
+                const w3 = buf.readUInt32LE(va2off(p + (k + 1) * 4));
+                hits.push({ at: p, next: w3 });
+                break;
+              }
+            }
+            return hits;
+          }
+          let symtab = execSync("readelf -sW libbunimod.so", { maxBuffer: 1 << 30 }).toString();
           const funcs = [];
           for (const line of symtab.split("\n")) {
             const m = line.match(/^\s*\d+:\s+([0-9a-f]+)\s+(\d+)\s+FUNC\s+\S+\s+\S+\s+(\S+)\s+(.+)$/);
             if (m) funcs.push({ va: parseInt(m[1], 16), size: parseInt(m[2], 10), name: m[4].trim() });
           }
-          const names = ["_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE", "_ZN7VRImGui4InitEv", "_ZN7VRImGui8IsActiveEv", "_ZN7VRImGui4HideEv", "_Z8OnLoadedv", "_ZN12HoldableMenu10destroyAllEv", "_ZN12HoldableMenu12startExplodeEv", "_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller"];
-          for (const nm of names) { const f = funcs.find((x) => x.name === nm); say("sym", nm, f ? "0x" + f.va.toString(16) + " size 0x" + f.size.toString(16) : "not found"); }
+          funcs.sort((a, b) => a.va - b.va);
+          const funcAt = (va) => { let lo = 0, hi = funcs.length - 1, best = null; while (lo <= hi) { const mid = (lo + hi) >> 1; if (funcs[mid].va <= va) { best = funcs[mid]; lo = mid + 1; } else hi = mid - 1; } return best && best.va <= va && va < best.va + Math.max(best.size, 4) ? best : null; };
+          for (const k of ["mode", "gui"]) {
+            const t = slots[k];
+            if (!t || !t.va) continue;
+            say("");
+            say("== refs to", k, "0x" + t.va.toString(16));
+            for (const h of refsTo(t.va)) {
+              const w3 = h.next;
+              const isLoad = ((w3 & 0xffc00000) >>> 0) === 0xb9400000 || ((w3 & 0xffc00000) >>> 0) === 0xf9400000 || ((w3 & 0xffc00000) >>> 0) === 0x39400000;
+              const isStore = ((w3 & 0xffc00000) >>> 0) === 0xb9000000 || ((w3 & 0xffc00000) >>> 0) === 0xf9000000 || ((w3 & 0xffc00000) >>> 0) === 0x39000000;
+              const f = funcAt(h.at);
+              say("  0x" + h.at.toString(16), isLoad ? "load" : isStore ? "STORE" : "other", "w=" + w3.toString(16), "in", f ? "0x" + f.va.toString(16) + " " + f.name : "unknown");
+            }
+          }
           say("");
-          say("== ModGUI::Update head");
-          window(0x389406c, 0, 0x2a0);
-          say("");
-          say("== VRImGui::Init / IsActive / Hide");
-          window(0x38bb9b4, 0, 0xb0);
-          window(0x38bc544, 0, 0x40);
-          window(0x38bc55c, 0, 0x120);
-          say("");
-          say("== OnLoaded");
-          window(0x36f4894, 0, 0x120);
+          say("== Install() log site");
+          const target = 0x3c256f;
+          const hits = [];
+          {
+            const tpage = target - (target % 0x1000), toff = target % 0x1000;
+            for (let p = text.va; p < text.va + text.size; p += 4) {
+              const w = buf.readUInt32LE(va2off(p));
+              if (((w & 0x9f000000) >>> 0) !== 0x90000000) continue;
+              const rd_ = w & 31;
+              const immlo = (w >>> 29) & 3;
+              let imm = (((w >>> 5) & 0x7ffff) << 2) | immlo;
+              if (imm & 0x100000) imm -= 0x200000;
+              if (p - (p % 0x1000) + imm * 0x1000 !== tpage) continue;
+              for (let k = 1; k <= 3; k++) {
+                const w2 = buf.readUInt32LE(va2off(p + k * 4));
+                if (((w2 & 0xffc00000) >>> 0) !== 0x91000000) continue;
+                if ((w2 & 31) !== rd_ || ((w2 >>> 5) & 31) !== rd_) continue;
+                if (((w2 >>> 10) & 0xfff) !== toff) continue;
+                hits.push(p);
+                break;
+              }
+            }
+          }
+          for (const va of hits) {
+            const f = funcAt(va);
+            say("  ref 0x" + va.toString(16), "in", f ? "0x" + f.va.toString(16) + " size 0x" + f.size.toString(16) + " " + f.name : "unknown");
+          }
           process.stdout.write(out.join("\n") + "\n");
           EOF
-          head -20 so-scan.txt
+          cat so-scan.txt | head -40
           if [ "$rc" != "0" ]; then exit 1; fi
           wc -l so-scan.txt
       - name: commit
@@ -69,5 +153,5 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add so-scan.txt
-          git commit -m "Scan the ModGUI update head in libbunimod.so" || true
+          git commit -m "Scan the GUI mode and GUIManager globals in libbunimod.so" || true
           git push || true
