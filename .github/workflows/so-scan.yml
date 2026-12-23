@@ -28,120 +28,84 @@ jobs:
           const U32 = (b, o) => b.readUInt32LE(o);
           const U64 = (b, o) => Number(b.readBigUInt64LE(o));
           const loads = [];
-          function elfInfo(b, tag) {
-            const phoff = U64(b, 0x20), shoff = U64(b, 0x28);
-            const phentsize = U16(b, 0x36), phnum = U16(b, 0x38);
-            const shentsize = U16(b, 0x3a), shnum = U16(b, 0x3c), shstrndx = U16(b, 0x3e);
-            say(tag, "size", b.length, "0x" + b.length.toString(16), "phoff", phoff, "phnum", phnum, "shoff", shoff, "shnum", shnum);
+          {
+            const phoff = U64(buf, 0x20), phentsize = U16(buf, 0x36), phnum = U16(buf, 0x38);
             for (let i = 0; i < phnum; i++) {
               const o = phoff + i * phentsize;
-              const type = U32(b, o), flags = U32(b, o + 4);
-              const off = U64(b, o + 8), va = U64(b, o + 16);
-              const fs_ = U64(b, o + 32), ms = U64(b, o + 40), al = U64(b, o + 48);
-              say(tag, "phdr", i, "type", type, "flags", flags, "off", "0x" + off.toString(16), "va", "0x" + va.toString(16), "filesz", "0x" + fs_.toString(16), "memsz", "0x" + ms.toString(16), "align", al);
-              if (type === 1) loads.push({ off, va, fs: fs_, ms });
-            }
-            if (!shoff || shnum > 400) { say(tag, "no section headers"); return; }
-            const so = shoff + shstrndx * shentsize;
-            const stroff = U64(b, so + 0x18);
-            const shname = (no) => { let e = stroff + no, s = e; while (b[e] !== undefined && b[e] !== 0) e++; return b.toString("latin1", s, e); };
-            for (let i = 0; i < shnum; i++) {
-              const o = shoff + i * shentsize;
-              say(tag, "sec", i, JSON.stringify(shname(U32(b, o))), "type", U32(b, o + 4), "flags", "0x" + U64(b, o + 8).toString(16), "addr", "0x" + U64(b, o + 0x10).toString(16), "off", "0x" + U64(b, o + 0x18).toString(16), "size", "0x" + U64(b, o + 0x20).toString(16));
+              if (U32(buf, o) === 1) loads.push({ off: U64(buf, o + 8), va: U64(buf, o + 16), fs: U64(buf, o + 32) });
             }
           }
-          elfInfo(buf, "cur");
           const off2va = (off) => { for (const l of loads) if (off >= l.off && off < l.off + l.fs) return l.va + (off - l.off); return off; };
-
-          say("");
-          say("== original .so");
+          function dump(tag, b, off, len) {
+            for (let i = 0; i < len; i += 16) {
+              const row = [];
+              for (let k = 0; k < 16 && i + k < len; k++) row.push(b[off + i + k].toString(16).padStart(2, "0"));
+              say(tag, "0x" + (off + i).toString(16).padStart(8, "0"), row.join(" "));
+            }
+          }
+          function pageStrings(tag, b, off, len) {
+            let i = off;
+            while (i < off + len) {
+              if (b[i] >= 0x20 && b[i] < 0x7f) {
+                const s = i;
+                while (i < off + len && b[i] >= 0x20 && b[i] < 0x7f) i++;
+                if (i - s >= 3) say(tag, "0x" + s.toString(16), JSON.stringify(b.toString("latin1", s, i)));
+              } else i++;
+            }
+          }
+          say("== the last original page (file 0x3df0000, va 0x3e0b000)");
+          say("current bytes there:");
+          dump("cur", buf, 0x3df0000, 0x1000);
+          say("== original");
           try {
             execSync("rm -rf /tmp/hist && git clone --filter=blob:none --no-checkout --quiet https://github.com/zavierthagoatz-tech/ac-root-menu.git /tmp/hist", { stdio: "inherit" });
             const first = execSync("cd /tmp/hist && git log --reverse --format=%H -- libbunimod.so | head -1").toString().trim();
-            say("first .so commit", first);
-            if (first) {
-              execSync("cd /tmp/hist && git cat-file -p " + first + ":libbunimod.so > /tmp/orig.so");
-              const ob = fs.readFileSync("/tmp/orig.so");
-              elfInfo(ob, "orig");
-            }
-          } catch (e) { say("orig fetch failed", String(e).slice(0, 400)); }
+            execSync("cd /tmp/hist && git cat-file -p " + first + ":libbunimod.so > /tmp/orig.so");
+            const ob = fs.readFileSync("/tmp/orig.so");
+            say("orig size 0x" + ob.length.toString(16));
+            dump("orig", ob, 0x3df0000, 0x1000);
+            pageStrings("origstr", ob, 0x3df0000, 0x1000);
+          } catch (e) { say("orig fetch failed", String(e).slice(0, 300)); }
 
           say("");
-          say("== symbols");
+          say("== symbols of interest");
           let sym = "";
-          try { sym = execSync("readelf -sW libbunimod.so", { maxBuffer: 1 << 30 }).toString(); } catch (e) { say("readelf failed", String(e).slice(0, 400)); }
+          try { sym = execSync("readelf -sW libbunimod.so", { maxBuffer: 1 << 30 }).toString(); } catch (e) { say("readelf failed", String(e).slice(0, 300)); }
           const funcs = [];
           for (const line of sym.split("\n")) {
             const m = line.match(/^\s*\d+:\s+([0-9a-f]+)\s+(\d+)\s+FUNC\s+\S+\s+\S+\s+(\S+)\s+(.+)$/);
-            if (!m) continue;
-            funcs.push({ va: parseInt(m[1], 16), size: parseInt(m[2], 10), name: m[4].trim() });
+            if (m) funcs.push({ va: parseInt(m[1], 16), size: parseInt(m[2], 10), name: m[4].trim() });
           }
-          say("funcs", funcs.length);
           funcs.sort((a, b) => a.va - b.va);
-          for (const a of [0x38d1b74, 0x3946bb4, 0x38be9fc, 0x3956c38, 0x38d1b50, 0x3d1d670, 0x393ff24]) {
-            let best = null;
-            for (const f of funcs) { if (f.va <= a && f.va + f.size > a) { best = f; break; } }
-            say("at", "0x" + a.toString(16), "->", best ? ("0x" + best.va.toString(16) + " +0x" + (a - best.va).toString(16) + " size 0x" + best.size.toString(16) + " " + best.name) : "none");
-          }
-          const re = /(Menu|Gui|GUI|Hooks|Soundboard|VoiceBot|Wrist|Panel|Input|Toggle|Button|Render|Update|Tab|Keyboard|Plate|Wheel|Latch|Hotkey|Bind|Overlay|Draw|Key|Press|Gesture|Radial|Emote|Show|Hide|Visible)/;
-          let ns = 0;
+          const want = /(HoldableMenu|VRImGui|Menu|Panel|Keyboard|Latch|Hotkey|Keybind|Open|Close|Toggle|Wrist|Held|Hand)/i;
+          const bad = /(__ndk|allocator|__function|__hash|__tree|__vector|basic_string|vector|unique_ptr|allocator_traits|__value_func|__invoke|__compressed|__construct|__destroy|__init|__add|__realloc|__insert|__emplace|__rehash|__do_rehash|__bucket|__node|max_size|construct|destroy|select_on|operator|D2Ev|D0Ev|C2Ev|C1Ev|pair|tuple|iterator|__copy|__move|__fill|__uninitialized|__split|__lower_bound|__upper_bound|__equal|__sort)/;
+          let n2 = 0;
           for (const f of funcs) {
-            if (!re.test(f.name)) continue;
-            if (/^_Z/.test(f.name) === false && f.name.length > 90) continue;
+            if (!want.test(f.name)) continue;
+            if (bad.test(f.name)) continue;
             say("sym", "0x" + f.va.toString(16), "size 0x" + f.size.toString(16), f.name);
-            if (++ns > 700) { say("... symbols cut"); break; }
+            if (++n2 > 400) { say("... cut"); break; }
           }
-
           say("");
-          say("== strings");
-          const strs = [];
-          let i = 0;
-          while (i < buf.length) {
-            if (buf[i] >= 0x20 && buf[i] < 0x7f) {
-              const s = i;
-              while (i < buf.length && buf[i] >= 0x20 && buf[i] < 0x7f) i++;
-              if (i - s >= 4 && i - s <= 110) strs.push({ off: s, s: buf.toString("latin1", s, i) });
-            } else i++;
-          }
-          say("strings", strs.length);
-          const groups = [
-            [/menu/i, 300],
-            [/open|toggle|latch|haptic|wrist|palm|gesture|hotkey|bind/i, 250],
-            [/button|press|hold|trigger|stick|grip|hand|panel|keyboard|plate|wheel|tab/i, 400],
-          ];
-          const seen = new Set();
-          for (const [rx, cap] of groups) {
-            let n = 0;
-            for (const t of strs) {
-              if (t.off >= 0x3e00000) continue;
-              if (seen.has(t.off)) continue;
-              if (/^_Z/.test(t.s) || t.s.indexOf("::") >= 0) continue;
-              if (!rx.test(t.s)) continue;
-              seen.add(t.off);
-              say("str", "0x" + t.off.toString(16), JSON.stringify(t.s));
-              if (++n >= cap) { say("... group cut"); break; }
-            }
-          }
+          say("== menu-ish symbols, full");
+          for (const f of funcs) if (/HoldableMenu|VRImGui/.test(f.name)) say("sym2", "0x" + f.va.toString(16), "size 0x" + f.size.toString(16), f.name);
 
           say("");
           say("== references");
-          const text = funcs.length ? null : null;
-          // .text bounds from section headers
           let tOff = 0, tSize = 0;
           {
-            const phoff = U64(buf, 0x20), shoff = U64(buf, 0x28);
-            const shentsize = U16(buf, 0x3a), shnum = U16(buf, 0x3c), shstrndx = U16(buf, 0x3e);
+            const shoff = U64(buf, 0x28), shentsize = U16(buf, 0x3a), shnum = U16(buf, 0x3c), shstrndx = U16(buf, 0x3e);
             const so = shoff + shstrndx * shentsize, stroff = U64(buf, so + 0x18);
             for (let k = 0; k < shnum; k++) {
               const o = shoff + k * shentsize;
-              let e = stroff + U32(buf, o), s = e;
+              const s = stroff + U32(buf, o);
+              let e = s;
               while (buf[e] !== 0) e++;
               if (buf.toString("latin1", s, e) === ".text") { tOff = U64(buf, o + 0x18); tSize = U64(buf, o + 0x20); }
             }
           }
-          say(".text file", "0x" + tOff.toString(16), "size 0x" + tSize.toString(16), "va 0x" + off2va(tOff).toString(16));
           function refsTo(targetVa) {
-            const tpage = (targetVa - (targetVa % 0x1000)) >>> 0;
+            const tpage = targetVa - (targetVa % 0x1000);
             const toff = targetVa % 0x1000;
             const hits = [];
             for (let off = tOff; off + 16 <= tOff + tSize; off += 4) {
@@ -157,44 +121,34 @@ jobs:
               for (let k = 1; k <= 3; k++) {
                 const w2 = buf.readUInt32LE(off + k * 4);
                 if (((w2 & 0xffc00000) >>> 0) !== 0x91000000) continue;
-                const imm12 = (w2 >>> 10) & 0xfff;
-                const rn = (w2 >>> 5) & 31;
-                if ((w2 & 31) === rd && rn === rd && imm12 === toff) { hits.push(pcVa); break; }
+                if ((w2 & 31) === rd && ((w2 >>> 5) & 31) === rd && ((w2 >>> 10) & 0xfff) === toff) { hits.push(pcVa); break; }
               }
             }
             return hits;
           }
           function window(va, before, after) {
             const s = Math.max(0, va - before), e = va + after;
-            try {
-              say(execSync("aarch64-linux-gnu-objdump -d --start-address=0x" + s.toString(16) + " --stop-address=0x" + e.toString(16) + " libbunimod.so", { maxBuffer: 1 << 28 }).toString());
-            } catch (err) { say("objdump failed", String(err).slice(0, 300)); }
+            try { say(execSync("aarch64-linux-gnu-objdump -d --start-address=0x" + s.toString(16) + " --stop-address=0x" + e.toString(16) + " libbunimod.so", { maxBuffer: 1 << 28 }).toString()); }
+            catch (err) { say("objdump failed", String(err).slice(0, 200)); }
           }
-          for (const s of [0x3ce229, 0x3ce38c, 0x399865, 0x3c4b82, 0x392d86]) {
+          for (const s of [0x399711, 0x3b8b72, 0x3902c1, 0x3bc04b, 0x3bf3d1, 0x3c256f, 0x3af585]) {
             const h = refsTo(s);
-            say("refs to 0x" + s.toString(16), h.length, h.slice(0, 8).map((x) => "0x" + x.toString(16)).join(","));
-            for (const va of h.slice(0, 3)) window(va, 0x180, 0x20);
+            say("");
+            say("refs to 0x" + s.toString(16), JSON.stringify(buf.toString("latin1", s, s + 60).split("\u0000")[0]), h.length, h.slice(0, 6).map((x) => "0x" + x.toString(16)).join(","));
+            for (const va of h.slice(0, 3)) window(va, 0x1c0, 0x20);
           }
-          // function start before the ui site
-          {
-            const site = 0x38d1b74;
-            let start = 0;
-            for (let va = site - 4; va > site - 0x8000; va -= 4) {
-              const off = (() => { for (const l of loads) if (va >= l.va && va < l.va + l.fs) return l.off + (va - l.va); return va; })();
-              if (off < 0 || off + 4 > buf.length) break;
-              if (buf.readUInt32LE(off) === 0xd65f03c0) { start = va + 4; break; }
-            }
-            say("ui site start guess 0x" + start.toString(16));
-            if (start) window(start, 0, 0x180);
-          }
+          say("");
+          say("== VRImGui::Update entry");
+          window(0x38c0810, 0, 0x140);
           process.stdout.write(out.join("\n") + "\n");
           EOF
-          cat so-scan.txt | head -60
+          cat so-scan.txt | head -40
           if [ "$rc" != "0" ]; then exit 1; fi
+          wc -l so-scan.txt
       - name: commit
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add so-scan.txt
-          git commit -m "Scan the menu open path in libbunimod.so" || true
+          git commit -m "Scan the last page and the menu open logic of libbunimod.so" || true
           git push || true
