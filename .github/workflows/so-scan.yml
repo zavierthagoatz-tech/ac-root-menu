@@ -27,116 +27,129 @@ jobs:
           const U16 = (b, o) => b.readUInt16LE(o);
           const U32 = (b, o) => b.readUInt32LE(o);
           const U64 = (b, o) => Number(b.readBigUInt64LE(o));
+          const phoff = U64(buf, 0x20), phentsize = U16(buf, 0x36), phnum = U16(buf, 0x38);
           const loads = [];
-          {
-            const phoff = U64(buf, 0x20), phentsize = U16(buf, 0x36), phnum = U16(buf, 0x38);
-            for (let i = 0; i < phnum; i++) {
-              const o = phoff + i * phentsize;
-              if (U32(buf, o) === 1) loads.push({ off: U64(buf, o + 8), va: U64(buf, o + 16), fs: U64(buf, o + 32) });
-            }
+          for (let i = 0; i < phnum; i++) {
+            const o = phoff + i * phentsize;
+            if (U32(buf, o) === 1) loads.push({ off: U64(buf, o + 8), va: U64(buf, o + 16), fs: U64(buf, o + 32) });
           }
           const va2off = (va) => { for (const l of loads) if (va >= l.va && va < l.va + l.fs) return l.off + (va - l.va); return va; };
-          const off2va = (off) => { for (const l of loads) if (off >= l.off && off < l.off + l.fs) return l.va + (off - l.off); return off; };
-          let secs = [];
-          {
-            const shoff = U64(buf, 0x28), shentsize = U16(buf, 0x3a), shnum = U16(buf, 0x3c), shstrndx = U16(buf, 0x3e);
-            const so = shoff + shstrndx * shentsize, stroff = U64(buf, so + 0x18);
-            for (let k = 0; k < shnum; k++) {
-              const o = shoff + k * shentsize;
-              const s = stroff + U32(buf, o);
-              let e = s;
-              while (buf[e] !== 0) e++;
-              secs.push({ name: buf.toString("latin1", s, e), va: U64(buf, o + 0x10), off: U64(buf, o + 0x18), size: U64(buf, o + 0x20) });
-            }
+          const shoff = U64(buf, 0x28), shentsize = U16(buf, 0x3a), shnum = U16(buf, 0x3c), shstrndx = U16(buf, 0x3e);
+          const so = shoff + shstrndx * shentsize, stroff = U64(buf, so + 0x18);
+          const secs = {};
+          for (let k = 0; k < shnum; k++) {
+            const o = shoff + k * shentsize;
+            const s = stroff + U32(buf, o);
+            let e = s;
+            while (buf[e] !== 0) e++;
+            const name = buf.toString("latin1", s, e);
+            secs[name] = { type: U32(buf, o + 4), va: U64(buf, o + 0x10), off: U64(buf, o + 0x18), size: U64(buf, o + 0x20), link: U32(buf, o + 0x28), entsize: U64(buf, o + 0x38) };
           }
-          const secOf = (off) => { for (const s of secs) if (off >= s.off && off < s.off + s.size) return s.name; return "?"; };
-          const text = secs.find((s) => s.name === ".text");
-          function callsTo(target) {
-            const bl = [], b = [];
-            for (let va = text.va; va < text.va + text.size; va += 4) {
-              const w = buf.readUInt32LE(va2off(va));
-              if (((w & 0xfc000000) >>> 0) === 0x94000000) {
-                let imm = w & 0x03ffffff;
-                if (imm & 0x02000000) imm |= 0xfc000000;
-                if (((va + (imm << 2)) >>> 0) === target) bl.push(va);
-              } else if (((w & 0xfc000000) >>> 0) === 0x14000000) {
-                let imm = w & 0x03ffffff;
-                if (imm & 0x02000000) imm |= 0xfc000000;
-                if (((va + (imm << 2)) >>> 0) === target) b.push(va);
-              }
-            }
-            return { bl, b };
+          say("sections:", Object.keys(secs).join(" "));
+
+          // dynsym + dynstr
+          const ds = secs[".dynsym"], dst = secs[".dynstr"];
+          const symAt = (i) => { const o = ds.off + i * 24; const no = U32(buf, o); let s = dst.off + no, e = s; while (buf[e] !== 0) e++; return { name: buf.toString("latin1", s, e), value: U64(buf, o + 8), size: U64(buf, o + 16), shndx: U16(buf, o + 6) }; };
+          const nameToIdx = new Map();
+          const dsymCount = ds.size / 24;
+          for (let i = 1; i < dsymCount; i++) { const sym = symAt(i); if (sym.name && !nameToIdx.has(sym.name)) nameToIdx.set(sym.name, i); }
+          say("dynsym count", dsymCount);
+
+          // rela.plt -> got slot -> symbol name
+          const rp = secs[".rela.plt"];
+          const gotName = new Map();
+          for (let o = rp.off; o + 24 <= rp.off + rp.size; o += 24) {
+            const rOff = U64(buf, o);
+            const rInfo = U64(buf, o + 8);
+            const symIdx = Math.floor(rInfo / 4294967296);
+            const sym = symAt(symIdx);
+            gotName.set(rOff, sym.name);
           }
-          function ptrRefs(target) {
-            const pat = Buffer.alloc(8);
-            pat.writeBigUInt64LE(BigInt(target));
-            const hits = [];
-            let i = 0;
-            while (i < buf.length - 8) {
-              const j = buf.indexOf(pat, i);
-              if (j < 0) break;
-              hits.push({ off: j, sec: secOf(j) });
-              i = j + 8;
-            }
-            return hits;
+          say("rela.plt entries", gotName.size);
+
+          // .plt stubs: adrp x16, page ; ldr x17,[x16,#imm*8] ; add x16,x16,#imm ; br x17
+          const plt = secs[".plt"];
+          const stubName = new Map();
+          const gotToStub = new Map();
+          for (let va = plt.va; va + 16 <= plt.va + plt.size; va += 16) {
+            const o = va2off(va);
+            const w0 = buf.readUInt32LE(o), w1 = buf.readUInt32LE(o + 4), w2 = buf.readUInt32LE(o + 8), w3 = buf.readUInt32LE(o + 12);
+            if (((w0 & 0x9f000000) >>> 0) !== 0x90000000) continue;
+            const immlo = (w0 >>> 29) & 3;
+            let imm = (((w0 >>> 5) & 0x7ffff) << 2) | immlo;
+            if (imm & 0x100000) imm -= 0x200000;
+            const page = va - (va % 0x1000) + imm * 0x1000;
+            const ldrImm = ((w1 >>> 10) & 0xfff) * 8;
+            const addImm = ((w2 >>> 10) & 0xfff);
+            const got = page + (ldrImm || addImm);
+            const nm = gotName.get(got);
+            if (nm) { stubName.set(va, nm); gotToStub.set(got, va); }
           }
-          const targets = {
-            Soundboard_Tick: 0x38be9fc,
-            HoldableMenu_update: 0x3896348,
-            HoldableMenu_createMenu: 0x38a4ca0,
-            VRImGui_Update: 0x38c0810,
-            ModGUI_Update: 0x389406c,
-            new_Update: 0x36f459c,
-            Hooks_Init: 0x36edd90,
-          };
-          for (const k of Object.keys(targets)) {
-            const c = callsTo(targets[k]);
-            say("calls to", k, "0x" + targets[k].toString(16), "bl:", c.bl.map((x) => "0x" + x.toString(16)).join(",") || "-", "b:", c.b.map((x) => "0x" + x.toString(16)).join(",") || "-");
-            const p = ptrRefs(targets[k]);
-            say("   pointers:", p.length, p.slice(0, 12).map((x) => "0x" + x.off.toString(16) + "(" + x.sec + ")").join(","));
+          say("plt stubs resolved", stubName.size);
+
+          // symtab for function names
+          let symtab = "";
+          try { symtab = execSync("readelf -sW libbunimod.so", { maxBuffer: 1 << 30 }).toString(); } catch (e) { say("readelf failed", String(e).slice(0, 200)); }
+          const funcs = [];
+          for (const line of symtab.split("\n")) {
+            const m = line.match(/^\s*\d+:\s+([0-9a-f]+)\s+(\d+)\s+FUNC\s+\S+\s+\S+\s+(\S+)\s+(.+)$/);
+            if (m) funcs.push({ va: parseInt(m[1], 16), size: parseInt(m[2], 10), name: m[4].trim() });
           }
-          function window(va, before, after) {
-            const s = Math.max(0, va - before), e = va + after;
-            try { say(execSync("aarch64-linux-gnu-objdump -d --start-address=0x" + s.toString(16) + " --stop-address=0x" + e.toString(16) + " libbunimod.so", { maxBuffer: 1 << 28 }).toString()); }
-            catch (err) { say("objdump failed", String(err).slice(0, 200)); }
+          funcs.sort((a, b) => a.va - b.va);
+          const funcAt = (va) => { let lo = 0, hi = funcs.length - 1, best = null; while (lo <= hi) { const mid = (lo + hi) >> 1; if (funcs[mid].va <= va) { best = funcs[mid]; lo = mid + 1; } else hi = mid - 1; } return best && best.va <= va && va < best.va + Math.max(best.size, 4) ? best : null; };
+
+          // all BLs in .text, resolved to names
+          const text = secs[".text"];
+          const callers = new Map();
+          let pltCalls = 0;
+          for (let va = text.va; va < text.va + text.size; va += 4) {
+            const w = buf.readUInt32LE(va2off(va));
+            if (((w & 0xfc000000) >>> 0) !== 0x94000000) continue;
+            let imm = w & 0x03ffffff;
+            if (imm & 0x02000000) imm |= 0xfc000000;
+            const t = (va + (imm << 2)) >>> 0;
+            const nm = stubName.get(t);
+            if (!nm) continue;
+            pltCalls++;
+            if (!callers.has(nm)) callers.set(nm, []);
+            callers.get(nm).push(va);
           }
-          say("");
-          say("== new_Update hook");
-          window(0x36f459c, 0, 0x80);
-          say("");
-          say("== enum name strings");
-          for (const t of [0x383b73, 0x380668, 0x383b65, 0x37d754, 0x37d75f, 0x37d756]) {
-            say("string 0x" + t.toString(16), JSON.stringify(buf.toString("latin1", t, t + 24).split("\u0000")[0]));
-          }
-          const refsTo = (targetVa) => {
-            const tpage = targetVa - (targetVa % 0x1000), toff = targetVa % 0x1000;
-            const hits = [];
-            for (let va = text.va; va < text.va + text.size; va += 4) {
-              const w = buf.readUInt32LE(va2off(va));
-              if (((w & 0x9f000000) >>> 0) !== 0x90000000) continue;
-              const rd = w & 31;
-              const immlo = (w >>> 29) & 3;
-              let imm = (((w >>> 5) & 0x7ffff) << 2) | immlo;
-              if (imm & 0x100000) imm -= 0x200000;
-              const page = va - (va % 0x1000) + imm * 0x1000;
-              if (page !== tpage) continue;
-              for (let k = 1; k <= 3; k++) {
-                const w2 = buf.readUInt32LE(va2off(va + k * 4));
-                if (((w2 & 0xffc00000) >>> 0) !== 0x91000000) continue;
-                if ((w2 & 31) === rd && ((w2 >>> 5) & 31) === rd && ((w2 >>> 10) & 0xfff) === toff) { hits.push(va); break; }
-              }
-            }
-            return hits;
-          };
-          for (const t of [0x383b73, 0x380668, 0x383b65, 0x37d754]) {
-            const h = refsTo(t);
+          say("plt calls", pltCalls);
+          const interesting = [
+            "_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE",
+            "_ZN12HoldableMenu10createMenuEv",
+            "_ZN12HoldableMenu6toggleEPN3BNM10Structures4Mono6StringE",
+            "_ZN12HoldableMenu10destroyAllEv",
+            "_ZN12HoldableMenu12recenterMenuEv",
+            "_ZN12HoldableMenu12recreateMenuEv",
+            "_ZN7VRImGui6UpdateEPN13AnimalCompany17GorillaLocomotionE",
+            "_ZN7VRImGui11LoadingTickEv",
+            "_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE",
+            "_ZN6ModGUI10HandleModsEv",
+            "_ZN10Soundboard4TickEv",
+            "_ZN10Soundboard4OpenEv",
+            "_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller",
+            "_ZN7XRInput19BoolFeatureToStringE11BoolFeature",
+            "_ZN5Hooks4InitEv",
+            "_ZN6Emotes12ApplyToInputEPv",
+            "_ZN8VoiceBot13OnRemoteAudioEPvPKfiii",
+          ];
+          for (const nm of interesting) {
+            const list = callers.get(nm) || [];
             say("");
-            say("refs to 0x" + t.toString(16), h.length, h.slice(0, 6).map((x) => "0x" + x.toString(16)).join(","));
-            for (const va of h.slice(0, 2)) window(va, 0x120, 0x30);
+            say("callers of", nm, "(" + list.length + ")");
+            const seen = new Set();
+            for (const va of list) {
+              const f = funcAt(va);
+              const key = f ? "0x" + f.va.toString(16) + " " + f.name : "?";
+              if (seen.has(key)) continue;
+              seen.add(key);
+              say("   0x" + va.toString(16), "in", f ? "0x" + f.va.toString(16) + " +0x" + (va - f.va).toString(16) + " " + f.name : "unknown");
+            }
           }
           process.stdout.write(out.join("\n") + "\n");
           EOF
-          cat so-scan.txt | head -40
+          head -20 so-scan.txt
           if [ "$rc" != "0" ]; then exit 1; fi
           wc -l so-scan.txt
       - name: commit
@@ -144,5 +157,5 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add so-scan.txt
-          git commit -m "Scan the per-frame update chain and button names in libbunimod.so" || true
+          git commit -m "Resolve the mod's internal call graph in libbunimod.so" || true
           git push || true
