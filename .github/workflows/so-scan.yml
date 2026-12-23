@@ -1,0 +1,75 @@
+name: so scan
+on:
+  push:
+    paths-ignore:
+      - so-*.txt
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq binutils-aarch64-linux-gnu
+      - name: scan symbols and menu code
+        run: |
+          set +e
+          node <<'EOF' > so-scan.txt 2>&1
+          const { execSync } = require("child_process");
+          const fs = require("fs");
+          const out = [];
+          const say = (...a) => out.push(a.join(" "));
+          const symsTxt = execSync("aarch64-linux-gnu-readelf -sW libbunimod.so", { maxBuffer: 1 << 30 }).toString();
+          const rows = [];
+          for (const l of symsTxt.split("\n")) {
+            const t = l.trim().split(/\s+/);
+            if (t.length < 8) continue;
+            if (!/^[0-9a-f]+$/.test(t[1]) || !/^\d+$/.test(t[2])) continue;
+            if (t[3] !== "FUNC" && t[3] !== "OBJECT") continue;
+            rows.push({ addr: parseInt(t[1], 16), size: parseInt(t[2], 10), type: t[3], name: t[7] });
+          }
+          say("total symbols", rows.length);
+          say("---- menu/input symbols ----");
+          const interesting = rows.filter(r => /ModGUI|Holdable|XRInput|GetBoolFeature|GUISettings|XRLayer|VRImGui|Soundboard|BuniMod/.test(r.name));
+          for (const r of interesting) say(r.type, r.addr.toString(16), r.size, r.name);
+          say("---- disassembly ----");
+          const targets = rows.filter(r => r.type === "FUNC"
+            && /ModGUI|HoldableMenu|GetBoolFeature|XRInput/.test(r.name)
+            && r.size > 0 && r.size < 0x2200);
+          const seen = new Set();
+          for (const r of targets) {
+            if (seen.has(r.name)) continue;
+            seen.add(r.name);
+            say("");
+            say("=== " + r.name + " @ 0x" + r.addr.toString(16) + " size 0x" + r.size.toString(16) + " ===");
+            try {
+              const dis = execSync(`aarch64-linux-gnu-objdump -d --start-address=0x${r.addr.toString(16)} --stop-address=0x${(r.addr + r.size).toString(16)} libbunimod.so`, { maxBuffer: 1 << 28 }).toString();
+              for (const l of dis.split("\n")) {
+                const m = l.match(/^\s+([0-9a-f]+):\s+(\S+)\s*(.*)$/);
+                if (m) say(m[1], m[2], m[3]);
+              }
+            } catch (e) { say("disasm failed " + e.message); }
+          }
+          say("");
+          say("---- objects near the settings addresses ----");
+          for (const target of [0x3def740, 0x3dfbdb8, 0x3e003a0, 0x3e004e0]) {
+            say("== near 0x" + target.toString(16) + " ==");
+            const near = rows.filter(r => r.type === "OBJECT" && Math.abs(r.addr - target) < 0x400);
+            for (const r of near) say(" ", r.addr.toString(16), r.size, r.name);
+          }
+          fs.writeFileSync("so-scan.txt", out.join("\n") + "\n");
+          console.log("scan done", out.length, "lines");
+          EOF
+          cat so-scan.txt | head -5
+          wc -c so-scan.txt
+      - name: commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add so-scan.txt
+          git commit -m "Scan the menu code and the settings fields" || true
+          git push || true
