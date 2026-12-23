@@ -1,0 +1,157 @@
+name: so scan
+on:
+  push:
+    paths-ignore:
+      - so-*.txt
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq binutils-aarch64-linux-gnu
+      - name: scan
+        run: |
+          rc=0
+          node <<'EOF' > so-scan.txt 2>&1 || rc=$?
+          const fs = require("fs");
+          const { execSync } = require("child_process");
+          const out = [];
+          const say = (...a) => out.push(a.join(" "));
+          const buf = fs.readFileSync("libbunimod.so");
+          const U16 = (b, o) => b.readUInt16LE(o);
+          const U32 = (b, o) => b.readUInt32LE(o);
+          const U64 = (b, o) => Number(b.readBigUInt64LE(o));
+          const phoff = U64(buf, 0x20), phentsize = U16(buf, 0x36), phnum = U16(buf, 0x38);
+          const loads = [];
+          for (let i = 0; i < phnum; i++) {
+            const o = phoff + i * phentsize;
+            if (U32(buf, o) === 1) loads.push({ off: U64(buf, o + 8), va: U64(buf, o + 16), fs: U64(buf, o + 32) });
+          }
+          const va2off = (va) => { for (const l of loads) if (va >= l.va && va < l.va + l.fs) return l.off + (va - l.va); return va; };
+          const shoff = U64(buf, 0x28), shentsize = U16(buf, 0x3a), shnum = U16(buf, 0x3c), shstrndx = U16(buf, 0x3e);
+          const so = shoff + shstrndx * shentsize, stroff = U64(buf, so + 0x18);
+          const secs = {};
+          for (let k = 0; k < shnum; k++) {
+            const o = shoff + k * shentsize;
+            const s = stroff + U32(buf, o);
+            let e = s;
+            while (buf[e] !== 0) e++;
+            secs[buf.toString("latin1", s, e)] = { type: U32(buf, o + 4), va: U64(buf, o + 0x10), off: U64(buf, o + 0x18), size: U64(buf, o + 0x20), link: U32(buf, o + 0x28) };
+          }
+          const ds = secs[".dynsym"], dst = secs[".dynstr"];
+          const symAt = (i) => { const o = ds.off + i * 24; const no = U32(buf, o); let s = dst.off + no, e = s; while (buf[e] !== 0) e++; return { name: buf.toString("latin1", s, e), value: U64(buf, o + 8), size: U64(buf, o + 16), info: buf[o + 4], shndx: U16(buf, o + 6) }; };
+          const dyn = [];
+          const dsymCount = ds.size / 24;
+          for (let i = 1; i < dsymCount; i++) dyn.push(symAt(i));
+          say("== data symbols");
+          for (const s of dyn) {
+            if (!s.value) continue;
+            if (!/(GUISettings|HoldableThemes|ModGUI|XRLayer|VRImGui|HoldableMenu|Soundboard)/.test(s.name)) continue;
+            if (s.info >> 4 === 2) say("FUNC 0x" + s.value.toString(16), "0x" + s.size.toString(16), s.name);
+            else say("DATA 0x" + s.value.toString(16), "0x" + s.size.toString(16), s.name, "shndx", s.shndx);
+          }
+          // plt map
+          const rd = secs[".rela.plt"];
+          const gotName = new Map();
+          for (let o = rd.off; o + 24 <= rd.off + rd.size; o += 24) {
+            const rOff = U64(buf, o);
+            const rInfo = U64(buf, o + 8);
+            gotName.set(rOff, symAt(Math.floor(rInfo / 4294967296)).name);
+          }
+          const plt = secs[".plt"];
+          const stubName = new Map();
+          for (let va = plt.va; va + 16 <= plt.va + plt.size; va += 16) {
+            const o = va2off(va);
+            const w0 = buf.readUInt32LE(o), w1 = buf.readUInt32LE(o + 4), w2 = buf.readUInt32LE(o + 8);
+            if (((w0 & 0x9f000000) >>> 0) !== 0x90000000) continue;
+            const immlo = (w0 >>> 29) & 3;
+            let imm = (((w0 >>> 5) & 0x7ffff) << 2) | immlo;
+            if (imm & 0x100000) imm -= 0x200000;
+            const page = va - (va % 0x1000) + imm * 0x1000;
+            const addImm = ((w2 >>> 10) & 0xfff);
+            const nm = gotName.get(page + addImm);
+            if (nm) stubName.set(va, nm);
+          }
+          const text = secs[".text"];
+          const calls = [];
+          for (let va = text.va; va < text.va + text.size; va += 4) {
+            const w = buf.readUInt32LE(va2off(va));
+            if (((w & 0xfc000000) >>> 0) !== 0x94000000) continue;
+            let imm = w & 0x03ffffff;
+            if (imm & 0x02000000) imm |= 0xfc000000;
+            const t = (va + (imm << 2)) >>> 0;
+            const nm = stubName.get(t);
+            if (nm) calls.push({ va, nm });
+          }
+          let symtab = execSync("readelf -sW libbunimod.so", { maxBuffer: 1 << 30 }).toString();
+          const funcs = [];
+          for (const line of symtab.split("\n")) {
+            const m = line.match(/^\s*\d+:\s+([0-9a-f]+)\s+(\d+)\s+FUNC\s+\S+\s+\S+\s+(\S+)\s+(.+)$/);
+            if (m) funcs.push({ va: parseInt(m[1], 16), size: parseInt(m[2], 10), name: m[4].trim() });
+          }
+          funcs.sort((a, b) => a.va - b.va);
+          const funcAt = (va) => { let lo = 0, hi = funcs.length - 1, best = null; while (lo <= hi) { const mid = (lo + hi) >> 1; if (funcs[mid].va <= va) { best = funcs[mid]; lo = mid + 1; } else hi = mid - 1; } return best && best.va <= va && va < best.va + Math.max(best.size, 4) ? best : null; };
+          say("");
+          say("== callers of menu entry points");
+          for (const nm of ["_ZN7XRLayer7InstallEv", "_ZN7XRLayer8SetPanelEibPKfS1_ff", "_ZN7XRLayer18SetPanelViewLockedEib", "_ZN7VRImGui4InitEv", "_ZN7VRImGui8IsActiveEv", "_ZN12HoldableMenu11holdableCatERi", "_ZN11GUISettings11SetMenuStyleEi"]) {
+            const list = calls.filter((c) => c.nm === nm);
+            say(nm, "(" + list.length + ")");
+            const seen = new Set();
+            for (const c of list) { const f = funcAt(c.va); const k = f ? f.name : "?"; if (seen.has(k)) continue; seen.add(k); say("   0x" + c.va.toString(16), "in", f ? "0x" + f.va.toString(16) + " " + f.name : "unknown"); }
+          }
+          function window(va, before, after) {
+            try { say(execSync("aarch64-linux-gnu-objdump -d --start-address=0x" + Math.max(0, va - before).toString(16) + " --stop-address=0x" + (va + after).toString(16) + " libbunimod.so", { maxBuffer: 1 << 28 }).toString()); }
+            catch (err) { say("objdump failed", String(err).slice(0, 200)); }
+          }
+          say("");
+          say("== VRImGui::Update head");
+          window(0x38c0810, 0, 0x180);
+          say("");
+          say("== XRLayer::Install");
+          window(0x3993a98, 0, 0xc0);
+          const refsTo = (targetVa) => {
+            const tpage = targetVa - (targetVa % 0x1000), toff = targetVa % 0x1000;
+            const hits = [];
+            for (let va = text.va; va < text.va + text.size; va += 4) {
+              const w = buf.readUInt32LE(va2off(va));
+              if (((w & 0x9f000000) >>> 0) !== 0x90000000) continue;
+              const rd_ = w & 31;
+              const immlo = (w >>> 29) & 3;
+              let imm = (((w >>> 5) & 0x7ffff) << 2) | immlo;
+              if (imm & 0x100000) imm -= 0x200000;
+              if (va - (va % 0x1000) + imm * 0x1000 !== tpage) continue;
+              for (let k = 1; k <= 3; k++) {
+                const w2 = buf.readUInt32LE(va2off(va + k * 4));
+                if (((w2 & 0xffc00000) >>> 0) !== 0x91000000) continue;
+                if ((w2 & 31) !== rd_ || ((w2 >>> 5) & 31) !== rd_) continue;
+                if (((w2 >>> 10) & 0xfff) !== toff) continue;
+                hits.push(va);
+                break;
+              }
+            }
+            return hits;
+          };
+          for (const t of [0x3d4547, 0x39375f, 0x3bf3d1]) {
+            const h = refsTo(t);
+            say("");
+            say("refs to 0x" + t.toString(16), JSON.stringify(buf.toString("latin1", t, t + 70).split("\u0000")[0]), h.length, h.map((x) => "0x" + x.toString(16)).join(","));
+            for (const va of h.slice(0, 2)) window(va, 0x1a0, 0x30);
+          }
+          process.stdout.write(out.join("\n") + "\n");
+          EOF
+          head -30 so-scan.txt
+          if [ "$rc" != "0" ]; then exit 1; fi
+          wc -l so-scan.txt
+      - name: commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add so-scan.txt
+          git commit -m "Scan the menu styles and XR layer gates in libbunimod.so" || true
+          git push || true
