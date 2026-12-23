@@ -34,119 +34,31 @@ jobs:
             if (U32(buf, o) === 1) loads.push({ off: U64(buf, o + 8), va: U64(buf, o + 16), fs: U64(buf, o + 32) });
           }
           const va2off = (va) => { for (const l of loads) if (va >= l.va && va < l.va + l.fs) return l.off + (va - l.va); return va; };
-          const shoff = U64(buf, 0x28), shentsize = U16(buf, 0x3a), shnum = U16(buf, 0x3c), shstrndx = U16(buf, 0x3e);
-          const so = shoff + shstrndx * shentsize, stroff = U64(buf, so + 0x18);
-          const secs = {};
-          for (let k = 0; k < shnum; k++) {
-            const o = shoff + k * shentsize;
-            const s = stroff + U32(buf, o);
-            let e = s;
-            while (buf[e] !== 0) e++;
-            const name = buf.toString("latin1", s, e);
-            secs[name] = { type: U32(buf, o + 4), va: U64(buf, o + 0x10), off: U64(buf, o + 0x18), size: U64(buf, o + 0x20), link: U32(buf, o + 0x28), entsize: U64(buf, o + 0x38) };
+          function window(va, before, after) {
+            const s = Math.max(0, va - before), e = va + after;
+            try { say(execSync("aarch64-linux-gnu-objdump -d --start-address=0x" + s.toString(16) + " --stop-address=0x" + e.toString(16) + " libbunimod.so", { maxBuffer: 1 << 28 }).toString()); }
+            catch (err) { say("objdump failed", String(err).slice(0, 200)); }
           }
-          say("sections:", Object.keys(secs).join(" "));
-
-          // dynsym + dynstr
-          const ds = secs[".dynsym"], dst = secs[".dynstr"];
-          const symAt = (i) => { const o = ds.off + i * 24; const no = U32(buf, o); let s = dst.off + no, e = s; while (buf[e] !== 0) e++; return { name: buf.toString("latin1", s, e), value: U64(buf, o + 8), size: U64(buf, o + 16), shndx: U16(buf, o + 6) }; };
-          const nameToIdx = new Map();
-          const dsymCount = ds.size / 24;
-          for (let i = 1; i < dsymCount; i++) { const sym = symAt(i); if (sym.name && !nameToIdx.has(sym.name)) nameToIdx.set(sym.name, i); }
-          say("dynsym count", dsymCount);
-
-          // rela.plt -> got slot -> symbol name
-          const rp = secs[".rela.plt"];
-          const gotName = new Map();
-          for (let o = rp.off; o + 24 <= rp.off + rp.size; o += 24) {
-            const rOff = U64(buf, o);
-            const rInfo = U64(buf, o + 8);
-            const symIdx = Math.floor(rInfo / 4294967296);
-            const sym = symAt(symIdx);
-            gotName.set(rOff, sym.name);
-          }
-          say("rela.plt entries", gotName.size);
-
-          // .plt stubs: adrp x16, page ; ldr x17,[x16,#imm*8] ; add x16,x16,#imm ; br x17
-          const plt = secs[".plt"];
-          const stubName = new Map();
-          const gotToStub = new Map();
-          for (let va = plt.va; va + 16 <= plt.va + plt.size; va += 16) {
-            const o = va2off(va);
-            const w0 = buf.readUInt32LE(o), w1 = buf.readUInt32LE(o + 4), w2 = buf.readUInt32LE(o + 8), w3 = buf.readUInt32LE(o + 12);
-            if (((w0 & 0x9f000000) >>> 0) !== 0x90000000) continue;
-            const immlo = (w0 >>> 29) & 3;
-            let imm = (((w0 >>> 5) & 0x7ffff) << 2) | immlo;
-            if (imm & 0x100000) imm -= 0x200000;
-            const page = va - (va % 0x1000) + imm * 0x1000;
-            const ldrImm = ((w1 >>> 10) & 0xfff) * 8;
-            const addImm = ((w2 >>> 10) & 0xfff);
-            const got = page + (ldrImm || addImm);
-            const nm = gotName.get(got);
-            if (nm) { stubName.set(va, nm); gotToStub.set(got, va); }
-          }
-          say("plt stubs resolved", stubName.size);
-
-          // symtab for function names
           let symtab = "";
-          try { symtab = execSync("readelf -sW libbunimod.so", { maxBuffer: 1 << 30 }).toString(); } catch (e) { say("readelf failed", String(e).slice(0, 200)); }
+          symtab = execSync("readelf -sW libbunimod.so", { maxBuffer: 1 << 30 }).toString();
           const funcs = [];
           for (const line of symtab.split("\n")) {
             const m = line.match(/^\s*\d+:\s+([0-9a-f]+)\s+(\d+)\s+FUNC\s+\S+\s+\S+\s+(\S+)\s+(.+)$/);
             if (m) funcs.push({ va: parseInt(m[1], 16), size: parseInt(m[2], 10), name: m[4].trim() });
           }
-          funcs.sort((a, b) => a.va - b.va);
-          const funcAt = (va) => { let lo = 0, hi = funcs.length - 1, best = null; while (lo <= hi) { const mid = (lo + hi) >> 1; if (funcs[mid].va <= va) { best = funcs[mid]; lo = mid + 1; } else hi = mid - 1; } return best && best.va <= va && va < best.va + Math.max(best.size, 4) ? best : null; };
-
-          // all BLs in .text, resolved to names
-          const text = secs[".text"];
-          const callers = new Map();
-          let pltCalls = 0;
-          for (let va = text.va; va < text.va + text.size; va += 4) {
-            const w = buf.readUInt32LE(va2off(va));
-            if (((w & 0xfc000000) >>> 0) !== 0x94000000) continue;
-            let imm = w & 0x03ffffff;
-            if (imm & 0x02000000) imm |= 0xfc000000;
-            const t = (va + (imm << 2)) >>> 0;
-            const nm = stubName.get(t);
-            if (!nm) continue;
-            pltCalls++;
-            if (!callers.has(nm)) callers.set(nm, []);
-            callers.get(nm).push(va);
-          }
-          say("plt calls", pltCalls);
-          const interesting = [
-            "_ZN12HoldableMenu6updateEPN13AnimalCompany17GorillaLocomotionE",
-            "_ZN12HoldableMenu10createMenuEv",
-            "_ZN12HoldableMenu6toggleEPN3BNM10Structures4Mono6StringE",
-            "_ZN12HoldableMenu10destroyAllEv",
-            "_ZN12HoldableMenu12recenterMenuEv",
-            "_ZN12HoldableMenu12recreateMenuEv",
-            "_ZN7VRImGui6UpdateEPN13AnimalCompany17GorillaLocomotionE",
-            "_ZN7VRImGui11LoadingTickEv",
-            "_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE",
-            "_ZN6ModGUI10HandleModsEv",
-            "_ZN10Soundboard4TickEv",
-            "_ZN10Soundboard4OpenEv",
-            "_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller",
-            "_ZN7XRInput19BoolFeatureToStringE11BoolFeature",
-            "_ZN5Hooks4InitEv",
-            "_ZN6Emotes12ApplyToInputEPv",
-            "_ZN8VoiceBot13OnRemoteAudioEPvPKfiii",
-          ];
-          for (const nm of interesting) {
-            const list = callers.get(nm) || [];
-            say("");
-            say("callers of", nm, "(" + list.length + ")");
-            const seen = new Set();
-            for (const va of list) {
-              const f = funcAt(va);
-              const key = f ? "0x" + f.va.toString(16) + " " + f.name : "?";
-              if (seen.has(key)) continue;
-              seen.add(key);
-              say("   0x" + va.toString(16), "in", f ? "0x" + f.va.toString(16) + " +0x" + (va - f.va).toString(16) + " " + f.name : "unknown");
-            }
-          }
+          const names = ["_ZN6ModGUI6UpdateEPN13AnimalCompany17GorillaLocomotionE", "_ZN7VRImGui4InitEv", "_ZN7VRImGui8IsActiveEv", "_ZN7VRImGui4HideEv", "_Z8OnLoadedv", "_ZN12HoldableMenu10destroyAllEv", "_ZN12HoldableMenu12startExplodeEv", "_ZN7XRInput14GetBoolFeatureE11BoolFeature10Controller"];
+          for (const nm of names) { const f = funcs.find((x) => x.name === nm); say("sym", nm, f ? "0x" + f.va.toString(16) + " size 0x" + f.size.toString(16) : "not found"); }
+          say("");
+          say("== ModGUI::Update head");
+          window(0x389406c, 0, 0x2a0);
+          say("");
+          say("== VRImGui::Init / IsActive / Hide");
+          window(0x38bb9b4, 0, 0xb0);
+          window(0x38bc544, 0, 0x40);
+          window(0x38bc55c, 0, 0x120);
+          say("");
+          say("== OnLoaded");
+          window(0x36f4894, 0, 0x120);
           process.stdout.write(out.join("\n") + "\n");
           EOF
           head -20 so-scan.txt
@@ -157,5 +69,5 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add so-scan.txt
-          git commit -m "Resolve the mod's internal call graph in libbunimod.so" || true
+          git commit -m "Scan the ModGUI update head in libbunimod.so" || true
           git push || true
