@@ -1,0 +1,201 @@
+name: so scan
+on:
+  push:
+    paths-ignore:
+      - so-*.txt
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq binutils-aarch64-linux-gnu
+      - name: scan
+        run: |
+          rc=0
+          node <<'EOF' > so-scan.txt 2>&1 || rc=$?
+          const fs = require("fs");
+          const { execSync } = require("child_process");
+          const out = [];
+          const say = (...a) => out.push(a.join(" "));
+          const buf = fs.readFileSync("libbunimod.so");
+          const U16 = (b, o) => b.readUInt16LE(o);
+          const U32 = (b, o) => b.readUInt32LE(o);
+          const U64 = (b, o) => Number(b.readBigUInt64LE(o));
+          const loads = [];
+          function elfInfo(b, tag) {
+            const phoff = U64(b, 0x20), shoff = U64(b, 0x28);
+            const phentsize = U16(b, 0x36), phnum = U16(b, 0x38);
+            const shentsize = U16(b, 0x3a), shnum = U16(b, 0x3c), shstrndx = U16(b, 0x3e);
+            say(tag, "size", b.length, "0x" + b.length.toString(16), "phoff", phoff, "phnum", phnum, "shoff", shoff, "shnum", shnum);
+            for (let i = 0; i < phnum; i++) {
+              const o = phoff + i * phentsize;
+              const type = U32(b, o), flags = U32(b, o + 4);
+              const off = U64(b, o + 8), va = U64(b, o + 16);
+              const fs_ = U64(b, o + 32), ms = U64(b, o + 40), al = U64(b, o + 48);
+              say(tag, "phdr", i, "type", type, "flags", flags, "off", "0x" + off.toString(16), "va", "0x" + va.toString(16), "filesz", "0x" + fs_.toString(16), "memsz", "0x" + ms.toString(16), "align", al);
+              if (type === 1) loads.push({ off, va, fs: fs_, ms });
+            }
+            if (!shoff || shnum > 400) { say(tag, "no section headers"); return; }
+            const so = shoff + shstrndx * shentsize;
+            const stroff = U64(b, so + 0x18);
+            const shname = (no) => { let e = stroff + no, s = e; while (b[e] !== undefined && b[e] !== 0) e++; return b.toString("latin1", s, e); };
+            for (let i = 0; i < shnum; i++) {
+              const o = shoff + i * shentsize;
+              say(tag, "sec", i, JSON.stringify(shname(U32(b, o))), "type", U32(b, o + 4), "flags", "0x" + U64(b, o + 8).toString(16), "addr", "0x" + U64(b, o + 0x10).toString(16), "off", "0x" + U64(b, o + 0x18).toString(16), "size", "0x" + U64(b, o + 0x20).toString(16));
+            }
+          }
+          elfInfo(buf, "cur");
+          const off2va = (off) => { for (const l of loads) if (off >= l.off && off < l.off + l.fs) return l.va + (off - l.off); return off; };
+
+          say("");
+          say("== original .so");
+          try {
+            execSync("rm -rf /tmp/hist && git clone --filter=blob:none --no-checkout --quiet https://github.com/zavierthagoatz-tech/ac-root-menu.git /tmp/hist", { stdio: "inherit" });
+            const first = execSync("cd /tmp/hist && git log --reverse --format=%H -- libbunimod.so | head -1").toString().trim();
+            say("first .so commit", first);
+            if (first) {
+              execSync("cd /tmp/hist && git cat-file -p " + first + ":libbunimod.so > /tmp/orig.so");
+              const ob = fs.readFileSync("/tmp/orig.so");
+              elfInfo(ob, "orig");
+            }
+          } catch (e) { say("orig fetch failed", String(e).slice(0, 400)); }
+
+          say("");
+          say("== symbols");
+          let sym = "";
+          try { sym = execSync("readelf -sW libbunimod.so", { maxBuffer: 1 << 30 }).toString(); } catch (e) { say("readelf failed", String(e).slice(0, 400)); }
+          const funcs = [];
+          for (const line of sym.split("\n")) {
+            const m = line.match(/^\s*\d+:\s+([0-9a-f]+)\s+(\d+)\s+FUNC\s+\S+\s+\S+\s+(\S+)\s+(.+)$/);
+            if (!m) continue;
+            funcs.push({ va: parseInt(m[1], 16), size: parseInt(m[2], 10), name: m[4].trim() });
+          }
+          say("funcs", funcs.length);
+          funcs.sort((a, b) => a.va - b.va);
+          for (const a of [0x38d1b74, 0x3946bb4, 0x38be9fc, 0x3956c38, 0x38d1b50, 0x3d1d670, 0x393ff24]) {
+            let best = null;
+            for (const f of funcs) { if (f.va <= a && f.va + f.size > a) { best = f; break; } }
+            say("at", "0x" + a.toString(16), "->", best ? ("0x" + best.va.toString(16) + " +0x" + (a - best.va).toString(16) + " size 0x" + best.size.toString(16) + " " + best.name) : "none");
+          }
+          const re = /(Menu|Gui|GUI|Hooks|Soundboard|VoiceBot|Wrist|Panel|Input|Toggle|Button|Render|Update|Tab|Keyboard|Plate|Wheel|Latch|Hotkey|Bind|Overlay|Draw|Key|Press|Gesture|Radial|Emote|Show|Hide|Visible)/;
+          let ns = 0;
+          for (const f of funcs) {
+            if (!re.test(f.name)) continue;
+            if (/^_Z/.test(f.name) === false && f.name.length > 90) continue;
+            say("sym", "0x" + f.va.toString(16), "size 0x" + f.size.toString(16), f.name);
+            if (++ns > 700) { say("... symbols cut"); break; }
+          }
+
+          say("");
+          say("== strings");
+          const strs = [];
+          let i = 0;
+          while (i < buf.length) {
+            if (buf[i] >= 0x20 && buf[i] < 0x7f) {
+              const s = i;
+              while (i < buf.length && buf[i] >= 0x20 && buf[i] < 0x7f) i++;
+              if (i - s >= 4 && i - s <= 110) strs.push({ off: s, s: buf.toString("latin1", s, i) });
+            } else i++;
+          }
+          say("strings", strs.length);
+          const groups = [
+            [/menu/i, 300],
+            [/open|toggle|latch|haptic|wrist|palm|gesture|hotkey|bind/i, 250],
+            [/button|press|hold|trigger|stick|grip|hand|panel|keyboard|plate|wheel|tab/i, 400],
+          ];
+          const seen = new Set();
+          for (const [rx, cap] of groups) {
+            let n = 0;
+            for (const t of strs) {
+              if (t.off >= 0x3e00000) continue;
+              if (seen.has(t.off)) continue;
+              if (/^_Z/.test(t.s) || t.s.indexOf("::") >= 0) continue;
+              if (!rx.test(t.s)) continue;
+              seen.add(t.off);
+              say("str", "0x" + t.off.toString(16), JSON.stringify(t.s));
+              if (++n >= cap) { say("... group cut"); break; }
+            }
+          }
+
+          say("");
+          say("== references");
+          const text = funcs.length ? null : null;
+          // .text bounds from section headers
+          let tOff = 0, tSize = 0;
+          {
+            const phoff = U64(buf, 0x20), shoff = U64(buf, 0x28);
+            const shentsize = U16(buf, 0x3a), shnum = U16(buf, 0x3c), shstrndx = U16(buf, 0x3e);
+            const so = shoff + shstrndx * shentsize, stroff = U64(buf, so + 0x18);
+            for (let k = 0; k < shnum; k++) {
+              const o = shoff + k * shentsize;
+              let e = stroff + U32(buf, o), s = e;
+              while (buf[e] !== 0) e++;
+              if (buf.toString("latin1", s, e) === ".text") { tOff = U64(buf, o + 0x18); tSize = U64(buf, o + 0x20); }
+            }
+          }
+          say(".text file", "0x" + tOff.toString(16), "size 0x" + tSize.toString(16), "va 0x" + off2va(tOff).toString(16));
+          function refsTo(targetVa) {
+            const tpage = (targetVa - (targetVa % 0x1000)) >>> 0;
+            const toff = targetVa % 0x1000;
+            const hits = [];
+            for (let off = tOff; off + 16 <= tOff + tSize; off += 4) {
+              const w = buf.readUInt32LE(off);
+              if (((w & 0x9f000000) >>> 0) !== 0x90000000) continue;
+              const rd = w & 31;
+              const immlo = (w >>> 29) & 3;
+              let imm = (((w >>> 5) & 0x7ffff) << 2) | immlo;
+              if (imm & 0x100000) imm -= 0x200000;
+              const pcVa = off2va(off);
+              const page = pcVa - (pcVa % 0x1000) + imm * 0x1000;
+              if (page !== tpage) continue;
+              for (let k = 1; k <= 3; k++) {
+                const w2 = buf.readUInt32LE(off + k * 4);
+                if (((w2 & 0xffc00000) >>> 0) !== 0x91000000) continue;
+                const imm12 = (w2 >>> 10) & 0xfff;
+                const rn = (w2 >>> 5) & 31;
+                if ((w2 & 31) === rd && rn === rd && imm12 === toff) { hits.push(pcVa); break; }
+              }
+            }
+            return hits;
+          }
+          function window(va, before, after) {
+            const s = Math.max(0, va - before), e = va + after;
+            try {
+              say(execSync("aarch64-linux-gnu-objdump -d --start-address=0x" + s.toString(16) + " --stop-address=0x" + e.toString(16) + " libbunimod.so", { maxBuffer: 1 << 28 }).toString());
+            } catch (err) { say("objdump failed", String(err).slice(0, 300)); }
+          }
+          for (const s of [0x3ce229, 0x3ce38c, 0x399865, 0x3c4b82, 0x392d86]) {
+            const h = refsTo(s);
+            say("refs to 0x" + s.toString(16), h.length, h.slice(0, 8).map((x) => "0x" + x.toString(16)).join(","));
+            for (const va of h.slice(0, 3)) window(va, 0x180, 0x20);
+          }
+          // function start before the ui site
+          {
+            const site = 0x38d1b74;
+            let start = 0;
+            for (let va = site - 4; va > site - 0x8000; va -= 4) {
+              const off = (() => { for (const l of loads) if (va >= l.va && va < l.va + l.fs) return l.off + (va - l.va); return va; })();
+              if (off < 0 || off + 4 > buf.length) break;
+              if (buf.readUInt32LE(off) === 0xd65f03c0) { start = va + 4; break; }
+            }
+            say("ui site start guess 0x" + start.toString(16));
+            if (start) window(start, 0, 0x180);
+          }
+          fs.writeFileSync("/dev/null", "");
+          console.log("scan done");
+          EOF
+          cat so-scan.txt | head -60
+          if [ "$rc" != "0" ]; then exit 1; fi
+      - name: commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add so-scan.txt
+          git commit -m "Scan the menu open path in libbunimod.so" || true
+          git push || true
