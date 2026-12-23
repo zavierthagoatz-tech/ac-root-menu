@@ -1,4 +1,4 @@
-name: so scan2
+name: so scan3
 on:
   push:
     paths-ignore:
@@ -15,82 +15,79 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq binutils-aarch64-linux-gnu
-      - name: dump the update gate and the feature names
+      - name: read the feature names and check the patches
         run: |
           set +e
-          node <<'EOF' > so-scan2.txt 2>&1
+          node <<'EOF' > so-scan3.txt 2>&1
           const { execSync } = require("child_process");
           const fs = require("fs");
           const out = [];
           const say = (...a) => out.push(a.join(" "));
           try {
             const buf = fs.readFileSync("libbunimod.so");
-            const U32 = (o) => buf.readUInt32LE(o);
-            const U64 = (o) => Number(buf.readBigUInt64LE(o));
             const phoff = Number(buf.readBigUInt64LE(0x20));
             const phentsize = buf.readUInt16LE(0x36);
             const phnum = buf.readUInt16LE(0x38);
             const segs = [];
             for (let i = 0; i < phnum; i++) {
               const e = phoff + i * phentsize;
-              const type = buf.readUInt32LE(e);
-              const flags = buf.readUInt32LE(e + 4);
-              const off = Number(buf.readBigUInt64LE(e + 8));
-              const va = Number(buf.readBigUInt64LE(e + 16));
-              const filesz = Number(buf.readBigUInt64LE(e + 32));
-              const memsz = Number(buf.readBigUInt64LE(e + 40));
-              segs.push({ type, flags, off, va, filesz, memsz });
-              if (type === 1) say("LOAD", "flags", flags, "off", off.toString(16), "va", va.toString(16), "filesz", filesz.toString(16), "memsz", memsz.toString(16));
+              if (buf.readUInt32LE(e) !== 1) continue;
+              segs.push({ off: Number(buf.readBigUInt64LE(e + 8)), va: Number(buf.readBigUInt64LE(e + 16)), filesz: Number(buf.readBigUInt64LE(e + 32)) });
             }
-            function toFile(va) {
-              for (const s of segs) if (s.type === 1 && va >= s.va && va < s.va + s.filesz) return s.off + (va - s.va);
-              return -1;
+            const toFile = (va) => { for (const s of segs) if (va >= s.va && va < s.va + s.filesz) return s.off + (va - s.va); return -1; };
+            const readStr = (va) => { const f = toFile(va); if (f < 0) return "<unmapped>"; let e = f; while (e < f + 160 && buf[e]) e++; return buf.toString("latin1", f, e); };
+            say("---- BoolFeatureToString names ----");
+            const cases = [[0x3ac108,"case0"],[0x3c81e8,"case1"],[0x380668,"case2"],[0x389e5e,"case3"],[0x37d754,"case4"],[0x383b65,"case5"],[0x383b73,"case6"],[0x3963e3,"case7"],[0x3b8978,"case8"],[0x3a5f84,"case9"],[0x3cb025,"case10"],[0x3d7be8,"default"]];
+            for (const [va, name] of cases) say(name, va.toString(16), JSON.stringify(readStr(va)));
+            say("---- strings: style names ----");
+            for (const s of ["444", "Pizza", "Holdable Menu", "VR ImGui", "GUI Style", "menu style", "Menu Style", "Toggle between"]) {
+              let from = 0, hits = 0;
+              while (hits < 4) {
+                const i = buf.indexOf(s, from, "latin1");
+                if (i < 0) break;
+                let a = i; while (a > 0 && buf[a - 1] >= 0x20 && buf[a - 1] < 0x7f) a--;
+                let b = i; while (b < buf.length && buf[b] >= 0x20 && buf[b] < 0x7f) b++;
+                say(JSON.stringify(s), "at", i.toString(16), "->", JSON.stringify(buf.toString("latin1", a, Math.min(b, a + 90))));
+                from = i + 1; hits++;
+              }
             }
-            function readStr(va) {
-              const f = toFile(va);
-              if (f < 0) return "<bss/unmapped>";
-              let e = f; while (e < f + 200 && buf[e]) e++;
-              return buf.toString("latin1", f, e);
+            say("---- GUIManager / VRImGui / XRLayer symbols ----");
+            const symsTxt = execSync("aarch64-linux-gnu-readelf -sW libbunimod.so", { maxBuffer: 1 << 30 }).toString();
+            for (const l of symsTxt.split("\n")) {
+              const t = l.trim().split(/\s+/);
+              if (t.length < 8) continue;
+              if (/GUIManager|VRImGui|XRLayer|MenuBackend|Backend|GUISettings/.test(t[7]) && t[3] === "FUNC") say(t[1], t[2], t[7]);
             }
-            function at(va) { const f = toFile(va); return f < 0 ? null : f; }
-            say("---- styleNames 0x3df6a18 ----");
-            for (let i = 0; i < 3; i++) {
-              const f = at(0x3df6a18 + i * 8);
-              const p = f == null ? 0 : U64(f);
-              say("slot", i, "= 0x" + p.toString(16), JSON.stringify(p ? readStr(p) : ""));
-            }
-            const mf = at(0x3def740);
-            say("---- menuStyle 0x3def740 ----", mf == null ? "<bss>" : U32(mf));
-            say("---- strings around the style names ----");
-            for (const va of [0x3ce229, 0x3ce38c, 0x3ac0db, 0x3ac13e, 0x39f947]) {
-              say(va.toString(16), JSON.stringify(readStr(va).slice(0, 40)));
-            }
-            function dump(name, addr, size) {
+            function words(label, va, n) {
               say("");
-              say("=== " + name + " @ 0x" + addr.toString(16) + " size 0x" + size.toString(16) + " ===");
-              try {
-                const dis = execSync(`aarch64-linux-gnu-objdump -d --start-address=0x${addr.toString(16)} --stop-address=0x${(addr + size).toString(16)} libbunimod.so`, { maxBuffer: 1 << 28 }).toString();
-                for (const l of dis.split("\n")) {
-                  const m = l.match(/^\s+([0-9a-f]+):\s+(\S+)\s*(.*)$/);
-                  if (m) say(m[1], m[2], m[3]);
-                }
-              } catch (e) { say("disasm failed " + e.message); }
+              say("---- " + label + " @ 0x" + va.toString(16) + " ----");
+              const f = toFile(va);
+              if (f < 0) { say("unmapped"); return; }
+              const w = [];
+              for (let i = 0; i < n; i++) w.push(buf.readUInt32LE(f + i * 4).toString(16));
+              say(w.join(" "));
             }
-            dump("BoolFeatureToString", 0x388fb6c, 0x1c4);
-            dump("GetBoolFeature", 0x388f6c8, 0x43c);
-            dump("HoldableMenu::update tail", 0x3896748, 0x138);
-            dump("ModGUI::Update", 0x389406c, 0x11c4);
-          } catch (e) {
-            say("ERROR " + e.stack);
-          }
-          fs.writeFileSync("so-scan2.txt", out.join("\n") + "\n");
-          console.log("scan2 done", out.length, "lines");
+            words("Soundboard::Tick head", 0x38be9fc, 12);
+            words("tick trampoline", 0x3e0b500, 24);
+            words("menu pressed stub", 0x3e0e160, 40);
+            words("ollie_tick", 0x3e0e1a4, 80);
+            say("");
+            say("---- disasm Soundboard::Tick head ----");
+            const dis = execSync("aarch64-linux-gnu-objdump -d --start-address=0x38be9fc --stop-address=0x38bea60 libbunimod.so", { maxBuffer: 1 << 26 }).toString();
+            for (const l of dis.split("\n")) { const m = l.match(/^\s+([0-9a-f]+):\s+(\S+)\s*(.*)$/); if (m) say(m[1], m[2], m[3]); }
+            say("");
+            say("---- disasm ollie_menu_pressed / ollie_tick ----");
+            const dis2 = execSync("aarch64-linux-gnu-objdump -d --start-address=0x3e0e160 --stop-address=0x3e0e260 libbunimod.so", { maxBuffer: 1 << 26 }).toString();
+            for (const l of dis2.split("\n")) { const m = l.match(/^\s+([0-9a-f]+):\s+(\S+)\s*(.*)$/); if (m) say(m[1], m[2], m[3]); }
+          } catch (e) { say("ERROR " + e.stack); }
+          fs.writeFileSync("so-scan3.txt", out.join("\n") + "\n");
+          console.log("scan3 done", out.length, "lines");
           EOF
-          wc -c so-scan2.txt
+          wc -c so-scan3.txt
       - name: commit
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add so-scan2.txt
-          git commit -m "Scan the update gate and the feature names" || true
+          git add so-scan3.txt
+          git commit -m "Read the feature names and check the patches" || true
           git push || true
