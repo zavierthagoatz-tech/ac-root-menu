@@ -187,8 +187,7 @@ jobs:
             say("ui site start guess 0x" + start.toString(16));
             if (start) window(start, 0, 0x180);
           }
-          fs.writeFileSync("/dev/null", "");
-          console.log("scan done");
+          process.stdout.write(out.join("\n") + "\n");
           EOF
           cat so-scan.txt | head -60
           if [ "$rc" != "0" ]; then exit 1; fi
