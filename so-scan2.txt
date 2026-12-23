@@ -1,0 +1,19 @@
+node:internal/buffer:92
+  throw new ERR_OUT_OF_RANGE(type || 'offset',
+  ^
+
+RangeError [ERR_OUT_OF_RANGE]: The value of "offset" is out of range. It must be >= 0 and <= 65994744. Received -1
+    at boundsError (node:internal/buffer:92:9)
+    at Buffer.readBigUInt64LE (node:internal/buffer:103:5)
+    at U64 ([stdin]:7:31)
+    at [stdin]:36:13
+    at runScriptInThisContext (node:internal/vm:219:10)
+    at node:internal/process/execution:451:12
+    at [stdin]-wrapper:6:24
+    at runScriptInContext (node:internal/process/execution:449:60)
+    at evalFunction (node:internal/process/execution:283:30)
+    at evalTypeScript (node:internal/process/execution:295:3) {
+  code: 'ERR_OUT_OF_RANGE'
+}
+
+Node.js v24.24.0
