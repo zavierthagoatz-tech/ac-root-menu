@@ -1,0 +1,457 @@
+name: so build
+on:
+  push:
+    paths-ignore:
+      - so-*.txt
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq g++-aarch64-linux-gnu binutils-aarch64-linux-gnu espeak-ng lame
+      - name: make reply clips
+        run: |
+          mk() { espeak-ng -v en-us -s 140 -p 45 -w /tmp/$1.wav "$2"; lame --silent -m m -b 24 --resample 22.05 /tmp/$1.wav /tmp/$1.mp3; }
+          mk r_hi1 "Hello! I'm OllieBox. Good to see you."
+          mk r_hi2 "Hi there! What can I do for you?"
+          mk r_hi3 "Hey! How can I help you today?"
+          mk r_can1 "I can spawn items, follow you, wave and change my size. Just say OllieBox and tell me what you want."
+          mk r_can2 "I spawn items for you, walk around with you and answer your questions."
+          mk r_nam1 "My name is OllieBox. I'm your helper in the lobby."
+          mk r_nam2 "I'm OllieBox! I can help you spawn things and answer questions."
+          mk r_whe1 "I'm right here in front of you!"
+          mk r_whe2 "I'm right here. Can you see me?"
+          mk r_doi1 "I'm just hanging out, waiting for your next request."
+          mk r_doi2 "Nothing right now. What do you want me to do?"
+          mk r_com1 "Coming right over!"
+          mk r_com2 "On my way!"
+          mk r_the1 "Yep, I'm here! What do you need?"
+          mk r_the2 "I'm here. What's up?"
+          mk r_tha1 "You're welcome!"
+          mk r_tha2 "No problem, happy to help."
+          mk r_bye1 "See you later!"
+          mk r_bye2 "Goodbye! I'll be right here if you need me."
+          mk r_don1 "All done! Anything else?"
+          mk r_don2 "Yes, it's done. Want me to do something else?"
+          mk r_spw1 "I spawned it right in front of you!"
+          mk r_spw2 "It's right there in front of you."
+          ls -l /tmp/r_*.mp3 | wc -l
+      - name: build blob
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/388b24d/.github/workflows/so-build.yml" -o /tmp/old.yml
+          curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/c603073/.github/workflows/so-build.yml" -o /tmp/prev1.yml
+          curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/c796c41/.github/workflows/so-build.yml" -o /tmp/prev2.yml
+          node -e '
+            const fs = require("fs");
+            for (const [src, name, mark] of [["/tmp/prev1.yml", "/tmp/mk1.js", "mkblob"], ["/tmp/prev2.yml", "/tmp/mk2.js", "mk2"]]) {
+              const L = fs.readFileSync(src, "utf8").split("\n");
+              let on = false; const out = [];
+              const reStart = new RegExp("^\\s*cat > /tmp/" + mark + "\\.js <<.EOF.\\s*$");
+              for (const line of L) {
+                if (!on) { if (reStart.test(line)) on = true; continue; }
+                if (/^\s*EOF\s*$/.test(line)) break;
+                out.push(line.startsWith("          ") ? line.slice(10) : line);
+              }
+              if (!on || out.length < 40) { console.error("extract failed " + name, out.length); process.exit(1); }
+              fs.writeFileSync(name, out.join("\n") + "\n");
+              console.log("extracted", name, out.length, "lines");
+            }
+          '
+          node /tmp/mk1.js
+          node /tmp/mk2.js
+          cat > /tmp/mk3.js <<'EOF'
+          const fs = require("fs");
+          let s = fs.readFileSync("/tmp/blob.cpp", "utf8");
+          function rep(a, b) {
+            const i = s.indexOf(a);
+            if (i < 0) { console.error("mk3: not found " + JSON.stringify(a.slice(0, 70))); process.exit(1); }
+            if (s.indexOf(a, i + 1) >= 0) { console.error("mk3: not unique " + JSON.stringify(a.slice(0, 70))); process.exit(1); }
+            s = s.slice(0, i) + b + s.slice(i + a.length);
+          }
+          // Every menu style has to be reachable:
+          //   menuStyle 2 = the holdable menu on your hand (always works)
+          //   menuStyle 3 = the VR ImGui panel, which needs the Vulkan/OpenXR
+          //                 layer backend (PANEL_READY); with that backend failed
+          //                 it draws nothing at all
+          //   anything else draws nothing
+          rep("extern \"C\" void ollie_tick(void) {", [
+            "extern \"C\" int xr_get_bool(int feature, int controller);",
+            "",
+            "#define MENU_STYLE (*(volatile int*)0x3def740)",
+            "#define MENU_OBJ (*(void* volatile*)0x3dfbdb8)",
+            "#define PANEL_READY (*(volatile unsigned char*)0x3e003a0)",
+            "#define PANEL_FAILED (*(volatile unsigned char*)0x3e004e0)",
+            "",
+            "extern \"C\" int ollie_menu_pressed(void) {",
+            "  if (xr_get_bool(2, 0)) return 1;",
+            "  if (xr_get_bool(2, 1)) return 1;",
+            "  return 0;",
+            "}",
+            "",
+            "extern \"C\" void ollie_tick(void) {",
+            "  static int s_frames = 0;",
+            "  if (s_frames < 1000000) s_frames++;",
+            "  if (MENU_STYLE != 2) {",
+            "    if (MENU_STYLE != 3) MENU_STYLE = 2;",
+            "    else if (PANEL_FAILED || (!PANEL_READY && s_frames > 1000)) MENU_STYLE = 2;",
+            "  }"
+          ].join("\n"));
+          fs.writeFileSync("/tmp/blob.cpp", s);
+          console.log("mk3: holdable menu kept reachable, open button is Y or B");
+          EOF
+          node /tmp/mk3.js
+          cat > /tmp/mk4.js <<'EOF'
+          const fs = require("fs");
+          const L = fs.readFileSync("/tmp/blob.cpp", "utf8").split("\n");
+          function fail(m) { console.error("mk4: " + m); process.exit(1); }
+          function findOne(sub) {
+            let at = -1;
+            for (let i = 0; i < L.length; i++) if (L[i].indexOf(sub) >= 0) { if (at >= 0) fail("not unique: " + sub); at = i; }
+            if (at < 0) fail("not found: " + sub);
+            return at;
+          }
+          function ind(i) { return L[i].match(/^\s*/)[0]; }
+          function setLine(sub, body) { const i = findOne(sub); L[i] = ind(i) + body; }
+          function delLine(sub) { const i = findOne(sub); L.splice(i, 1); }
+          function setBlock(sub, bodies) { const i = findOne(sub); const k = ind(i); L.splice(i, 1, ...bodies.map((b) => k + b)); }
+          function insertAfter(sub, bodies) { const i = findOne(sub); const k = ind(i); L.splice(i + 1, 0, ...bodies.map((b) => k + b)); }
+
+          // il2cpp_runtime_invoke takes the argument values exactly the way the runtime's
+          // own converter (Runtime::InvokeConvertArgs) passes them on to the invoker:
+          //   value type  -> pointer to the value storage
+          //   reference   -> the object pointer itself
+          // The old code passed &local for every argument, so a reference type arrived as
+          // a pointer to a stack slot. Spawn, GetComponent, the display name and the
+          // cosmetic/volume copy all got garbage from that.
+          setLine("params[0] = &prefabArg;", "params[0] = prefab;");
+          delLine("void* prefabArg = prefab;");
+          setLine("params[1] = &a1;", "params[1] = a1;");
+          setLine("params[2] = &a2;", "params[2] = a2;");
+          setLine("params[3] = &a3;", "params[3] = a3;");
+          setLine("void* a4 = &zeroRef;", "void* a4 = 0;");
+          delLine("void* zeroRef = 0;");
+          setLine("params[4] = &a4;", "params[4] = a4;");
+          setLine("gcParams[0] = &typeObj;", "gcParams[0] = typeObj;");
+          setLine("nparams[0] = &nameStr;", "nparams[0] = nameStr;");
+          delLine("void* objArg = s_networkobj;");
+          setLine("p[0] = &objArg;", "p[0] = s_networkobj;");
+          delLine("void* arg = isvt ? api.object_unbox(val) : val;");
+          setLine("p[0] = &arg;", "p[0] = isvt ? api.object_unbox(val) : val;");
+
+          // the owner argument is a Nullable<NetPlayer>, so it needs the player object
+          // itself, and no unboxing of it
+          delLine("void* localRefData = api.object_unbox(localRef);");
+          delLine("if (!localRefData) return;");
+          setLine("void* a3 = make_nullable(k3, localRefData);", "void* a3 = make_nullable(k3, localRef);");
+
+          // if the runner has no get_LocalPlayer, use the game's local player
+          setLine("if (!localRef || !api.object_unbox) return;", "if (!localRef) localRef = netplayer_get_local_player();");
+          insertAfter("if (!localRef) localRef = netplayer_get_local_player();", ["if (!localRef) return;"]);
+
+          // a Nullable<T> whose value field is a reference type stores the pointer, so the
+          // field needs the pointer itself (not the value the pointer points at)
+          setBlock("api.field_set_value(box, fVal, (void*)valueData);", [
+            "int vt = 1;",
+            "if (api.class_from_il2cpp_type && api.class_is_valuetype) {",
+            "  const void* ft = *(const void**)((const u8*)fVal + 8);",
+            "  if (ft) {",
+            "    void* fk = api.class_from_il2cpp_type(ft);",
+            "    if (fk && !api.class_is_valuetype(fk)) vt = 0;",
+            "  }",
+            "}",
+            "if (vt) api.field_set_value(box, fVal, (void*)valueData);",
+            "else api.field_set_value(box, fVal, (void*)&valueData);"
+          ]);
+
+          // forward the audio triple unchanged: the sink/process hook hands the same
+          // (int, int, int) to OnRemoteAudio, the old code swapped them
+          setLine("extern \"C\" void ollie_local_audio(void* self, void* data, int rate, int ch, int count) {", "extern \"C\" void ollie_local_audio(void* self, void* data, int a, int b, int c) {");
+          delLine("if (!data || count <= 0) return;");
+          delLine("if (ch <= 0) ch = 1;");
+          delLine("if (rate < 8000) rate = 48000;");
+          setLine("vb_on_audio((void*)&s_local_key, data, count, ch, rate);", "vb_on_audio((void*)&s_local_key, data, a, b, c);");
+          insertAfter("(void)self;", ["if (!data) return;"]);
+
+          fs.writeFileSync("/tmp/blob.cpp", L.join("\n"));
+          console.log("mk4: runtime_invoke arguments, nullable owner, mic audio order fixed");
+          EOF
+          node /tmp/mk4.js
+          cat > /tmp/blob.ld <<'EOF'
+          SECTIONS {
+            . = 0x3e0c000;
+            .text : { *(.text*) }
+            . = ALIGN(16);
+            .rodata : { *(.rodata*) }
+            . = ALIGN(16);
+            .data : { *(.data*) }
+            . = ALIGN(16);
+            .bss : { *(.bss*) *(COMMON) }
+            /DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) *(.ARM*) *(.gnu*) }
+          }
+          EOF
+          aarch64-linux-gnu-g++ -O2 -std=c++17 -fno-exceptions -fno-rtti -fno-stack-protector -fno-unwind-tables -fno-asynchronous-unwind-tables -ffreestanding -fno-pic -fno-pie -fno-builtin -fno-tree-loop-distribute-patterns -mno-outline-atomics -c /tmp/blob.cpp -o /tmp/blob.o
+          IG=$(node -e '
+            const fs = require("fs");
+            const buf = fs.readFileSync("libbunimod.so");
+            const U64 = (o) => buf.readBigUInt64LE(o);
+            const shoff = Number(U64(0x28)), shentsize = buf.readUInt16LE(0x3a), shnum = buf.readUInt16LE(0x3c);
+            const secs = [];
+            for (let i = 0; i < shnum; i++) { const e = shoff + i * shentsize; secs.push({ type: buf.readUInt32LE(e + 4), off: Number(U64(e + 0x18)), size: Number(U64(e + 0x20)), link: buf.readUInt32LE(e + 0x28) }); }
+            const ds = secs.find((s) => s.type === 11); const st = secs[ds.link];
+            const map = new Map();
+            for (let o = ds.off; o + 24 <= ds.off + ds.size; o += 24) {
+              const no = buf.readUInt32LE(o); const shndx = buf.readUInt16LE(o + 6); const val = Number(U64(o + 8));
+              if (!shndx || !val) continue;
+              let e = st.off + no, s = e; while (buf[s]) s++;
+              map.set(buf.toString("latin1", e, s), val);
+            }
+            const want = {
+              ig_button: "_ZN5ImGui6ButtonEPKcRK6ImVec2",
+              ig_small_button: "_ZN5ImGui11SmallButtonEPKc",
+              ig_same_line: "_ZN5ImGui8SameLineEff",
+              ig_text_unformatted: "_ZN5ImGui15TextUnformattedEPKcS1_",
+              ig_text_disabled: "_ZN5ImGui12TextDisabledEPKcz",
+              ig_separator: "_ZN5ImGui9SeparatorEv"
+            };
+            const o = [];
+            for (const k of Object.keys(want)) { const v = map.get(want[k]); if (!v) { console.error("missing " + want[k]); process.exit(1); } o.push("--defsym " + k + "=0x" + v.toString(16)); }
+            console.log(o.join(" "));
+          ')
+          echo "$IG"
+          aarch64-linux-gnu-ld -e ollie_on -T /tmp/blob.ld \
+            --defsym bnm_get_il2cpp_method=0x3a85d24 \
+            --defsym prefabgen_instance=0x3719b10 \
+            --defsym prefabgen_get_runner=0x3719c30 \
+            --defsym netplayer_get_local_player=0x370f334 \
+            --defsym component_get_transform=0x3d0a540 \
+            --defsym transform_get_position=0x3d0a550 \
+            --defsym transform_get_forward=0x3d11990 \
+            --defsym transform_get_rotation=0x3d0a560 \
+            --defsym transform_set_position=0x370dda8 \
+            --defsym transform_set_rotation=0x370df00 \
+            --defsym transform_set_local_scale=0x379b998 \
+            --defsym string_ctor=0x36ca1d0 \
+            --defsym string_dtor=0x3d07fd0 \
+            --defsym string_cstr=0x36c311c \
+            --defsym string_size=0x36f728c \
+            --defsym parse_orig=0x3966e98 \
+            --defsym voicebot_speak=0x391bd40 \
+            --defsym voicebot_set_status=0x3d1f6a0 \
+            --defsym now_ns=0x3d0a360 \
+            --defsym ollie_intro_text=0x3e0b080 \
+            --defsym ollie_shutdown_text=0x3e0b100 \
+            --defsym voice_section=0x3946bb4 \
+            --defsym vb_push=0x3968a54 \
+            --defsym vb_cmd_ctor=0x392029c \
+            --defsym vb_cmd_dtor=0x388a9ec \
+            --defsym vb_on_audio=0x36e80b0 \
+            --defsym xr_get_bool=0x3d11b30 \
+            $IG \
+            /tmp/blob.o -o /tmp/blob.elf
+          aarch64-linux-gnu-objcopy --set-section-flags .bss=alloc,load,contents -O binary /tmp/blob.elf /tmp/blob.bin
+          ls -l /tmp/blob.bin
+          aarch64-linux-gnu-nm -n /tmp/blob.elf > /tmp/syms.txt
+          (node <<'EOF' > so-patch.txt 2>&1
+          const fs = require("fs");
+          const log = (...a) => console.log(a.join(" "));
+          const syms = {};
+          for (const l of fs.readFileSync("/tmp/syms.txt", "utf8").split("\n")) {
+            const m = l.match(/^([0-9a-f]+)\s+\S\s+(\S+)$/);
+            if (m) syms[m[2]] = parseInt(m[1], 16);
+          }
+          log("on", syms.ollie_on && syms.ollie_on.toString(16), "off", syms.ollie_off && syms.ollie_off.toString(16), "hook", syms.ollie_parse_hook && syms.ollie_parse_hook.toString(16), "tick", syms.ollie_tick && syms.ollie_tick.toString(16), "ui", syms.ollie_ui && syms.ollie_ui.toString(16), "la", syms.ollie_local_audio && syms.ollie_local_audio.toString(16), "hk", syms.ollie_handle_key && syms.ollie_handle_key.toString(16), "mp", syms.ollie_menu_pressed && syms.ollie_menu_pressed.toString(16));
+          if (!syms.ollie_on || !syms.ollie_off || !syms.ollie_parse_hook || !syms.ollie_tick || !syms.ollie_ui || !syms.ollie_local_audio || !syms.ollie_handle_key || !syms.ollie_menu_pressed) { log("missing handlers"); process.exit(1); }
+          const blob = fs.readFileSync("/tmp/blob.bin");
+          if (blob.length > 0xe000) { log("blob too big", blob.length); process.exit(1); }
+          const old = fs.readFileSync("libbunimod.so");
+          const NEWEND = 0x3ef0000;
+          const cur = Buffer.alloc(NEWEND);
+          old.copy(cur, 0, 0, old.length);
+          cur.writeUInt32LE(0x464c457f, 0);
+          // ---- archive parse (from old bytes) ----
+          const base = 0x2fa99d0;
+          const LIMIT = 5082141;
+          const count = cur.readUInt32LE(base + 4);
+          let pos = 8; let entries = [];
+          for (let i = 0; i < count; i++) {
+            const len = cur[base + pos]; pos += 1;
+            const key = cur.slice(base + pos, base + pos + len).toString("latin1");
+            const off = cur.readUInt32LE(base + pos + len);
+            const size = cur.readUInt32LE(base + pos + len + 4);
+            pos += len + 8;
+            entries.push({ key, off, size });
+          }
+          log("old entries", entries.length, "table end", pos);
+          const isFiller = (k) => k.length > 0 && /^z+$/.test(k);
+          entries = entries.filter(e => !isFiller(e.key));
+          const newKeys = ["r_hi1","r_hi2","r_hi3","r_can1","r_can2","r_nam1","r_nam2","r_whe1","r_whe2","r_doi1","r_doi2","r_com1","r_com2","r_the1","r_the2","r_tha1","r_tha2","r_bye1","r_bye2","r_don1","r_don2","r_spw1","r_spw2"];
+          const newAudio = [];
+          for (const k of newKeys) {
+            const b = fs.readFileSync("/tmp/" + k + ".mp3");
+            if (b.length < 300) { log("bad clip", k, b.length); process.exit(1); }
+            newAudio.push({ key: k, bytes: b });
+          }
+          const allKeysLen = (es) => es.reduce((a, e) => a + 9 + e.key.length, 8);
+          const isPayload = (e) => e.off >= LIMIT;
+          const payloadClips = entries.filter(isPayload);
+          const dataAll = entries.filter(e => !isPayload(e));
+          const newMap = new Map(newAudio.map(e => [e.key, e.bytes]));
+          const payloadEmit = [];
+          const seenP = {};
+          for (const e of payloadClips) {
+            const fo = base + e.off - 0x1b000;
+            let bytes = cur.slice(fo, fo + e.size);
+            if (newMap.has(e.key)) bytes = newMap.get(e.key);
+            payloadEmit.push({ key: e.key, bytes: bytes });
+            seenP[e.key] = 1;
+          }
+          for (const e of newAudio) if (!seenP[e.key]) payloadEmit.push({ key: e.key, bytes: e.bytes });
+          const relocating = [];
+          const needTable = () => allKeysLen(dataAll.filter(e => !relocating.includes(e)).concat(relocating).concat(payloadEmit.map(e => ({ key: e.key }))));
+          let dsize = dataAll.reduce((a, e) => a + e.size, 0);
+          let tsize = needTable();
+          const byEnd = dataAll.slice().sort((a, b) => b.off - a.off);
+          for (const e of byEnd) {
+            if (tsize + dsize <= LIMIT) break;
+            relocating.push(e);
+            dsize -= e.size;
+            tsize = needTable();
+          }
+          for (const e of relocating) payloadEmit.push({ key: e.key, bytes: old.slice(base + e.off, base + e.off + e.size) });
+          tsize = needTable();
+          log("final table", tsize, "data", dsize, "sum", tsize + dsize, "relocated", relocating.length);
+          if (tsize + dsize > LIMIT) { log("archive does not fit"); process.exit(1); }
+          cur.fill(0, 0x3df1000, NEWEND);
+          blob.copy(cur, 0x3df1000);
+          let audioOff = 0x3e00000;
+          const PAY_VA = 0x3e1b000;
+          function emitAudio(bytes) {
+            const va = PAY_VA + (audioOff - 0x3e00000);
+            bytes.copy(cur, audioOff);
+            audioOff += bytes.length;
+            audioOff = Math.floor((audioOff + 15) / 16) * 16;
+            return va;
+          }
+          const payloadPos = {};
+          for (const e of payloadEmit) { const va = emitAudio(e.bytes); payloadPos[e.key] = va - base; }
+          log("payload audio end file offset", audioOff.toString(16));
+          if (audioOff > NEWEND) { log("audio too big"); process.exit(1); }
+          cur.fill(0, base, base + LIMIT);
+          const final2 = [];
+          for (const e of dataAll) {
+            if (relocating.includes(e)) continue;
+            final2.push({ key: e.key, data: old.slice(base + e.off, base + e.off + e.size) });
+          }
+          for (const e of payloadEmit) final2.push({ key: e.key, payload: true, size: e.bytes.length });
+          let p2 = 8;
+          let dataCur = allKeysLen(final2);
+          for (const e of final2) {
+            if (e.key.length > 255) { log("key too long"); process.exit(1); }
+            cur[base + p2++] = e.key.length;
+            cur.write(e.key, base + p2, "latin1"); p2 += e.key.length;
+            if (e.payload) {
+              if (payloadPos[e.key] === undefined) { log("no payload for", e.key); process.exit(1); }
+              cur.writeUInt32LE(payloadPos[e.key], base + p2);
+              cur.writeUInt32LE(e.size, base + p2 + 4);
+            } else {
+              cur.writeUInt32LE(dataCur, base + p2);
+              cur.writeUInt32LE(e.data.length, base + p2 + 4);
+              e.data.copy(cur, base + dataCur);
+              dataCur += e.data.length;
+            }
+            p2 += 8;
+          }
+          cur.write("BVOX", base, "latin1");
+          cur.writeUInt32LE(final2.length, base + 4);
+          log("new archive entries", final2.length, "table end", p2, "data end", dataCur, "limit", LIMIT);
+          if (dataCur > LIMIT) { log("data overflow"); process.exit(1); }
+          // ---- phdr #9: RWX so the blob code can run and its statics can be written ----
+          cur.writeUInt32LE(7, 0x238 + 4);
+          cur.writeBigUInt64LE(0x100000n, 0x238 + 32);
+          cur.writeBigUInt64LE(0x100000n, 0x238 + 40);
+          log("phdr9 type", cur.readUInt32LE(0x238), "flags", cur.readUInt32LE(0x23c), "off", cur.readBigUInt64LE(0x240).toString(16), "va", cur.readBigUInt64LE(0x248).toString(16), "filesz", cur.readBigUInt64LE(0x258).toString(16), "memsz", cur.readBigUInt64LE(0x260).toString(16));
+          // ---- stubs / hooks ----
+          cur.fill(0, 0x3df0200, 0x3df0a00);
+          const B = (from, to) => ((0x14000000 | (((to - from) >> 2) & 0x03ffffff)) >>> 0);
+          const BL = (from, to) => ((0x94000000 | (((to - from) >> 2) & 0x03ffffff)) >>> 0);
+          const ON = 0x3e0b200, OFF = 0x3e0b300, AFTER = 0x3956c40;
+          const onW = [0xa9bf7bfd, BL(ON + 4, syms.ollie_on), 0xa8c17bfd, B(ON + 12, AFTER)];
+          const offW = [0xa9bf7bfd, BL(OFF + 4, syms.ollie_off), 0xa8c17bfd, B(OFF + 12, AFTER)];
+          for (let i = 0; i < 4; i++) {
+            cur.writeUInt32LE(onW[i], 0x3df0200 + i * 4);
+            cur.writeUInt32LE(offW[i], 0x3df0300 + i * 4);
+          }
+          for (const site of [0x395ad48, 0x395b25c]) cur.writeUInt32LE(BL(site, syms.ollie_parse_hook), site);
+          // Soundboard::Tick's handler keeps x0-x7 (the menu hook lives inside it)
+          const TICK = 0x38be9fc, TRAM = 0x3e0b500;
+          const tramOff = TRAM - 0x1b000;
+          const tickWords = [
+            0xa9bf7bfd,
+            0xa9bf07e0,
+            0xa9bf0fe2,
+            0xa9bf17e4,
+            0xa9bf1fe6,
+            BL(TRAM + 20, syms.ollie_tick),
+            0xa8c11fe6,
+            0xa8c117e4,
+            0xa8c10fe2,
+            0xa8c107e0,
+            0xa8c17bfd,
+            0xa9be7bfd,
+            B(TRAM + 48, TICK + 4),
+          ];
+          for (let i = 0; i < tickWords.length; i++) cur.writeUInt32LE(tickWords[i] >>> 0, tramOff + i * 4);
+          cur.writeUInt32LE(B(TICK, TRAM), TICK);
+          log("tick trampoline", tickWords.map(w => (w >>> 0).toString(16)).join(" "));
+          // the menu open-press check in HoldableMenu::update
+          cur.writeUInt32LE(BL(0x38964a4, syms.ollie_menu_pressed), 0x38964a4);
+          log("menu pressed call", cur.readUInt32LE(0x38964a4).toString(16), "-> 0x" + syms.ollie_menu_pressed.toString(16));
+          const UI_SITE = 0x38d1b74;
+          cur.writeUInt32LE(BL(UI_SITE, syms.ollie_ui), UI_SITE);
+          // handle(parts, userdata): the speaker key is the 2nd arg (x1)
+          const HANDLE = 0x395ac78, TRAM_H = 0x3e0b600;
+          const th = TRAM_H - 0x1b000;
+          cur.writeUInt32LE(0xa9bf7bfd, th);
+          cur.writeUInt32LE(0xa9bf07e0, th + 4);
+          cur.writeUInt32LE(0xaa0103e0, th + 8);
+          cur.writeUInt32LE(BL(TRAM_H + 12, syms.ollie_handle_key), th + 12);
+          cur.writeUInt32LE(0xa8c107e0, th + 16);
+          cur.writeUInt32LE(0xa8c17bfd, th + 20);
+          cur.writeUInt32LE(0xa9be7bfd, th + 24);
+          cur.writeUInt32LE(B(TRAM_H + 28, HANDLE + 4), th + 28);
+          cur.writeUInt32LE(B(HANDLE, TRAM_H), HANDLE);
+          // local microphone: feed your own audio to the voice bot too
+          const PROC = 0x36e77cc, TRAM_L = 0x3e0b700;
+          const tl = TRAM_L - 0x1b000;
+          cur.writeUInt32LE(0xa9bf7bfd, tl);
+          cur.writeUInt32LE(0xa9bf07e0, tl + 4);
+          cur.writeUInt32LE(0xa9bf0fe2, tl + 8);
+          cur.writeUInt32LE(0xa9bf17e4, tl + 12);
+          cur.writeUInt32LE(BL(TRAM_L + 16, syms.ollie_local_audio), tl + 16);
+          cur.writeUInt32LE(0xa8c117e4, tl + 20);
+          cur.writeUInt32LE(0xa8c10fe2, tl + 24);
+          cur.writeUInt32LE(0xa8c107e0, tl + 28);
+          cur.writeUInt32LE(0xa8c17bfd, tl + 32);
+          cur.writeUInt32LE(0xd101c3ff, tl + 36);
+          cur.writeUInt32LE(B(TRAM_L + 40, PROC + 4), tl + 40);
+          cur.writeUInt32LE(B(PROC, TRAM_L), PROC);
+          fs.writeFileSync("libbunimod.so", cur);
+          log("written", cur.length.toString(16));
+          EOF
+          ) || { cat so-patch.txt; exit 1; }
+          cat so-patch.txt
+          sha256sum libbunimod.so >> so-patch.txt 2>&1
+          wc -c so-patch.txt
+      - name: commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add libbunimod.so so-patch.txt
+          git commit -m "OllieBox: pass il2cpp_runtime_invoke its arguments the way the runtime does" || true
+          git push || true
