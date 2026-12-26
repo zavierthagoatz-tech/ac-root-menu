@@ -1,0 +1,80 @@
+// ---- line 5160 ----
+class NewPlayerGatekeeper // Index: 243
+
+// ---- line 15897 ----
+class <AwaitBundleGateKeeper_CR>d__33 : System.Collections.Generic.IEnumerator`1, System.Collections.IEnumerator, System.IDisposable // Index: 699
+
+// ---- line 15973 ----
+class <VerifyAndGrantCoroutine>d__36 : System.Collections.Generic.IEnumerator`1, System.Collections.IEnumerator, System.IDisposable // Index: 703
+
+// ---- line 16221 ----
+class <AwaitBundleGateKeeper_CR>d__17 : System.Collections.Generic.IEnumerator`1, System.Collections.IEnumerator, System.IDisposable // Index: 711
+
+// ---- line 16318 ----
+class <AwaitBundleGateKeeper_CR>d__38 : System.Collections.Generic.IEnumerator`1, System.Collections.IEnumerator, System.IDisposable // Index: 717
+
+// ---- line 16936 ----
+class <VerifyAndGrantCoroutine>d__31 : System.Collections.Generic.IEnumerator`1, System.Collections.IEnumerator, System.IDisposable // Index: 745
+
+// ---- line 17892 ----
+class <AwaitPlayerBundleGateKeeper_CR>d__32 : System.Collections.Generic.IEnumerator`1, System.Collections.IEnumerator, System.IDisposable // Index: 787
+
+// ---- line 25965 ----
+class BanInfo // Index: 1109
+
+// ---- line 26340 ----
+class <VerifyOculusLoginViaVercel>d__134 : System.Collections.Generic.IEnumerator`1, System.Collections.IEnumerator, System.IDisposable // Index: 1129
+
+// ---- line 26375 ----
+class GameLauncher // Index: 1131
+
+// ---- line 26902 ----
+class <AwaitBundleGateKeeper_CR>d__16 : System.Collections.Generic.IEnumerator`1, System.Collections.IEnumerator, System.IDisposable // Index: 1141
+
+// ---- line 26937 ----
+class AmberBundleGateKeeper // Index: 1143
+
+// ---- line 27093 ----
+class PlayerBundleGateKeeper // Index: 1151
+
+// ---- line 27189 ----
+class PowerPackGateKeeper // Index: 1154
+
+// ---- line 29515 ----
+class PlayFabGatekeeper // Index: 1236
+
+// ---- line 33487 ----
+class <VerifyAvatarSpawned_CR>d__136 : System.Collections.Generic.IEnumerator`1, System.Collections.IEnumerator, System.IDisposable // Index: 1394
+
+// ---- line 42735 ----
+class <AbandonTradeRoutine>d__46 : System.Collections.Generic.IEnumerator`1, System.Collections.IEnumerator, System.IDisposable // Index: 1682
+
+// ---- line 42919 ----
+class AbandonTradeResponse // Index: 1690
+
+// ---- line 47763 ----
+class <AbandonmentCountdown_CR>d__108 : System.Collections.Generic.IEnumerator`1, System.Collections.IEnumerator, System.IDisposable // Index: 1849
+
+// ---- line 47976 ----
+class <AbandonmentCountdown_CR>d__174 : System.Collections.Generic.IEnumerator`1, System.Collections.IEnumerator, System.IDisposable // Index: 1856
+
+// ---- line 83477 ----
+class AbandonedMutexException // Index: 3117
+
+// ---- line 181164 ----
+class unitytls_x509verify_callback // Index: 8449
+
+// ---- line 181239 ----
+class unitytls_tlsctx_x509verify_callback // Index: 8459
+
+// ---- line 181360 ----
+class unitytls_x509verify_default_ca_t // Index: 8474
+
+// ---- line 181368 ----
+class unitytls_x509verify_explicit_ca_t // Index: 8475
+
+// ---- line 181416 ----
+class unitytls_tlsctx_set_x509verify_callback_t // Index: 8481
+
+// ---- line 181496 ----
+class unitytls_x509verify_result_to_string_t // Index: 8491
