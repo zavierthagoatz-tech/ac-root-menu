@@ -1,4 +1,4 @@
-name: ug fetch3
+name: ug fetch4
 on:
   push:
     paths:
@@ -11,19 +11,55 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: fetch UGModK.js
+      - name: fetch goose.ts and extract the ban classes from dump.cs.txt
         run: |
-          rm -f ug/UGModK.try.out
-          curl -sS -L --max-time 120 -H "Cookie: accountToken=1UQ1CwPUfyc45FbA6RuoiMeg28RZptzr" \
-            "https://store-eu-par-6.gofile.io/download/web/cd5f7700-1547-4f6c-8daa-ac480f5068bb/UGModK.js" \
-            -o ug/UGModK.js -w "%{http_code} %{size_download} %{content_type}\n"
-          md5sum ug/UGModK.js ug/menu.js
-          wc -c ug/UGModK.js
-          head -c 200 ug/UGModK.js; echo
+          get() {
+            id="$1"; name="$2"
+            for n in 1 2 3 4 5 6 7 8 9 10; do
+              curl -sS -L --max-time 300 -H "Cookie: accountToken=1UQ1CwPUfyc45FbA6RuoiMeg28RZptzr" \
+                "https://store-eu-par-$n.gofile.io/download/web/$id/$name" -o "/tmp/$name.try" -w "%{http_code} %{size_download} %{content_type}\n"
+              if head -c 20 "/tmp/$name.try" | grep -q "<!doctype"; then continue; fi
+              mv "/tmp/$name.try" "$3"; echo "got $name from store-eu-par-$n"; return 0
+            done
+            echo "could not fetch $name"; return 1
+          }
+          mkdir -p ug
+          get 2619e467-782c-4140-86d2-e734abe95b3b goose.ts ug/goose.ts
+          get 140534de-d2bf-4fc9-b15c-492fcc183f09 dump.cs.txt /tmp/dump.cs.txt
+          ls -l ug/goose.ts /tmp/dump.cs.txt
+          node <<'EOF'
+          const fs = require("fs");
+          const src = fs.readFileSync("/tmp/dump.cs.txt", "utf8");
+          const lines = src.split("\n");
+          const out = [];
+          const want = /class.*(Ban|GameLauncher|Gatekeeper|Verify)|interface.*(Ban|Verify)/i;
+          let i = 0;
+          while (i < lines.length) {
+            const l = lines[i];
+            if (/^(public |internal |private |protected )?(sealed |abstract |static )*(class|struct|interface|enum) /.test(l.trim()) && want.test(l)) {
+              out.push("// ---- line " + (i + 1) + " ----");
+              let depth = 0, j = i;
+              do {
+                out.push(lines[j]);
+                for (const ch of lines[j]) { if (ch === "{") depth++; else if (ch === "}") depth--; }
+                j++;
+              } while (j < lines.length && depth > 0);
+              out.push("");
+              i = j;
+            } else i++;
+          }
+          fs.writeFileSync("ug/ban-classes.txt", out.join("\n"));
+          console.log("extracted lines", out.length);
+          const names = [];
+          for (const l of lines) { const m = l.match(/^\s*(?:public |internal )?(?:sealed |abstract |static )*(?:class|struct|interface|enum) ([A-Za-z0-9_`<>]+)/); if (m && /ban|launch|gatekeep|verify|oculus|playfab/i.test(m[1])) names.push(m[1]); }
+          fs.writeFileSync("ug/ban-class-names.txt", [...new Set(names)].join("\n") + "\n");
+          console.log("names", names.length);
+          EOF
+          wc -c ug/ban-classes.txt ug/ban-class-names.txt
       - name: commit
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add -f ug
-          git commit -m "Fetch UGModK.js" || true
+          git commit -m "Fetch goose.ts and the ban classes" || true
           git push || true
