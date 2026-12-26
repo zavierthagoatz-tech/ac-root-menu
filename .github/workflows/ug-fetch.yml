@@ -1,4 +1,4 @@
-name: ug fetch2
+name: ug fetch3
 on:
   push:
     paths:
@@ -11,27 +11,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: fetch the UG files
+      - name: fetch UGModK.js
         run: |
-          mkdir -p ug
+          rm -f ug/UGModK.try.out
           curl -sS -L --max-time 120 -H "Cookie: accountToken=1UQ1CwPUfyc45FbA6RuoiMeg28RZptzr" \
-            "https://store-eu-par-8.gofile.io/download/web/d44d829c-a549-494c-afe0-e7e7d2f175b2/menu.js" -o ug/menu.js -w "menu %{http_code} %{size_download}\n"
-          id=cd5f7700-1547-4f6c-8daa-ac480f5068bb
-          try() {
-            echo "== $1"
-            curl -sS -L --max-time 60 -H "Cookie: accountToken=1UQ1CwPUfyc45FbA6RuoiMeg28RZptzr" "$1" -o /tmp/try.out -w "%{http_code} %{size_download} %{content_type}\n" || true
-            head -c 400 /tmp/try.out | tr -d '\0'; echo; echo
-          }
-          try "https://store-eu-par-8.gofile.io/download/web/$id/UGModK.js"
-          try "https://store-eu-par-8.gofile.io/download/web/$id/ugmodk.js"
-          try "https://store1.gofile.io/download/web/$id/UGModK.js"
-          try "https://store-eu-par-8.gofile.io/download/web/$id/UGModK.js?accountToken=1UQ1CwPUfyc45FbA6RuoiMeg28RZptzr"
-          cp /tmp/try.out ug/UGModK.try.out || true
-          ls -l ug
+            "https://store-eu-par-6.gofile.io/download/web/cd5f7700-1547-4f6c-8daa-ac480f5068bb/UGModK.js" \
+            -o ug/UGModK.js -w "%{http_code} %{size_download} %{content_type}\n"
+          md5sum ug/UGModK.js ug/menu.js
+          wc -c ug/UGModK.js
+          head -c 200 ug/UGModK.js; echo
       - name: commit
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add -f ug
-          git commit -m "Fetch the UG mod files" || true
+          git commit -m "Fetch UGModK.js" || true
           git push || true
