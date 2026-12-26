@@ -15,11 +15,11 @@ jobs:
         run: |
           get() {
             id="$1"; name="$2"
-            for n in 1 2 3 4 5 6 7 8 9 10; do
+            for host in store-na-phx-1 store-na-phx-2 store-na-phx-3 store-na-par-1 store-eu-par-8 store-eu-par-6; do
               curl -sS -L --max-time 300 -H "Cookie: accountToken=1UQ1CwPUfyc45FbA6RuoiMeg28RZptzr" \
-                "https://store-eu-par-$n.gofile.io/download/web/$id/$name" -o "/tmp/$name.try" -w "%{http_code} %{size_download} %{content_type}\n"
+                "https://$host.gofile.io/download/web/$id/$name" -o "/tmp/$name.try" -w "%{http_code} %{size_download} %{content_type}\n"
               if head -c 20 "/tmp/$name.try" | grep -q "<!doctype"; then continue; fi
-              mv "/tmp/$name.try" "$3"; echo "got $name from store-eu-par-$n"; return 0
+              mv "/tmp/$name.try" "$3"; echo "got $name from $host"; return 0
             done
             echo "could not fetch $name"; return 1
           }
