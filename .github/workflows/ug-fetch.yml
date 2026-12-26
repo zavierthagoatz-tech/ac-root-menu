@@ -14,18 +14,15 @@ jobs:
       - name: fetch goose.ts and extract the ban classes from dump.cs.txt
         run: |
           get() {
-            id="$1"; name="$2"
-            for host in store-na-phx-1 store-na-phx-2 store-na-phx-3 store-na-par-1 store-eu-par-8 store-eu-par-6; do
-              curl -sS -L --max-time 300 -H "Cookie: accountToken=1UQ1CwPUfyc45FbA6RuoiMeg28RZptzr" \
-                "https://$host.gofile.io/download/web/$id/$name" -o "/tmp/$name.try" -w "%{http_code} %{size_download} %{content_type}\n"
-              if head -c 20 "/tmp/$name.try" | grep -q "<!doctype"; then continue; fi
-              mv "/tmp/$name.try" "$3"; echo "got $name from $host"; return 0
-            done
-            echo "could not fetch $name"; return 1
+            id="$1"; name="$2"; host="$4"
+            curl -sS -L --connect-timeout 20 --max-time 300 -H "Cookie: accountToken=1UQ1CwPUfyc45FbA6RuoiMeg28RZptzr" \
+              "https://$host.gofile.io/download/web/$id/$name" -o "/tmp/$name.try" -w "%{http_code} %{size_download} %{content_type}\n"
+            if head -c 20 "/tmp/$name.try" | grep -q "<!doctype"; then echo "html for $name from $host"; return 1; fi
+            mv "/tmp/$name.try" "$3"; echo "got $name from $host"; return 0
           }
           mkdir -p ug
-          get 2619e467-782c-4140-86d2-e734abe95b3b goose.ts ug/goose.ts
-          get 140534de-d2bf-4fc9-b15c-492fcc183f09 dump.cs.txt /tmp/dump.cs.txt
+          get 2619e467-782c-4140-86d2-e734abe95b3b goose.ts ug/goose.ts store-na-phx-1 || true
+          get 140534de-d2bf-4fc9-b15c-492fcc183f09 dump.cs.txt /tmp/dump.cs.txt store-na-phx-3 || true
           ls -l ug/goose.ts /tmp/dump.cs.txt
           node <<'EOF'
           const fs = require("fs");
