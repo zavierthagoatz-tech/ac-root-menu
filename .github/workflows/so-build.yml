@@ -103,7 +103,7 @@ jobs:
             "  s_frames++;",
             "  if (!s_fixed) {",
             "    if (MENU_STYLE < 0 || MENU_STYLE > 8) { MENU_STYLE = 0; s_fixed = 1; }",
-            "    else if (MENU_STYLE == 3 && s_frames > 600) { MENU_STYLE = 0; s_fixed = 1; }",
+            "    else if (MENU_STYLE == 3 && s_frames > 10) { MENU_STYLE = 0; s_fixed = 1; }",
             "  }",
             "  if (MENU_STYLE == 2 && (s_frames & 7u) == 0) {",
             "    if (ollie_menu_pressed()) s_hold++; else s_hold = 0;",
