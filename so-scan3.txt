@@ -1,0 +1,89 @@
+scan3 done 88 lines
+ring names ----
+case0 3ac108 "PrimaryButton"
+case1 3c81e8 "PrimaryTouch"
+case2 380668 "SecondaryButton"
+case3 389e5e "SecondaryTouch"
+case4 37d754 "GripButton"
+case5 383b65 "TriggerButton"
+case6 383b73 "MenuButton"
+case7 3963e3 "Primary2DAxisClick"
+case8 3b8978 "Primary2DAxisTouch"
+case9 3a5f84 "Secondary2DAxisClick"
+case10 3cb025 "Secondary2DAxisTouch"
+default 3d7be8 "Unknown"
+---- strings: style names ----
+"444" at 38d0d3 -> "444"
+"444" at 3996b0 -> "<color=#0000FF><b>444</b></color> : <color=#FFFFFF><b>"
+"444" at 3a2ace -> "444 Style"
+"444" at 3c7e1e -> "<b><color=#FF5500>Spell 444</color></b>"
+"Pizza" at 1a2ccd -> "_ZNSt6__ndk116allocator_traitsINS_9allocatorI8PizzaJobEEE7destroyB8ne210000IS2_vTnNS_9enab"
+"Pizza" at 1a2d3e -> "_ZN8PizzaJobD2Ev"
+"Pizza" at 1a908a -> "_ZNSt6__ndk111__wrap_iterIPK8PizzaJobEC2B8ne210000IPS1_TnNS_9enable_ifIXsr4_AndINS_14is_co"
+"Pizza" at 1a9319 -> "_ZNSt6__ndk16vectorI8PizzaJobNS_9allocatorIS1_EEE26__add_alignment_assumptionB8ne210000IPS"
+"Toggle between" at 3d4547 -> "Toggle between Ollie GUI and 444 Style"
+---- GUIManager / VRImGui / XRLayer symbols ----
+00000000038bc544 24 _ZN7VRImGui8IsActiveEv
+00000000038bb158 96 _ZN7VRImGui6NotifyERKNSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEEb
+0000000003893804 76 _ZN10GUIManagerC2Ev
+00000000038bc55c 740 _ZN7VRImGui4HideEv
+0000000003993a74 36 _ZN7XRLayer8IsActiveEv
+000000000399388c 116 _ZN7XRLayer7HideAllEv
+0000000003993900 184 _ZN7XRLayer6SetHudEbfffff
+00000000039937b0 220 _ZN7XRLayer7SetHeadEPKfS1_
+0000000003993008 664 _ZN7XRLayer14SubmitDrawDataEiP10ImDrawDataP11ImFontAtlas
+0000000003993a18 92 _ZN7XRLayer18SetPanelViewLockedEib
+0000000003993a98 184 _ZN7XRLayer7InstallEv
+00000000038bae18 588 _ZN12VRImGuiStateC2Ev
+0000000003896090 188 _ZN10GUIManager7SetTextERKNSt6__ndk112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEE
+000000000389614c 156 _ZN10GUIManager14HidePointerDotEv
+00000000038962a0 168 _ZN10GUIManager7GetFontEv
+00000000038c0810 17220 _ZN7VRImGui6UpdateEPN13AnimalCompany17GorillaLocomotionE
+0000000003893850 1028 _ZN10GUIManager4InitEP9Transform10TextAnchorP4Font
+000000000399363c 372 _ZN7XRLayer8SetPanelEibPKfS1_ff
+00000000039939b8 96 _ZN7XRLayer10SetHudModeEi
+0000000003896e8c 2440 _ZN10GUIManager21UpdatePositionAndDockEiPN13AnimalCompany17GorillaLocomotionE
+00000000038bb9b4 156 _ZN7VRImGui4InitEv
+00000000038d50c0 7488 _ZN7VRImGui11LoadingTickEv
+00000000038afd88 48 _ZN10GUIManager7SetDockE10TextAnchor
+
+---- Soundboard::Tick head @ 0x38be9fc ----
+141532c1 f9000bfc 910003fd d12683ff 910a03e8 f900fbe8 d53bd048 f9401508 f81f83a8 d0002860 f9418400 97fef628
+
+---- tick trampoline @ 0x3e0b500 ----
+a9bf7bfd a9bf07e0 a9bf0fe2 a9bf17e4 a9bf1fe6 94000b24 a8c11fe6 a8c117e4 a8c10fe2 a8c107e0 a8c17bfd a9be7bfd 17eacd34 0 0 0 0 0 0 0 0 0 0 0
+
+---- menu pressed stub @ 0x3e0e160 ----
+f0000001 f9076c20 d65f03c0 a9bf7bfd 52800001 52800040 910003fd 97fc0e6d 52800021 350000a0 52800040 97fc0e69 7100001f 1a9f07e1 2a0103e0 a8c17bfd d65f03c0 a9a17bfd 528847e1 72a001e1 910003fd a90153f3 f0000013 9122c273 b9463260 f90013f5 6b01001f 5400006c 11000400 b9063260 d29ee800 f2a07bc0 b9400001 7100083f 540000c0 b9400001 71000c3f 540009e0 52800041 b9000001
+
+---- ollie_tick @ 0x3e0e1a4 ----
+a9a17bfd 528847e1 72a001e1 910003fd a90153f3 f0000013 9122c273 b9463260 f90013f5 6b01001f 5400006c 11000400 b9063260 d29ee800 f2a07bc0 b9400001 7100083f 540000c0 b9400001 71000c3f 540009e0 52800041 b9000001 97fbf058 aa0003f4 f9431e60 f9031e74 f100001f cb000281 fa541002 f9432260 9a9f3035 f100001f fa541002 54000a03 b9460e60 340001a0 f9430e60 eb00029f 54000143 b9420261 b9461260 6b01001f 5400152b b9462260 7100001f 7a401824 5400108c b9060e7f f9410660 b40005a0 b9469a60 7100041f 54001340 7100081f 540016c0 b9420660 34000200 f9432a60 f9410662 eb14001f 54000ac8 f0000000 b902067f f9423401 f000400 53007c20 d360fc21 1e270002 1e270023 aa0203e0 1e204001 97e3ff0f b9421260 340001e0 f9433260 eb14001f 540004e8 f9410660 b902127f
+
+---- disasm Soundboard::Tick head ----
+38be9fc 141532c1 b	3e0b500 <__cxa_new_handler@@Base+0x1048>
+38bea00 f9000bfc str	x28, [sp, #16]
+38bea04 910003fd mov	x29, sp
+38bea08 d12683ff sub	sp, sp, #0x9a0
+38bea0c 910a03e8 add	x8, sp, #0x280
+38bea10 f900fbe8 str	x8, [sp, #496]
+38bea14 d53bd048 mrs	x8, tpidr_el0
+38bea18 f9401508 ldr	x8, [x8, #40]
+38bea1c f81f83a8 stur	x8, [x29, #-8]
+38bea20 d0002860 adrp	x0, 3dcc000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE@@Base+0x3028>
+38bea24 f9418400 ldr	x0, [x0, #776]
+38bea28 97fef628 bl	387c2c8 <_ZN12HollowPurple4itemERKNS_3OrbE@@Base+0xf0>
+38bea2c 370000e0 tbnz	w0, #0, 38bea48 <_ZN10Soundboard4TickEv@@Base+0x4c>
+38bea30 14000001 b	38bea34 <_ZN10Soundboard4TickEv@@Base+0x38>
+38bea34 d0002860 adrp	x0, 3dcc000 <_ZTVN10__cxxabiv129__pointer_to_member_type_infoE@@Base+0x3028>
+38bea38 f9418400 ldr	x0, [x0, #776]
+38bea3c 910cbfe1 add	x1, sp, #0x32f
+38bea40 94000357 bl	38bf79c <_ZN10Soundboard4TickEv@@Base+0xda0>
+38bea44 14000001 b	38bea48 <_ZN10Soundboard4TickEv@@Base+0x4c>
+38bea48 94000375 bl	38bf81c <_ZN10Soundboard4TickEv@@Base+0xe20>
+38bea4c d00029e8 adrp	x8, 3dfc000 <_ZN11RoundedMesh7g_cacheE@@Base+0x158>
+38bea50 39736508 ldrb	w8, [x8, #3289]
+38bea54 360001e8 tbz	w8, #0, 38bea90 <_ZN10Soundboard4TickEv@@Base+0x94>
+38bea58 14000001 b	38bea5c <_ZN10Soundboard4TickEv@@Base+0x60>
+38bea5c d00029e9 adrp	x9, 3dfc000 <_ZN11RoundedMesh7g_cacheE@@Base+0x158>
+
+---- disasm ollie_menu_pressed / ollie_tick ----
