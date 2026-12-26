@@ -75,20 +75,20 @@ jobs:
             s = s.slice(0, i) + b + s.slice(i + a.length);
           }
           // The menu has four styles and the player chooses one in the settings:
-          //   0 / 1 = the old menu (GUIManager), always drawn in front of you
+          //   0 / 1 = the old menu (GUIManager), always drawn
           //   2     = the in-hand menu (HoldableMenu), opened by holding Y / B
           //   3     = the VR ImGui panel, which needs the Vulkan/OpenXR layer backend
-          // Only step in when the chosen style cannot work: an invalid value, or the
-          // VR panel when its backend never came up. If the in-hand menu is chosen
-          // but holding the open button does not bring it up, fall back to the old
-          // menu so a menu can always be opened.
+          // The installed style stays as the player chose it, except:
+          //   - an invalid value becomes 0
+          //   - style 3 (the panel) becomes 0, because the panel does not come up
+          //     without the layer backend and then no menu shows at all
+          //   - style 2 becomes 0 when holding the open button still leaves no menu
+          //     object behind
           rep("extern \"C\" void ollie_tick(void) {", [
             "extern \"C\" int xr_get_bool(int feature, int controller);",
             "",
             "#define MENU_STYLE (*(volatile int*)0x3def740)",
             "#define MENU_OBJ (*(void* volatile*)0x3dfbdb8)",
-            "#define PANEL_READY (*(volatile unsigned char*)0x3e003a0)",
-            "#define PANEL_FAILED (*(volatile unsigned char*)0x3e004e0)",
             "",
             "extern \"C\" int ollie_menu_pressed(void) {",
             "  if (xr_get_bool(2, 0)) return 1;",
@@ -103,11 +103,11 @@ jobs:
             "  s_frames++;",
             "  if (!s_fixed) {",
             "    if (MENU_STYLE < 0 || MENU_STYLE > 8) { MENU_STYLE = 0; s_fixed = 1; }",
-            "    else if (MENU_STYLE == 3 && (PANEL_FAILED || (!PANEL_READY && s_frames > 600))) { MENU_STYLE = 0; s_fixed = 1; }",
+            "    else if (MENU_STYLE == 3 && s_frames > 600) { MENU_STYLE = 0; s_fixed = 1; }",
             "  }",
             "  if (MENU_STYLE == 2 && (s_frames & 7u) == 0) {",
             "    if (ollie_menu_pressed()) s_hold++; else s_hold = 0;",
-            "    if (s_hold > 15) { MENU_STYLE = 0; s_fixed = 1; s_hold = 0; }",
+            "    if (s_hold > 15 && !MENU_OBJ) { MENU_STYLE = 0; s_fixed = 1; s_hold = 0; }",
             "  }"
           ].join("\n"));
           fs.writeFileSync("/tmp/blob.cpp", s);
@@ -506,6 +506,8 @@ jobs:
           }
           say("disasm HoldableMenu::update open check:");
           for (const l of execSync("aarch64-linux-gnu-objdump -d --start-address=0x3896480 --stop-address=0x38964d0 libbunimod.so", { maxBuffer: 1 << 24 }).toString().split("\n")) say(l);
+          say("disasm around the ui site:");
+          for (const l of execSync("aarch64-linux-gnu-objdump -d --start-address=0x38d1b00 --stop-address=0x38d1bc0 libbunimod.so", { maxBuffer: 1 << 24 }).toString().split("\n")) say(l);
           EOF
           ) || true
           head -40 so-scan3.txt
