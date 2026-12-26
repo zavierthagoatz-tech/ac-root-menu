@@ -52,3 +52,60 @@ Disassembly of section .text:
  38964c8:	bd401be0 	ldr	s0, [sp, #24]
  38964cc:	bc1b43a0 	stur	s0, [x29, #-76]
 
+disasm around the ui site:
+
+libbunimod.so:     file format elf64-littleaarch64
+
+
+Disassembly of section .text:
+
+00000000038d1b00 <_ZN6ImVec2C2Eff@@Base+0x2d24>:
+ 38d1b00:	94112edc 	bl	3d1d670 <_ZN5ImGui8EndChildEv@plt>
+ 38d1b04:	9401bd52 	bl	394104c <_ZNSt6__ndk14pairIPKciEC2B8ne210000IRA14_S1_iTnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS8_OS9_@@Base+0x1264>
+ 38d1b08:	14000001 	b	38d1b0c <_ZN6ImVec2C2Eff@@Base+0x2d30>
+ 38d1b0c:	14000001 	b	38d1b10 <_ZN6ImVec2C2Eff@@Base+0x2d34>
+ 38d1b10:	9122e3e0 	add	x0, sp, #0x8b8
+ 38d1b14:	9401cae7 	bl	39446b0 <_ZNSt6__ndk14pairIPKciEC2B8ne210000IRA14_S1_iTnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS8_OS9_@@Base+0x48c8>
+ 38d1b18:	17fffdc9 	b	38d123c <_ZN6ImVec2C2Eff@@Base+0x2460>
+ 38d1b1c:	90fe5640 	adrp	x0, 399000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x44fa2>
+ 38d1b20:	91242800 	add	x0, x0, #0x90a
+ 38d1b24:	9401b900 	bl	393ff24 <_ZNSt6__ndk14pairIPKciEC2B8ne210000IRA14_S1_iTnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS8_OS9_@@Base+0x13c>
+ 38d1b28:	36000140 	tbz	w0, #0, 38d1b50 <_ZN6ImVec2C2Eff@@Base+0x2d74>
+ 38d1b2c:	14000001 	b	38d1b30 <_ZN6ImVec2C2Eff@@Base+0x2d54>
+ 38d1b30:	b0fe56a0 	adrp	x0, 3a6000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x37fa2>
+ 38d1b34:	9102bc00 	add	x0, x0, #0xaf
+ 38d1b38:	2a1f03e1 	mov	w1, wzr
+ 38d1b3c:	9401baa8 	bl	39405dc <_ZNSt6__ndk14pairIPKciEC2B8ne210000IRA14_S1_iTnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS8_OS9_@@Base+0x7f4>
+ 38d1b40:	9401cae4 	bl	39446d0 <_ZNSt6__ndk14pairIPKciEC2B8ne210000IRA14_S1_iTnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS8_OS9_@@Base+0x48e8>
+ 38d1b44:	94112ecb 	bl	3d1d670 <_ZN5ImGui8EndChildEv@plt>
+ 38d1b48:	9401bd41 	bl	394104c <_ZNSt6__ndk14pairIPKciEC2B8ne210000IRA14_S1_iTnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS8_OS9_@@Base+0x1264>
+ 38d1b4c:	14000001 	b	38d1b50 <_ZN6ImVec2C2Eff@@Base+0x2d74>
+ 38d1b50:	b0fe57e0 	adrp	x0, 3ce000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0xffa2>
+ 38d1b54:	910a2800 	add	x0, x0, #0x28a
+ 38d1b58:	9401b8f3 	bl	393ff24 <_ZNSt6__ndk14pairIPKciEC2B8ne210000IRA14_S1_iTnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS8_OS9_@@Base+0x13c>
+ 38d1b5c:	36000140 	tbz	w0, #0, 38d1b84 <_ZN6ImVec2C2Eff@@Base+0x2da8>
+ 38d1b60:	14000001 	b	38d1b64 <_ZN6ImVec2C2Eff@@Base+0x2d88>
+ 38d1b64:	d0fe5740 	adrp	x0, 3bb000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x22fa2>
+ 38d1b68:	91396800 	add	x0, x0, #0xe5a
+ 38d1b6c:	2a1f03e1 	mov	w1, wzr
+ 38d1b70:	9401ba9b 	bl	39405dc <_ZNSt6__ndk14pairIPKciEC2B8ne210000IRA14_S1_iTnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS8_OS9_@@Base+0x7f4>
+ 38d1b74:	9414ece3 	bl	3e0cf00 <__cxa_new_handler@@Base+0x2a48>
+ 38d1b78:	94112ebe 	bl	3d1d670 <_ZN5ImGui8EndChildEv@plt>
+ 38d1b7c:	9401bd34 	bl	394104c <_ZNSt6__ndk14pairIPKciEC2B8ne210000IRA14_S1_iTnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS8_OS9_@@Base+0x1264>
+ 38d1b80:	14000001 	b	38d1b84 <_ZN6ImVec2C2Eff@@Base+0x2da8>
+ 38d1b84:	f0fe5800 	adrp	x0, 3d4000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x9fa2>
+ 38d1b88:	912d4400 	add	x0, x0, #0xb51
+ 38d1b8c:	9401b8e6 	bl	393ff24 <_ZNSt6__ndk14pairIPKciEC2B8ne210000IRA14_S1_iTnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS8_OS9_@@Base+0x13c>
+ 38d1b90:	36000140 	tbz	w0, #0, 38d1bb8 <_ZN6ImVec2C2Eff@@Base+0x2ddc>
+ 38d1b94:	14000001 	b	38d1b98 <_ZN6ImVec2C2Eff@@Base+0x2dbc>
+ 38d1b98:	b0fe56a0 	adrp	x0, 3a6000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0x37fa2>
+ 38d1b9c:	9102e800 	add	x0, x0, #0xba
+ 38d1ba0:	2a1f03e1 	mov	w1, wzr
+ 38d1ba4:	9401ba8e 	bl	39405dc <_ZNSt6__ndk14pairIPKciEC2B8ne210000IRA14_S1_iTnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS8_OS9_@@Base+0x7f4>
+ 38d1ba8:	9401d646 	bl	39474c0 <_ZNSt6__ndk14pairIPKciEC2B8ne210000IRA14_S1_iTnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS8_OS9_@@Base+0x76d8>
+ 38d1bac:	94112eb1 	bl	3d1d670 <_ZN5ImGui8EndChildEv@plt>
+ 38d1bb0:	9401bd27 	bl	394104c <_ZNSt6__ndk14pairIPKciEC2B8ne210000IRA14_S1_iTnNS_9enable_ifIXclsr10_CheckArgsE23__is_pair_constructibleIT_T0_EEEiE4typeELi0EEEOS8_OS9_@@Base+0x1264>
+ 38d1bb4:	14000001 	b	38d1bb8 <_ZN6ImVec2C2Eff@@Base+0x2ddc>
+ 38d1bb8:	b0fe57e0 	adrp	x0, 3ce000 <_ZTSN7httplib6detail17PathParamsMatcherE@@Base-0xffa2>
+ 38d1bbc:	910edc00 	add	x0, x0, #0x3b7
+
