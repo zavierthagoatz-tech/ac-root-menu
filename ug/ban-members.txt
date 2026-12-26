@@ -1,0 +1,3 @@
+TradeInboxProcessor :: System.Collections.IEnumerator AbandonTradeRoutine(tradeId, partnerPlayFabId, onDone); // 0x7ba9ecebf8
+NetEgg :: System.Collections.IEnumerator AbandonmentCountdown_CR(); // 0x7ba9f5be54
+NetMiniature :: System.Collections.IEnumerator AbandonmentCountdown_CR(); // 0x7ba9f60d40

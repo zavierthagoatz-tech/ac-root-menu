@@ -1,80 +1,311 @@
-// ---- line 5160 ----
+// ==== NewPlayerGatekeeper (line 5160) ====
 class NewPlayerGatekeeper // Index: 243
+{
+    // Fields
+    NewPlayerGatekeeper.PassingRequirement _gatekeepingRequirement; // 0x20
+    ContinuumXR.Ug.TechItemSO _requiredItem; // 0x28
+    System.Int32 _numDaysRequired; // 0x30
+    System.Boolean _gatekeepOnLogin; // 0x34
+    UnityEngine.Events.UnityEvent OnGatekeepPassed; // 0x38
+    UnityEngine.Events.UnityEvent OnGatekeepFailed; // 0x40
 
-// ---- line 15897 ----
-class <AwaitBundleGateKeeper_CR>d__33 : System.Collections.Generic.IEnumerator`1, System.Collections.IEnumerator, System.IDisposable // Index: 699
+    // Methods
+    System.Void OnEnable(); // 0x7ba9db6208
+    System.Void OnDestroy(); // 0x7ba9db63a8
+    System.Void Gatekeep(); // 0x7ba9db634c
+    System.Void CheckIfRequiredEquipmentIsOwned(); // 0x7ba9db6434
+    System.Void CheckIfRequiredWeaponIsOwned(); // 0x7ba9db66e8
+    System.Void CheckIfRequiredPouchieIsOwned(); // 0x7ba9db699c
+    System.Void CheckForRequiredNumberOfDays(); // 0x7ba9db6c50
+    System.Void DestroyThisObject(); // 0x7ba9db6c54
+    ctor System.Void .ctor(); // 0x7ba9db6cc0
+}
 
-// ---- line 15973 ----
-class <VerifyAndGrantCoroutine>d__36 : System.Collections.Generic.IEnumerator`1, System.Collections.IEnumerator, System.IDisposable // Index: 703
-
-// ---- line 16221 ----
-class <AwaitBundleGateKeeper_CR>d__17 : System.Collections.Generic.IEnumerator`1, System.Collections.IEnumerator, System.IDisposable // Index: 711
-
-// ---- line 16318 ----
-class <AwaitBundleGateKeeper_CR>d__38 : System.Collections.Generic.IEnumerator`1, System.Collections.IEnumerator, System.IDisposable // Index: 717
-
-// ---- line 16936 ----
-class <VerifyAndGrantCoroutine>d__31 : System.Collections.Generic.IEnumerator`1, System.Collections.IEnumerator, System.IDisposable // Index: 745
-
-// ---- line 17892 ----
-class <AwaitPlayerBundleGateKeeper_CR>d__32 : System.Collections.Generic.IEnumerator`1, System.Collections.IEnumerator, System.IDisposable // Index: 787
-
-// ---- line 25965 ----
+// ==== BanInfo (line 25965) ====
 class BanInfo // Index: 1109
+{
+    // Fields
+    System.String reason; // 0x10
+    System.String expiry; // 0x18
 
-// ---- line 26340 ----
-class <VerifyOculusLoginViaVercel>d__134 : System.Collections.Generic.IEnumerator`1, System.Collections.IEnumerator, System.IDisposable // Index: 1129
+    // Methods
+    ctor System.Void .ctor(); // 0x7ba9cd91e4
+}
 
-// ---- line 26375 ----
+// ==== GameLauncher (line 26375) ====
 class GameLauncher // Index: 1131
+{
+    // Fields
+    static ContinuumXR.Ug._Scripts.GameLauncher <Instance>k__BackingField; // 0x0
+    System.Boolean <LoggedIn>k__BackingField; // 0x20
+    System.Boolean <ShouldFlipControllers>k__BackingField; // 0x21
+    static System.Action OnSessionStarted; // 0x8
+    static System.Action OnSessionEnded; // 0x10
+    Fusion.NetworkRunner _runnerPrefab; // 0x28
+    System.Boolean _autoJoin; // 0x30
+    System.Int32 _ugtopiaSceneIndex; // 0x34
+    System.Int32 _dinotopiaSceneIndex; // 0x38
+    System.Int32 _amberRaidSceneIndex; // 0x3c
+    UnityEngine.InputSystem.InputAction _joinKey; // 0x40
+    UnityEngine.InputSystem.InputAction _leaveKey; // 0x48
+    System.Boolean _privateServer; // 0x50
+    System.String _privateServerNumber; // 0x58
+    ContinuumXR.Ug._Scripts.PlayFabGatekeeper _playfabGatekeeper; // 0x60
+    ContinuumXR.Ug._Scripts.MatchmakingMode _editorStartWorld; // 0x68
+    System.Int32 _dinotopiaMinDinoPower; // 0x6c
+    System.Boolean _hideTraining; // 0x70
+    ContinuumXR.Ug._Scripts.PlayerData.LeaderboardManager _entryGateSource; // 0x78
+    System.Boolean _entryGateEvaluationPending; // 0x80
+    System.String _oculusDisplayName; // 0x88
+    System.UInt64 _metaIdUlong; // 0x90
+    System.String _metaIdString; // 0x98
+    System.String _oculusId; // 0xa0
+    System.String _oculusNonce; // 0xa8
+    System.String _token; // 0xb0
+    System.String _attestationToken; // 0xb8
+    System.String _attestationChallengeNonce; // 0xc0
+    System.Boolean _isConnecting; // 0xc8
+    System.Threading.CancellationTokenSource _connectionCts; // 0xd0
+    System.Boolean _isCleaningUp; // 0xd8
+    System.String _cleanupSource; // 0xe0
+    System.Boolean _emergencyCleanupInProgress; // 0xe8
+    System.Nullable<Fusion.ShutdownReason> _lastStartFailReason; // 0xec
+    ContinuumXR.Ug._Scripts.TunnelController _tunnelController; // 0xf8
+    System.String _pendingSessionToJoin; // 0x100
+    ContinuumXR.Ug._Scripts.GameLauncher.PhotonAuthMode _photonAuthMode; // 0x108
+    System.String _photonToken; // 0x110
+    static System.Int32 MAX_START_ATTEMPTS; // 0x0
+    static System.Int32 TARGETED_SESSION_MAX_ATTEMPTS; // 0x0
+    static System.Int32 START_GAME_TIMEOUT_SECONDS; // 0x0
+    static System.Int32 NAME_SERVER_STAGE_TIMEOUT_SECONDS; // 0x0
+    static System.Int32 LAUNCH_TOTAL_BUDGET_SECONDS; // 0x0
+    System.Single _launchBudgetStart; // 0x118
+    static System.Int32 MAX_ATTESTATION_ATTEMPTS; // 0x0
+    static System.Single ATTESTATION_RETRY_DELAY; // 0x0
+    System.Int32 _attestationAttemptCount; // 0x11c
+    static System.String LOGIN_ERROR_BREADCRUMB_KEY; // 0x0
+    static System.Int32 MAX_BREADCRUMBS; // 0x0
+    static System.Int32 MAX_DISPLAY_NAME_LENGTH; // 0x0
+    static System.String PHOTON_OCULUS_AUTH_TITLE_KEY; // 0x0
+    static System.String PHOTON_AUTH_MODE_TITLE_KEY; // 0x0
+    static System.Single NETWORK_CONFIG_PREWARM_DELAY_SECONDS; // 0x0
+    static System.Boolean _networkConfigPrewarmStarted; // 0x18
+    static UnityEngine.ResourceRequest _networkConfigPrewarmRequest; // 0x20
+    static System.Single EMERGENCY_CLEANUP_COOLDOWN_SECONDS; // 0x0
+    static System.Single SPAWN_IN_GRACE_SECONDS; // 0x0
+    System.Single _spawnInGraceStart; // 0x120
+    System.Single _nextEmergencyCleanupAllowedTime; // 0x124
+    static System.Single SCENE_LOAD_GRACE_SECONDS; // 0x0
+    System.Single _sceneLoadGraceStart; // 0x128
+    static System.Int32 RESTART_SHUTDOWN_TIMEOUT_MS; // 0x0
 
-// ---- line 26902 ----
-class <AwaitBundleGateKeeper_CR>d__16 : System.Collections.Generic.IEnumerator`1, System.Collections.IEnumerator, System.IDisposable // Index: 1141
+    // Methods
+    static ContinuumXR.Ug._Scripts.GameLauncher get_Instance(); // 0x7ba9cd0130
+    static System.Void set_Instance(value); // 0x7ba9cd0178
+    System.Boolean get_LoggedIn(); // 0x7ba9cd01d0
+    System.Void set_LoggedIn(value); // 0x7ba9cd01d8
+    System.Boolean get_ShouldFlipControllers(); // 0x7ba9cd01e0
+    System.Void set_ShouldFlipControllers(value); // 0x7ba9cd01e8
+    static System.Void add_OnSessionStarted(value); // 0x7ba9cd01f0
+    static System.Void remove_OnSessionStarted(value); // 0x7ba9cd02ac
+    static System.Void add_OnSessionEnded(value); // 0x7ba9cd0368
+    static System.Void remove_OnSessionEnded(value); // 0x7ba9cd0424
+    ContinuumXR.Ug._Scripts.PlayFabGatekeeper get_PlayFabGatekeeper(); // 0x7ba9cd04e0
+    static ContinuumXR.Ug._Scripts.IntroSceneController get_IntroSceneController(); // 0x7ba9cd04e8
+    System.Int32 get_DinotopiaMinDinoPower(); // 0x7ba9cd0528
+    System.Boolean get_HasUnlockedDinotopiaByTrain(); // 0x7ba9cd0530
+    System.Boolean get_HideTraining(); // 0x7ba9cd0538
+    static System.Boolean get_TrainingHidden(); // 0x7ba9cd0540
+    ContinuumXR.Ug._Scripts.MatchmakingMode get_CurrentWorld(); // 0x7ba9cd0618
+    ContinuumXR.Ug._Scripts.MatchmakingMode WorldForBuildIndex(buildIndex); // 0x7ba9cd06b0
+    System.Boolean CanEnterDinotopia(); // 0x7ba9cd06d8
+    System.Void OnTotalDinoPowerCalculated(totalDinoPower); // 0x7ba9cd0794
+    System.Threading.Tasks.Task EvaluateDinotopiaEntryGateAsync(); // 0x7ba9cd0894
+    static System.Boolean IsDinoPowerResolved(); // 0x7ba9cd0970
+    static System.Threading.Tasks.Task WaitForDinoPowerResolvedAsync(timeout, ct); // 0x7ba9cd0a20
+    System.Boolean get_IsConnecting(); // 0x7ba9cd0b04
+    System.Void Awake(); // 0x7ba9cd0b0c
+    System.Void OnDestroy(); // 0x7ba9cd0d34
+    System.Void OnEnable(); // 0x7ba9cd0e30
+    System.Void OnDisable(); // 0x7ba9cd123c
+    System.Void Start(); // 0x7ba9cd14d4
+    static System.Void ScheduleNetworkConfigPrewarm(); // 0x7ba9cd1668
+    static System.Void PrewarmNetworkProjectConfig(priority); // 0x7ba9cd1734
+    static System.Void EscalateNetworkConfigPrewarm(); // 0x7ba9cd1528
+    System.Void Update(); // 0x7ba9cd19d8
+    System.Void AreControllersQuest2Native(); // 0x7ba9cd1e94
+    System.String GetConnectedControllerName(); // 0x7ba9cd2128
+    System.Void HandleJoin(matchId); // 0x7ba9cd2224
+    System.Void TryJoin(context); // 0x7ba9cd23f0
+    static System.Void TryLeave(context); // 0x7ba9cd24ec
+    static System.Void AsyncLeave(); // 0x7ba9cd24f0
+    System.Void UpdateLoadingText(text); // 0x7ba9cd259c
+    System.Void ShowStartFailed(message); // 0x7ba9cd2680
+    System.Void ShowBanned(message); // 0x7ba9cd2764
+    System.Void ShowGatekept(); // 0x7ba9cd2848
+    System.Void ShowPlayTestDate(formattedDate); // 0x7ba9cd2918
+    static System.Void SetFixedTimeStepFromDisplayRate(); // 0x7ba9cd10d4
+    static System.Single GetXRDisplayRefreshRate(); // 0x7ba9cd29fc
+    System.Void LaunchApplication(); // 0x7ba9cd23f4
+    System.Void OnInitializationCallback(msg); // 0x7ba9cd2b40
+    System.Void BindPlatformNotificationCallbacks(); // 0x7ba9cd338c
+    System.Void OnGetLaunchDetailsCallback(msg); // 0x7ba9cd340c
+    System.Void OnIsEntitledCallback(msg); // 0x7ba9cd356c
+    System.Void OnLoggedInUserCallback(msg); // 0x7ba9cd36b8
+    System.Void OnGetDisplayNameFallbackCallback(msg); // 0x7ba9cd397c
+    System.Void OnGetAccessTokenCallback(msg); // 0x7ba9cd3d18
+    System.Void OnUserProofCallback_Login(msg); // 0x7ba9cd3e64
+    System.Void OnAttestationCallback(msg); // 0x7ba9cd41d8
+    System.Collections.IEnumerator RetryAttestation(); // 0x7ba9cd445c
+    static System.String ComputeSha256HashBase64Url(input); // 0x7ba9cd3fe4
+    System.Collections.IEnumerator VerifyOculusLoginViaVercel(); // 0x7ba9cd44d0
+    System.Void ApplyPhotonAuthMode(titleData); // 0x7ba9cd4544
+    static System.String DetermineUserFriendlyErrorMessage(errorType, responseCode); // 0x7ba9cd4894
+    System.Void ShowBannedMessage(banInfo, fallbackMessage); // 0x7ba9cd4b54
+    System.Void OnPlayFabLoginSuccess(result); // 0x7ba9cd503c
+    System.String get_VoiceUserId(); // 0x7ba9cd5948
+    System.Void OnUserProofCallback_Voice(msg); // 0x7ba9cd5a1c
+    static Photon.Realtime.AuthenticationValues BuildAnonymousVoiceAuth(photonUserId); // 0x7ba9cd5de0
+    Photon.Realtime.AuthenticationValues BuildCustomServerVoiceAuth(photonUserId); // 0x7ba9cd5e4c
+    System.Void ConnectVoiceClient(authValues); // 0x7ba9cd5b78
+    System.Void HandleMicPermissionAndLaunch(); // 0x7ba9cd1100
+    System.Threading.Tasks.Task HandleBlackScreenTimeout(); // 0x7ba9cd1db8
+    System.Void SetDisplayName(displayName, titlePlayerAccountId, masterPlayerAccountId); // 0x7ba9cd5910
+    System.Void AttemptSetDisplayName(displayName, titlePlayerAccountId, masterPlayerAccountId, attemptNumber); // 0x7ba9cd6204
+    System.String SanitizeDisplayName(displayName); // 0x7ba9cd5fb4
+    static System.String TruncateDisplayName(name, maxLength); // 0x7ba9cd53e0
+    System.Void HandleGotGroupMembershipsSuccess(inEligibleGroup, canLaunchGame, phaseName); // 0x7ba9cd64e0
+    System.Void HandleGotGroupMembershipsError(error); // 0x7ba9cd6860
+    System.Void HandleGotNextPlaytestSuccess(rawDate, formattedDate); // 0x7ba9cd68a0
+    System.Void HandleGotNextPlaytestError(error); // 0x7ba9cd68a8
+    static System.Void WriteLoginErrorBreadcrumb(stage, message); // 0x7ba9cd2dc4
+    static System.Void FlushLoginErrorBreadcrumbs(); // 0x7ba9cd5490
+    System.Threading.Tasks.Task<System.String> GetFreshOculusNonceAsync(timeout, ct); // 0x7ba9cd68e8
+    Fusion.Photon.Realtime.AuthenticationValues BuildOculusAuth(oculusUserId, nonce); // 0x7ba9cd6a10
+    static Fusion.Photon.Realtime.AuthenticationValues BuildAnonymousAuth(oculusUserId); // 0x7ba9cd6ae0
+    Fusion.Photon.Realtime.AuthenticationValues BuildCustomServerAuth(oculusUserId); // 0x7ba9cd6b4c
+    static System.Void LogStableError(stableMessage, detail); // 0x7ba9cd2cc4
+    System.Void TrackBlackScreenEmergency(); // 0x7ba9cd6c74
+    System.Void TrackStartGameAttemptFailed(result, attempt, maxAttempts, transport, kind, willRetry); // 0x7ba9cd7508
+    static System.Boolean IsTransientShutdownReason(reason); // 0x7ba9cd7944
+    static System.String DescribeRunnerState(runner); // 0x7ba9cd7998
+    static System.Boolean IsCloudReady(runner); // 0x7ba9cd7e54
+    static Fusion.Photon.Realtime.FusionAppSettings BuildAlternateTransportSettings(); // 0x7ba9cd7f4c
+    System.Threading.Tasks.Task<System.Boolean> StartGameWithRetriesAsync(sessionName, sessionCode, playerCount, isPinRoom, isTutorialRoom, ct, isFriendSession); // 0x7ba9cd7fa0
+    static System.Threading.Tasks.Task TearDownRunnerAsync(runner, isOverfillScenario); // 0x7ba9cd812c
+    System.Void HandleCleanupStarted(source); // 0x7ba9cd821c
+    static System.Boolean AnyRunnerStillRunning(); // 0x7ba9cd82ec
+    static System.Boolean ShouldStartTutorial(); // 0x7ba9cd8430
+    System.Void LaunchGame(); // 0x7ba9cd6648
+    ContinuumXR.Ug._Scripts.MatchmakingMode ResolveLaunchWorld(); // 0x7ba9cd8484
+    System.Threading.Tasks.Task LaunchGameInternalAsync(playerCount, sessionName, sessionCode, restockShelves, joinFriend); // 0x7ba9cd84ec
+    static System.Threading.Tasks.Task ReturnToMainMenuAfterFailure(disconnectMessage); // 0x7ba9cd862c
+    System.Threading.Tasks.Task<System.String> FindAFriendToJoinAsync(); // 0x7ba9cd8708
+    static System.Void InvokeOnSessionEndedIsolated(); // 0x7ba9cd8900
+    System.Threading.Tasks.Task RestartSession(overridePlayerCount, overrideSessionName, overrideSessionCode, joinFriend); // 0x7ba9cd8b34
+    System.Threading.Tasks.Task ContinueRestartSession(overridePlayerCount, overrideSessionName, overrideSessionCode, joinFriend); // 0x7ba9cd8c60
+    static System.Threading.Tasks.Task RequestRestartSession(overridePlayerCount, overrideSessionName, overrideSessionCode, joinFriend); // 0x7ba9cd8d84
+    ctor System.Void .ctor(); // 0x7ba9cd8e94
+    System.Void <BindPlatformNotificationCallbacks>b__124_0(message); // 0x7ba9cd8f24
+    System.Void <VerifyOculusLoginViaVercel>b__134_1(_); // 0x7ba9cd8f74
+    System.Void <HandleMicPermissionAndLaunch>b__145_0(_); // 0x7ba9cd8fb4
+    System.Void <HandleMicPermissionAndLaunch>b__145_1(_); // 0x7ba9cd8fb8
+}
 
-// ---- line 26937 ----
-class AmberBundleGateKeeper // Index: 1143
-
-// ---- line 27093 ----
-class PlayerBundleGateKeeper // Index: 1151
-
-// ---- line 27189 ----
-class PowerPackGateKeeper // Index: 1154
-
-// ---- line 29515 ----
+// ==== PlayFabGatekeeper (line 29515) ====
 class PlayFabGatekeeper // Index: 1236
+{
+    // Fields
+    static System.String GET_GROUPFLAGS_CLOUD_SCRIPT; // 0x0
+    static System.String NEXT_PLAYTEST_START_KEY; // 0x0
+    static System.String NEXT_PLAYTEST_END_KEY; // 0x0
+    static System.String FLOODGATES; // 0x0
+    System.Action<System.Boolean,System.Boolean,System.String> OnGotGroupMembershipsSuccess; // 0x20
+    System.Action<PlayFab.PlayFabError> OnGotGroupMembershipsError; // 0x28
+    System.Action<System.String,System.String> OnGotNextPlaytestSuccess; // 0x30
+    System.Action<PlayFab.PlayFabError> OnGotNextPlaytestError; // 0x38
+    ContinuumXR.Ug._Scripts.UgGroup _phaseName; // 0x40
+    System.Collections.Generic.List<ContinuumXR.Ug._Scripts.UgGroup> _activeGroups; // 0x48
+    ContinuumXR.Ug._Scripts.DiscordWaitlister _discordWaitlister; // 0x50
+    System.Boolean _displayTimezone; // 0x58
+    System.Boolean _allowBypassing; // 0x59
+    System.Collections.Generic.List<ContinuumXR.Ug._Scripts.UgGroup> _bypassGroups; // 0x60
+    System.Collections.Generic.List<ContinuumXR.Ug._Scripts.UgGroup> _ugPlayerGroups; // 0x68
+    System.String _titlePlayerAccountId; // 0x70
+    System.String _masterPlayerAccountId; // 0x78
+    System.Boolean _gotGroupMemberships; // 0x80
+    System.Boolean _floodGatesAreOpen; // 0x81
+    System.Boolean _inEligibleGroup; // 0x82
+    System.Boolean _canLaunchGame; // 0x83
+    System.Collections.Generic.List<PlayFab.GroupsModels.GroupWithRoles> _groupMemberships; // 0x88
+    System.Collections.Generic.Dictionary<System.String,System.Boolean> _groupFlags; // 0x90
+    System.String _nextPlaytestDate; // 0x98
+    System.String _nextPlaytestEndDate; // 0xa0
+    System.String _nextPlaytestFormatted; // 0xa8
+    System.String _nextPlaytestTimezone; // 0xb0
 
-// ---- line 33487 ----
-class <VerifyAvatarSpawned_CR>d__136 : System.Collections.Generic.IEnumerator`1, System.Collections.IEnumerator, System.IDisposable // Index: 1394
+    // Methods
+    System.Void add_OnGotGroupMembershipsSuccess(value); // 0x7ba9d3819c
+    System.Void remove_OnGotGroupMembershipsSuccess(value); // 0x7ba9d3824c
+    System.Void add_OnGotGroupMembershipsError(value); // 0x7ba9d382fc
+    System.Void remove_OnGotGroupMembershipsError(value); // 0x7ba9d383ac
+    System.Void add_OnGotNextPlaytestSuccess(value); // 0x7ba9d3845c
+    System.Void remove_OnGotNextPlaytestSuccess(value); // 0x7ba9d3850c
+    System.Void add_OnGotNextPlaytestError(value); // 0x7ba9d385bc
+    System.Void remove_OnGotNextPlaytestError(value); // 0x7ba9d3866c
+    System.Collections.Generic.List<ContinuumXR.Ug._Scripts.UgGroup> get_ActiveGroups(); // 0x7ba9d3871c
+    ContinuumXR.Ug._Scripts.UgGroup get_PhaseName(); // 0x7ba9d38724
+    System.String get_MasterPlayerAccountId(); // 0x7ba9d3872c
+    System.String get_TitlePlayerAccountId(); // 0x7ba9d38734
+    System.Boolean get_GotGroupMemberships(); // 0x7ba9d3873c
+    System.Boolean get_FloodGatesAreOpen(); // 0x7ba9d38744
+    System.Boolean get_InEligibleGroup(); // 0x7ba9d3874c
+    System.Boolean get_CanLaunchGame(); // 0x7ba9d38754
+    System.Collections.Generic.List<ContinuumXR.Ug._Scripts.UgGroup> get_UgPlayerGroups(); // 0x7ba9d3875c
+    System.Boolean get_IsMod(); // 0x7ba9d38764
+    System.Boolean get_IsDev(); // 0x7ba9d38b48
+    System.Boolean get_IsInfluencer(); // 0x7ba9d38be4
+    System.Void Awake(); // 0x7ba9d38cf8
+    System.Void VerifyGameAccess(titlePlayerAccountId, masterPlayerAccountId); // 0x7ba9d38d00
+    System.Void GetGroupFlags(); // 0x7ba9d38d38
+    System.Void OnGetGroupFlagsSuccess(result); // 0x7ba9d38ed4
+    System.Void OnGetGroupFlagsError(error); // 0x7ba9d39804
+    System.Void GetGroupMemberships(playfabId); // 0x7ba9d39658
+    System.Void OnListMembershipSuccess(result); // 0x7ba9d39974
+    System.Void OnListMembershipError(error); // 0x7ba9d3a184
+    System.Boolean IsGroupEnabled(groupName); // 0x7ba9d38800
+    System.Void GetNextPlaytestData(); // 0x7ba9d39f10
+    System.Void OnGetNextPlaytestSuccess(result); // 0x7ba9d3a2f4
+    System.Void OnGetNextPlaytestError(error); // 0x7ba9d3b68c
+    System.String FormatPlaytestDateRange(startDateString, endDateString); // 0x7ba9d3a4f8
+    static System.DateTime ParseDateTime(isoDateString); // 0x7ba9d3b850
+    static System.DateTime ParseDateTimeInternal(isoDateString); // 0x7ba9d3bb34
+    System.String FormatSinglePlaytestDate(isoDateString); // 0x7ba9d3ae80
+    System.String GetDaySuffix(day); // 0x7ba9d3b928
+    System.String GetLocalTimezoneInfo(); // 0x7ba9d3b9dc
+    ctor System.Void .ctor(); // 0x7ba9d3bc7c
+    System.Void <GetGroupMemberships>b__64_0(result); // 0x7ba9d3bf40
+    System.Void <GetNextPlaytestData>b__68_0(result); // 0x7ba9d3bf44
+    System.Void <GetNextPlaytestData>b__68_1(error); // 0x7ba9d3bf48
+}
 
-// ---- line 42735 ----
-class <AbandonTradeRoutine>d__46 : System.Collections.Generic.IEnumerator`1, System.Collections.IEnumerator, System.IDisposable // Index: 1682
+// ==== ProbeVolumeSHBands (line 286137) ====
+enum ProbeVolumeSHBands : undefined // Index: 13878
+{
+    // Fields
+    System.Int32 value__; // 0x10
+    static UnityEngine.Rendering.ProbeVolumeSHBands SphericalHarmonicsL1; // 0x0
+    static UnityEngine.Rendering.ProbeVolumeSHBands SphericalHarmonicsL2; // 0x0
+}
 
-// ---- line 42919 ----
-class AbandonTradeResponse // Index: 1690
-
-// ---- line 47763 ----
-class <AbandonmentCountdown_CR>d__108 : System.Collections.Generic.IEnumerator`1, System.Collections.IEnumerator, System.IDisposable // Index: 1849
-
-// ---- line 47976 ----
-class <AbandonmentCountdown_CR>d__174 : System.Collections.Generic.IEnumerator`1, System.Collections.IEnumerator, System.IDisposable // Index: 1856
-
-// ---- line 83477 ----
-class AbandonedMutexException // Index: 3117
-
-// ---- line 181164 ----
-class unitytls_x509verify_callback // Index: 8449
-
-// ---- line 181239 ----
-class unitytls_tlsctx_x509verify_callback // Index: 8459
-
-// ---- line 181360 ----
-class unitytls_x509verify_default_ca_t // Index: 8474
-
-// ---- line 181368 ----
-class unitytls_x509verify_explicit_ca_t // Index: 8475
-
-// ---- line 181416 ----
-class unitytls_tlsctx_set_x509verify_callback_t // Index: 8481
-
-// ---- line 181496 ----
-class unitytls_x509verify_result_to_string_t // Index: 8491
+// ==== Bandwidth (line 416094) ====
+enum Bandwidth : undefined // Index: 19657
+{
+    // Fields
+    System.Int32 value__; // 0x10
+    static POpusCodec.Enums.Bandwidth Narrowband; // 0x0
+    static POpusCodec.Enums.Bandwidth Mediumband; // 0x0
+    static POpusCodec.Enums.Bandwidth Wideband; // 0x0
+    static POpusCodec.Enums.Bandwidth SuperWideband; // 0x0
+    static POpusCodec.Enums.Bandwidth Fullband; // 0x0
+}
